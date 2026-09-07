@@ -19,12 +19,21 @@ public class StockDisponibleAdapter extends RecyclerView.Adapter<StockDisponible
         void onStockClick(ItemStockCarrito item);
     }
 
-    private final List<ItemStockCarrito> items;
+    private List<ItemStockCarrito> items;
     private final OnStockClickListener listener;
 
     public StockDisponibleAdapter(List<ItemStockCarrito> items, OnStockClickListener listener) {
         this.items = items;
         this.listener = listener;
+    }
+
+    public void actualizar(List<ItemStockCarrito> nuevos) {
+        this.items = nuevos;
+        notifyDataSetChanged();
+    }
+
+    public List<ItemStockCarrito> getItems() {
+        return items;
     }
 
     @NonNull

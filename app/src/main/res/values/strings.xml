@@ -214,4 +214,5 @@
     <string name="resumen_carrito">%1$d productos · %2$d unidades</string>
     <string name="sufijo_agotados"> · %d agotados</string>
     <string name="sin_carrito_asignado">No tienes un carrito asignado</string>
+    <string name="buscar_producto_venta">Buscar producto para vender</string>
 </resources>

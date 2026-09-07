@@ -27,12 +27,17 @@ public class TicketAdapter extends RecyclerView.Adapter<TicketAdapter.ViewHolder
         void onEliminarItem(ItemTicket item);
     }
 
-    private final List<ItemTicket> items;
+    private List<ItemTicket> items;
     private final TicketListener listener;
 
     public TicketAdapter(List<ItemTicket> items, TicketListener listener) {
         this.items = items;
         this.listener = listener;
+    }
+
+    public void actualizar(List<ItemTicket> nuevos) {
+        this.items = nuevos;
+        notifyDataSetChanged();
     }
 
     @NonNull
