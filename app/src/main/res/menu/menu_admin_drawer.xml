@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_inventario"
+        android:icon="@drawable/ic_inventario"
+        android:title="@string/inventario" />
+    <item
+        android:id="@+id/nav_carritos"
+        android:icon="@drawable/ic_carrito"
+        android:title="@string/carritos" />
+    <item
+        android:id="@+id/nav_corte_diario"
+        android:icon="@drawable/ic_corte"
+        android:title="@string/corte_diario" />
+    <item
+        android:id="@+id/nav_usuarios"
+        android:icon="@drawable/ic_usuarios"
+        android:title="@string/usuarios" />
+    <item
+        android:id="@+id/nav_config_recibo"
+        android:icon="@drawable/ic_receipt"
+        android:title="@string/configurar_recibo" />
+    <item
+        android:id="@+id/nav_cambiar_pin"
+        android:icon="@drawable/ic_more"
+        android:title="@string/cambiar_mi_pin" />
+    <item
+        android:id="@+id/nav_cerrar_sesion"
+        android:icon="@drawable/ic_logout"
+        android:title="@string/cerrar_sesion" />
+</menu>

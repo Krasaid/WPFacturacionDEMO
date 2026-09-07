@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/contenedor_datos_resumen"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <HorizontalScrollView
+                android:id="@+id/scroll_filtro_carritos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none"
+                android:layout_marginBottom="12dp"
+                android:visibility="gone">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chip_group_carritos"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:singleSelection="true"
+                    app:selectionRequired="true"
+                    app:singleLine="true" />
+            </HorizontalScrollView>
+
+            <TextView android:id="@+id/txt_total_vendido"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="24sp" android:textStyle="bold" />
+
+            <TextView android:id="@+id/txt_cantidad_ventas"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textColor="@color/gris_texto_secundario" android:paddingTop="4dp" />
+
+            <TextView android:id="@+id/txt_ganancia_empresa"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingTop="12dp" />
+
+            <TextView android:id="@+id/txt_ganancia_vendedor"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingTop="4dp" />
+
+            <TextView
+                android:id="@+id/txt_aviso_parcial"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/naranja_advertencia"
+                android:textStyle="bold"
+                android:paddingTop="16dp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/contenedor_desglose"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/desglose_por_carrito"
+                    android:textStyle="bold" android:paddingTop="20dp" android:paddingBottom="8dp" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/recycler_desglose_carritos"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:nestedScrollingEnabled="false" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/titulo_facturas_dia"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/facturas_del_dia"
+                android:textStyle="bold"
+                android:paddingTop="20dp"
+                android:paddingBottom="8dp" />
+
+            <TextView
+                android:id="@+id/txt_contador_sin_imprimir"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:textColor="@color/naranja_advertencia"
+                android:paddingBottom="8dp"
+                android:visibility="gone" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recycler_facturas_desglose"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false" />
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <include layout="@layout/view_estado_lista" />
+</FrameLayout>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="rojo_wp">#D32F2F</color>
+    <color name="gris_texto_secundario">#757575</color>
+    <color name="gris_divisor">#E0E0E0</color>
+    <color name="naranja_advertencia">#E65100</color>
+    <color name="verde_ok">#2E7D32</color>
+    <color name="verde_chip_bg">#E8F5E9</color>
+</resources>

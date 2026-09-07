@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="ventas_realizadas">
+        <item quantity="one">%d venta realizada</item>
+        <item quantity="other">%d ventas realizadas</item>
+    </plurals>
+    <plurals name="productos_en_inventario">
+        <item quantity="one">%d producto</item>
+        <item quantity="other">%d productos</item>
+    </plurals>
+    <plurals name="facturas_sin_imprimir">
+        <item quantity="one">%d factura sin imprimir</item>
+        <item quantity="other">%d facturas sin imprimir</item>
+    </plurals>
+</resources>

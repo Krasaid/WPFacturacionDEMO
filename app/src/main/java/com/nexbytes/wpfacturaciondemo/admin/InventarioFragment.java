@@ -1,0 +1,208 @@
+package com.nexbytes.wpfacturaciondemo.admin;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.firebase.firestore.ListenerRegistration;
+import com.nexbytes.wpfacturaciondemo.R;
+import com.nexbytes.wpfacturaciondemo.inventario.InventarioRepository;
+import com.nexbytes.wpfacturaciondemo.inventario.ProductoInventario;
+import com.nexbytes.wpfacturaciondemo.util.ErroresFirestore;
+import com.nexbytes.wpfacturaciondemo.util.EstadoListaHelper;
+
+import java.text.Collator;
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+public class InventarioFragment extends Fragment implements InventarioAdapter.OnAccionProductoListener {
+
+    private final InventarioRepository repository = new InventarioRepository();
+    private ListenerRegistration listenerRegistration;
+    private InventarioAdapter adapter;
+    private EstadoListaHelper estado;
+    private TextView txtContador;
+
+    private List<ProductoInventario> productosCompletos = new ArrayList<>();
+    private String textoBusqueda = "";
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+        View view = inflater.inflate(R.layout.fragment_inventario, container, false);
+
+        RecyclerView recyclerView = view.findViewById(R.id.recycler_inventario);
+        recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
+        adapter = new InventarioAdapter(new ArrayList<>(), this);
+        recyclerView.setAdapter(adapter);
+
+        estado = new EstadoListaHelper(view, recyclerView);
+        txtContador = view.findViewById(R.id.txt_contador_productos);
+
+        EditText editBuscar = view.findViewById(R.id.edit_buscar_producto);
+        editBuscar.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(Editable s) {
+                textoBusqueda = s.toString();
+                aplicarFiltro();
+            }
+        });
+
+        view.findViewById(R.id.fab_agregar_producto).setOnClickListener(v ->
+                startActivity(new Intent(getContext(), AgregarProductoActivity.class)));
+
+        return view;
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        estado.mostrarCargando();
+
+        listenerRegistration = repository.observarProductosActivos(
+            new InventarioRepository.ProductosCallback() {
+                @Override
+                public void onCambio(List<ProductoInventario> productos) {
+                    if (!isAdded()) return;
+
+                    Collator collator = Collator.getInstance(Locale.forLanguageTag("es-SV"));
+                    collator.setStrength(Collator.PRIMARY);
+                    productos.sort((a, b) -> collator.compare(
+                            a.getNombre() != null ? a.getNombre() : "",
+                            b.getNombre() != null ? b.getNombre() : ""));
+
+                    productosCompletos = productos;
+                    aplicarFiltro();
+                }
+
+                @Override
+                public void onError(Exception e) {
+                    if (!isAdded()) return;
+                    estado.mostrarError(ErroresFirestore.traducir(requireContext(), e),
+                            () -> { /* el listener reintenta solo al volver a onStart */ });
+                }
+            });
+    }
+
+    private void aplicarFiltro() {
+        String query = normalizar(textoBusqueda);
+        List<ProductoInventario> filtrados;
+
+        if (query.isEmpty()) {
+            filtrados = productosCompletos;
+        } else {
+            filtrados = new ArrayList<>();
+            for (ProductoInventario p : productosCompletos) {
+                if (normalizar(p.getNombre()).contains(query)
+                        || normalizar(p.getSku()).contains(query)) {
+                    filtrados.add(p);
+                }
+            }
+        }
+
+        adapter.actualizar(filtrados);
+        actualizarContador(filtrados.size());
+
+        if (productosCompletos.isEmpty()) {
+            estado.mostrarVacio(R.string.sin_productos_inventario, R.drawable.ic_inventario);
+        } else if (filtrados.isEmpty()) {
+            estado.mostrarVacio(R.string.sin_resultados_busqueda, R.drawable.ic_search);
+        } else {
+            estado.mostrarContenido();
+        }
+    }
+
+    private String normalizar(String texto) {
+        if (texto == null) return "";
+        String sinAcentos = Normalizer.normalize(texto, Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
+        return sinAcentos.toLowerCase(Locale.forLanguageTag("es-SV")).trim();
+    }
+
+    private void actualizarContador(int mostrados) {
+        int total = productosCompletos.size();
+        if (mostrados == total) {
+            txtContador.setText(getResources().getQuantityString(
+                    R.plurals.productos_en_inventario, total, total));
+        } else {
+            txtContador.setText(getString(R.string.mostrando_de_total, mostrados, total));
+        }
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        if (listenerRegistration != null) listenerRegistration.remove();
+    }
+
+    @Override
+    public void onEditar(ProductoInventario producto) {
+        Intent intent = new Intent(getContext(), AgregarProductoActivity.class);
+        intent.putExtra(AgregarProductoActivity.EXTRA_SKU_EDITAR, producto.getSku());
+        intent.putExtra(AgregarProductoActivity.EXTRA_NOMBRE_ACTUAL, producto.getNombre());
+        intent.putExtra(AgregarProductoActivity.EXTRA_PRECIO_ACTUAL, producto.getPrecioBase());
+        intent.putExtra(AgregarProductoActivity.EXTRA_DESCUENTO_MAX_ACTUAL, producto.getDescuentoMax());
+        startActivity(intent);
+    }
+
+    @Override
+    public void onEliminar(ProductoInventario producto) {
+        if (getContext() == null) return;
+        new AlertDialog.Builder(getContext())
+                .setTitle(R.string.eliminar_producto)
+                .setMessage(getString(R.string.confirmar_eliminar_producto, producto.getNombre()))
+                .setPositiveButton(R.string.eliminar, (dialog, which) ->
+                        repository.eliminarProducto(producto.getSku(), new InventarioRepository.SimpleCallback() {
+                            @Override public void onExito() { }
+                            @Override public void onError(String mensaje) {
+                                if (isAdded()) Toast.makeText(getContext(), mensaje, Toast.LENGTH_SHORT).show();
+                            }
+                        }))
+                .setNegativeButton(R.string.cancelar, null)
+                .show();
+    }
+
+    @Override
+    public void onAgregarStock(ProductoInventario producto) {
+        if (getContext() == null) return;
+        View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.dialog_restock, null);
+        EditText editCantidad = dialogView.findViewById(R.id.edit_cantidad_restock);
+
+        new AlertDialog.Builder(getContext())
+                .setTitle(getString(R.string.agregar_stock_a, producto.getNombre()))
+                .setView(dialogView)
+                .setPositiveButton(R.string.agregar, (dialog, which) -> {
+                    long cantidad = parseLongSeguro(editCantidad.getText().toString());
+                    if (cantidad <= 0) return;
+                    repository.agregarStockAlmacen(producto.getSku(), cantidad, new InventarioRepository.SimpleCallback() {
+                        @Override public void onExito() { }
+                        @Override public void onError(String mensaje) {
+                            if (isAdded()) Toast.makeText(getContext(), mensaje, Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                })
+                .setNegativeButton(R.string.cancelar, null)
+                .show();
+    }
+
+    private long parseLongSeguro(String texto) {
+        try { return Long.parseLong(texto); } catch (NumberFormatException e) { return 0; }
+    }
+}

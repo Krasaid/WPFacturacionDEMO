@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <EditText
+            android:id="@+id/edit_nombre_editar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/nombre_completo"
+            android:inputType="textPersonName" />
+
+        <EditText
+            android:id="@+id/edit_identificador_editar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="@string/identificador_usuario"
+            android:inputType="text"
+            android:enabled="false" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/identificador_no_editable"
+            android:textSize="11sp"
+            android:textColor="@color/gris_texto_secundario"
+            android:paddingTop="4dp" />
+
+        <LinearLayout
+            android:id="@+id/contenedor_carrito_editar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/carrito_asignado"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/spinner_carrito_editar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/aviso_cambio_carrito"
+                android:textSize="11sp"
+                android:textColor="@color/naranja_advertencia"
+                android:paddingTop="6dp" />
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>

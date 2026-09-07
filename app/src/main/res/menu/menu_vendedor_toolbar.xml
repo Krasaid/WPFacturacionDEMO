@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_cambiar_impresora"
+        android:title="@string/cambiar_impresora"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_cambiar_pin"
+        android:title="@string/cambiar_mi_pin"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_cerrar_sesion"
+        android:title="@string/cerrar_sesion"
+        app:showAsAction="never" />
+</menu>
