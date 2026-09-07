@@ -6,6 +6,7 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.widget.PopupMenu;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.firebase.firestore.DocumentSnapshot;
@@ -15,14 +16,15 @@ import java.util.List;
 
 public class CarritoAdapter extends RecyclerView.Adapter<CarritoAdapter.ViewHolder> {
 
-    public interface OnCarritoClickListener {
+    public interface OnCarritoAccionListener {
         void onCarritoClick(DocumentSnapshot carritoDoc);
+        void onEditarCarrito(DocumentSnapshot carritoDoc);
     }
 
     private List<DocumentSnapshot> carritos;
-    private final OnCarritoClickListener listener;
+    private final OnCarritoAccionListener listener;
 
-    public CarritoAdapter(List<DocumentSnapshot> carritos, OnCarritoClickListener listener) {
+    public CarritoAdapter(List<DocumentSnapshot> carritos, OnCarritoAccionListener listener) {
         this.carritos = carritos;
         this.listener = listener;
     }
@@ -46,7 +48,23 @@ public class CarritoAdapter extends RecyclerView.Adapter<CarritoAdapter.ViewHold
         String nombre = doc.getString("nombre");
         holder.txtNombre.setText(nombre != null ? nombre : doc.getId());
         holder.txtId.setText(holder.itemView.getContext().getString(R.string.formato_id_carrito, doc.getId()));
-        holder.itemView.setOnClickListener(v -> listener.onCarritoClick(doc));
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) listener.onCarritoClick(doc);
+        });
+
+        holder.itemView.setOnLongClickListener(v -> {
+            PopupMenu menu = new PopupMenu(v.getContext(), v);
+            menu.getMenu().add(0, 1, 0, R.string.editar_carrito);
+            menu.setOnMenuItemClickListener(item -> {
+                if (item.getItemId() == 1 && listener != null) {
+                    listener.onEditarCarrito(doc);
+                    return true;
+                }
+                return false;
+            });
+            menu.show();
+            return true;
+        });
     }
 
     @Override

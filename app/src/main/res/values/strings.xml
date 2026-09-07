@@ -165,7 +165,7 @@
     <string name="sin_detalle_disponible">Detalle no disponible</string>
     <string name="descuento_recortado">Solo se aplicó %d%% (tope: precio base)</string>
     <string name="formato_descuento_linea">−%1$d%% (−$%2$.2f)</string>
-    <string name="descuento_max_producto">Descuento aplicado a este producto</string>
+    <string name="descuento_max_producto">Descuento del producto</string>
     <string name="sin_descuento">Sin descuento</string>
     <string name="descuento_habilitado">Descuento %d%% aplicado</string>
     <string name="precio_con_descuento">Cobra $%1$.2f c/u — Subtotal: $%2$.2f</string>
@@ -178,9 +178,26 @@
     <string name="configurar_recibo">Configurar recibo</string>
     <string name="seleccionar_logotipo">Seleccionar logotipo</string>
     <string name="quitar_logotipo">Quitar logotipo</string>
-    <string name="ajustar_contraste">Ajustar contraste (mueve hasta que se vea bien)</string>
     <string name="vista_previa_logo">Vista previa del logotipo</string>
+    <string name="ajustar_contraste">Ajustar contraste (mueve hasta que se vea bien)</string>
+    <string name="consejo_logo">Usa un logo de líneas simples en blanco y negro. Las fotos y degradados salen como manchas en la impresora térmica.</string>
     <string name="error_procesar_imagen">No se pudo procesar la imagen</string>
     <string name="logo_muy_grande">La imagen es muy pesada. Usa una más simple o pequeña</string>
-    <string name="consejo_logo">Para mejores resultados en impresión térmica, usa logos simples, en blanco y negro puro, sin degradados ni fondos oscuros.</string>
+    <string name="sin_carrito">— Sin carrito —</string>
+    <string name="asigna_carrito_para_vender">Necesitas un carrito asignado para vender. Configúralo en Usuarios.</string>
+    <string name="mis_ventas">Mis ventas</string>
+    <string name="enviar_a_carrito">Enviar a carrito</string>
+    <string name="agregar_stock_bodega">Agregar stock a bodega</string>
+    <string name="enviar_producto_a_carrito">Enviar %s</string>
+    <string name="disponible_en_bodega">Disponible en bodega: %d unidades</string>
+    <string name="carrito_destino">Carrito destino</string>
+    <string name="cantidad_a_enviar">Cantidad a enviar</string>
+    <string name="enviar">Enviar</string>
+    <string name="enviado_a_carrito">%1$d unidades enviadas a %2$s</string>
+    <string name="stock_insuficiente_bodega">Solo hay %d unidades en bodega</string>
+    <string name="editar_carrito">Editar carrito</string>
+    <string name="nombre_carrito">Nombre del carrito o ruta</string>
+    <string name="carrito_operativo">Carrito operativo</string>
+    <string name="carrito_actualizado">Carrito actualizado</string>
+    <string name="sin_carritos">No hay carritos registrados</string>
 </resources>

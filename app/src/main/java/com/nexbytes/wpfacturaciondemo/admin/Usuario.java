@@ -17,7 +17,9 @@ public class Usuario {
         u.nombre = doc.getString("nombre");
         u.rol = doc.getString("rol");
         u.estado = doc.getString("estado");
-        u.carritoActivoId = doc.getString("carrito_activo_id");
+        
+        String cid = doc.getString("carrito_activo_id");
+        u.carritoActivoId = (cid == null || cid.trim().isEmpty() || "null".equals(cid.trim())) ? null : cid.trim();
         return u;
     }
 

@@ -9,6 +9,14 @@
         android:icon="@drawable/ic_carrito"
         android:title="@string/carritos" />
     <item
+        android:id="@+id/nav_vender_admin"
+        android:icon="@drawable/ic_vender"
+        android:title="@string/vender" />
+    <item
+        android:id="@+id/nav_mis_ventas_admin"
+        android:icon="@drawable/ic_factura"
+        android:title="@string/mis_ventas" />
+    <item
         android:id="@+id/nav_corte_diario"
         android:icon="@drawable/ic_corte"
         android:title="@string/corte_diario" />

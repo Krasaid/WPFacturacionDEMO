@@ -55,17 +55,19 @@ public class AsignarCarritoDialogFragment extends DialogFragment {
                 .setView(view)
                 .setPositiveButton(R.string.guardar, (d, w) -> {
                     int pos = spinner.getSelectedItemPosition();
-                    if (pos >= 0 && pos < carritos.size()) {
-                        String nuevoId = carritos.get(pos).getId();
-                        repository.reasignarCarrito(uid, nuevoId, carritoActualId, new GestionUsuariosRepository.SimpleCallback() {
-                            @Override public void onExito() {
-                                if (isAdded()) Toast.makeText(getContext(), R.string.guardado, Toast.LENGTH_SHORT).show();
-                            }
-                            @Override public void onError(String mensaje) {
-                                if (isAdded()) Toast.makeText(getContext(), mensaje, Toast.LENGTH_SHORT).show();
-                            }
-                        });
+                    String nuevoId = null;
+                    if (pos > 0 && pos <= carritos.size()) {
+                        nuevoId = carritos.get(pos - 1).getId();
                     }
+                    
+                    repository.reasignarCarrito(uid, nuevoId, carritoActualId, new GestionUsuariosRepository.SimpleCallback() {
+                        @Override public void onExito() {
+                            if (isAdded()) Toast.makeText(getContext(), R.string.guardado, Toast.LENGTH_SHORT).show();
+                        }
+                        @Override public void onError(String mensaje) {
+                            if (isAdded()) Toast.makeText(getContext(), mensaje, Toast.LENGTH_SHORT).show();
+                        }
+                    });
                 })
                 .setNegativeButton(R.string.cancelar, null)
                 .create();
@@ -79,13 +81,16 @@ public class AsignarCarritoDialogFragment extends DialogFragment {
                     carritos.addAll(snapshot.getDocuments());
 
                     List<String> nombres = new ArrayList<>();
+                    nombres.add(getString(R.string.sin_carrito)); // Posición 0
+                    
                     int seleccionPos = 0;
 
                     for (int i = 0; i < carritos.size(); i++) {
                         DocumentSnapshot doc = carritos.get(i);
                         String nombre = doc.getString("nombre");
+                        
                         if (doc.getId().equals(carritoActualId)) {
-                            seleccionPos = i;
+                            seleccionPos = i + 1; // +1 porque "Sin carrito" está en 0
                             nombres.add((nombre != null ? nombre : doc.getId()) + " (actual)");
                         } else {
                             String asignado = doc.getString("vendedor_asignado_id");

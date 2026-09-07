@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@+id/accion_editar" android:title="@string/editar" />
-    <item android:id="@+id/accion_restock" android:title="@string/agregar_stock" />
+    <item android:id="@+id/accion_restock" android:title="@string/agregar_stock_bodega" />
+    <item android:id="@+id/accion_enviar_carrito" android:title="@string/enviar_a_carrito" />
     <item android:id="@+id/accion_eliminar" android:title="@string/eliminar" />
 </menu>
