@@ -200,4 +200,10 @@
     <string name="carrito_operativo">Carrito operativo</string>
     <string name="carrito_actualizado">Carrito actualizado</string>
     <string name="sin_carritos">No hay carritos registrados</string>
+    <string name="salir_app_titulo">Salir de la aplicación</string>
+    <string name="salir_app_mensaje">¿Quieres cerrar WP Facturación?</string>
+    <string name="salir">Salir</string>
+    <string name="ticket_pendiente_titulo">Ticket sin cobrar</string>
+    <string name="ticket_pendiente_mensaje">Tienes productos en el ticket que aún no has cobrado. Si sales, se perderán.</string>
+    <string name="seguir_vendiendo">Seguir vendiendo</string>
 </resources>

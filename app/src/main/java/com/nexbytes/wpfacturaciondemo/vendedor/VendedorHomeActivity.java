@@ -1,11 +1,13 @@
 package com.nexbytes.wpfacturaciondemo.vendedor;
 
+import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
@@ -86,5 +88,32 @@ public class VendedorHomeActivity extends AppCompatActivity {
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
+    }
+
+    @Override
+    public void onBackPressed() {
+        Fragment actual = getSupportFragmentManager()
+                .findFragmentById(R.id.contenedor_fragment_vendedor);
+
+        if (actual instanceof VenderFragment && ((VenderFragment) actual).tieneTicketPendiente()) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.ticket_pendiente_titulo)
+                    .setMessage(R.string.ticket_pendiente_mensaje)
+                    .setPositiveButton(R.string.salir, (d, w) -> finish())
+                    .setNegativeButton(R.string.seguir_vendiendo, null)
+                    .show();
+            return;
+        }
+
+        confirmarSalida();
+    }
+
+    private void confirmarSalida() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.salir_app_titulo)
+                .setMessage(R.string.salir_app_mensaje)
+                .setPositiveButton(R.string.salir, (dialog, which) -> finish())
+                .setNegativeButton(R.string.cancelar, null)
+                .show();
     }
 }
