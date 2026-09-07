@@ -1,23 +1,27 @@
 package com.nexbytes.wpfacturaciondemo.admin;
 
+import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.Menu;
 import android.view.MenuItem;
 
-import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
 
 import com.google.android.material.navigation.NavigationView;
 import com.nexbytes.wpfacturaciondemo.AuthHelper;
 import com.nexbytes.wpfacturaciondemo.CambiarPinActivity;
 import com.nexbytes.wpfacturaciondemo.LoginActivity;
 import com.nexbytes.wpfacturaciondemo.R;
+import com.nexbytes.wpfacturaciondemo.util.ManejaBack;
 import com.nexbytes.wpfacturaciondemo.vendedor.MisFacturasFragment;
 import com.nexbytes.wpfacturaciondemo.vendedor.VenderFragment;
 
@@ -25,6 +29,8 @@ public class AdminHomeActivity extends AppCompatActivity
         implements NavigationView.OnNavigationItemSelectedListener {
 
     private DrawerLayout drawerLayout;
+    private String tituloActual = "Inventario";
+    private static final String PANTALLA_INICIAL = "Inventario";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,21 +49,9 @@ public class AdminHomeActivity extends AppCompatActivity
         drawerLayout.addDrawerListener(toggle);
         toggle.syncState();
 
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-            @Override
-            public void handleOnBackPressed() {
-                if (drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.START)) {
-                    drawerLayout.closeDrawer(GravityCompat.START);
-                } else {
-                    setEnabled(false);
-                    getOnBackPressedDispatcher().onBackPressed();
-                }
-            }
-        });
-
         if (savedInstanceState == null) {
             navView.setCheckedItem(R.id.nav_inventario);
-            abrirFragment(new InventarioFragment(), getString(R.string.inventario));
+            abrirFragment(new InventarioFragment(), "Inventario");
         }
     }
 
@@ -93,12 +87,16 @@ public class AdminHomeActivity extends AppCompatActivity
         return true;
     }
 
+    /** Navegación desde el drawer: se apila para poder volver. */
     private void abrirFragment(Fragment fragment, String titulo) {
         if (getSupportActionBar() != null) {
             getSupportActionBar().setTitle(titulo);
         }
+        tituloActual = titulo;
+
         getSupportFragmentManager().beginTransaction()
                 .replace(R.id.contenedor_fragment, fragment)
+                .addToBackStack(titulo)
                 .commit();
     }
 
@@ -108,5 +106,65 @@ public class AdminHomeActivity extends AppCompatActivity
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
+    }
+
+    @SuppressLint("MissingSuperCall")
+    @Override
+    public void onBackPressed() {
+        if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
+            drawerLayout.closeDrawer(GravityCompat.START);
+            return;
+        }
+
+        // ¿El fragment actual quiere manejar el back? (ej. Corte con filtro activo)
+        Fragment actual = getSupportFragmentManager().findFragmentById(R.id.contenedor_fragment);
+        if (actual instanceof ManejaBack && ((ManejaBack) actual).onBackPresionado()) {
+            return;
+        }
+
+        FragmentManager fm = getSupportFragmentManager();
+
+        if (fm.getBackStackEntryCount() > 1) {
+            fm.popBackStackImmediate();
+            restaurarPantalla(fm);
+            return;
+        }
+
+        // Solo queda la pantalla inicial: confirmar salida
+        confirmarSalida();
+    }
+
+    private void restaurarPantalla(FragmentManager fm) {
+        if (fm.getBackStackEntryCount() == 0) return;
+
+        String titulo = fm.getBackStackEntryAt(fm.getBackStackEntryCount() - 1).getName();
+        if (titulo == null) return;
+
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setTitle(titulo);
+        }
+        tituloActual = titulo;
+        marcarItemDrawer(titulo);
+    }
+
+    private void marcarItemDrawer(String titulo) {
+        NavigationView navView = findViewById(R.id.nav_view_admin);
+        Menu menu = navView.getMenu();
+        for (int i = 0; i < menu.size(); i++) {
+            MenuItem item = menu.getItem(i);
+            if (item.getTitle() != null && item.getTitle().toString().equals(titulo)) {
+                navView.setCheckedItem(item.getItemId());
+                return;
+            }
+        }
+    }
+
+    private void confirmarSalida() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.salir_app_titulo)
+                .setMessage(R.string.salir_app_mensaje)
+                .setPositiveButton(R.string.salir, (dialog, which) -> finish())
+                .setNegativeButton(R.string.cancelar, null)
+                .show();
     }
 }

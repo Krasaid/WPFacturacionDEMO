@@ -242,6 +242,11 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
         });
     }
 
+    /** True si hay productos en el ticket sin cobrar. */
+    public boolean tieneTicketPendiente() {
+        return ticketActual != null && !ticketActual.isEmpty();
+    }
+
     @Override
     public void onDestroyView() {
         super.onDestroyView();

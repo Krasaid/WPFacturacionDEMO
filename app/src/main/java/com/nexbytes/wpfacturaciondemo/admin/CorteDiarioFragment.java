@@ -8,15 +8,20 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.viewpager2.widget.ViewPager2;
 
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.SessionManager;
 import com.nexbytes.wpfacturaciondemo.corte.CorteDiarioPagerAdapter;
+import com.nexbytes.wpfacturaciondemo.corte.CorteViewModel;
+import com.nexbytes.wpfacturaciondemo.util.ManejaBack;
 
-public class CorteDiarioFragment extends Fragment {
+public class CorteDiarioFragment extends Fragment implements ManejaBack {
 
     @Nullable
     @Override
@@ -44,5 +49,32 @@ public class CorteDiarioFragment extends Fragment {
         }).attach();
 
         return view;
+    }
+
+    @Override
+    public boolean onBackPresionado() {
+        CorteViewModel vm = new ViewModelProvider(this).get(CorteViewModel.class);
+
+        if (vm.getCarritoFiltro().getValue() != null) {
+            ChipGroup chipGroup = null;
+            if (getView() != null) {
+                chipGroup = getView().findViewById(R.id.chip_group_carritos);
+            }
+            if (chipGroup == null) {
+                for (Fragment f : getChildFragmentManager().getFragments()) {
+                    if (f.getView() != null) {
+                        chipGroup = f.getView().findViewById(R.id.chip_group_carritos);
+                        if (chipGroup != null) break;
+                    }
+                }
+            }
+
+            if (chipGroup != null && chipGroup.getChildCount() > 0) {
+                ((Chip) chipGroup.getChildAt(0)).setChecked(true);   // "Todos" es el primero
+            }
+            vm.setCarritoFiltro(null);
+            return true;    // consumido
+        }
+        return false;
     }
 }
