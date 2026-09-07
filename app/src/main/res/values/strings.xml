@@ -206,4 +206,12 @@
     <string name="ticket_pendiente_titulo">Ticket sin cobrar</string>
     <string name="ticket_pendiente_mensaje">Tienes productos en el ticket que aún no has cobrado. Si sales, se perderán.</string>
     <string name="seguir_vendiendo">Seguir vendiendo</string>
+    <string name="mi_carrito">Mi carrito</string>
+    <string name="buscar_en_mi_carrito">Buscar producto</string>
+    <string name="carrito_sin_stock">Tu carrito no tiene productos asignados</string>
+    <string name="agotado">Agotado</string>
+    <string name="formato_precio_base">Precio base: $%.2f</string>
+    <string name="resumen_carrito">%1$d productos · %2$d unidades</string>
+    <string name="sufijo_agotados"> · %d agotados</string>
+    <string name="sin_carrito_asignado">No tienes un carrito asignado</string>
 </resources>

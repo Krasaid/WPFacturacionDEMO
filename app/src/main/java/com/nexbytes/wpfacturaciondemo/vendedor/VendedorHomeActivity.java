@@ -33,6 +33,8 @@ public class VendedorHomeActivity extends AppCompatActivity {
             int id = item.getItemId();
             if (id == R.id.nav_vender) {
                 abrirFragment(new VenderFragment(), getString(R.string.vender));
+            } else if (id == R.id.nav_mi_carrito) {
+                abrirFragment(new MiCarritoFragment(), "Mi carrito");
             } else if (id == R.id.nav_mis_facturas) {
                 abrirFragment(new MisFacturasFragment(), getString(R.string.mis_facturas));
             }
