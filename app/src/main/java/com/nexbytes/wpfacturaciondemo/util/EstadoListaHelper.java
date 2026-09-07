@@ -1,5 +1,6 @@
 package com.nexbytes.wpfacturaciondemo.util;
 
+import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -27,36 +28,44 @@ public class EstadoListaHelper {
         this.txtMensaje = root.findViewById(R.id.txt_mensaje_estado);
         this.btnReintentar = root.findViewById(R.id.btn_reintentar_estado);
         this.recyclerView = recyclerView;
+
+        if (progress == null || contenedorMensaje == null) {
+            Log.w("WP_ESTADO", "Falta <include layout=\"@layout/view_estado_lista\" /> en este layout");
+        }
+    }
+
+    private void ver(View v, int visibilidad) {
+        if (v != null) v.setVisibility(visibilidad);
     }
 
     public void mostrarCargando() {
-        progress.setVisibility(View.VISIBLE);
-        contenedorMensaje.setVisibility(View.GONE);
-        if (recyclerView != null) recyclerView.setVisibility(View.GONE);
+        ver(progress, View.VISIBLE);
+        ver(contenedorMensaje, View.GONE);
+        ver(recyclerView, View.GONE);
     }
 
     public void mostrarContenido() {
-        progress.setVisibility(View.GONE);
-        contenedorMensaje.setVisibility(View.GONE);
-        if (recyclerView != null) recyclerView.setVisibility(View.VISIBLE);
+        ver(progress, View.GONE);
+        ver(contenedorMensaje, View.GONE);
+        ver(recyclerView, View.VISIBLE);
     }
 
     public void mostrarVacio(@StringRes int mensaje, @DrawableRes int icono) {
-        progress.setVisibility(View.GONE);
-        if (recyclerView != null) recyclerView.setVisibility(View.GONE);
-        contenedorMensaje.setVisibility(View.VISIBLE);
-        imgEstado.setImageResource(icono);
-        txtMensaje.setText(mensaje);
-        btnReintentar.setVisibility(View.GONE);
+        ver(progress, View.GONE);
+        ver(recyclerView, View.GONE);
+        ver(contenedorMensaje, View.VISIBLE);
+        if (imgEstado != null) imgEstado.setImageResource(icono);
+        if (txtMensaje != null) txtMensaje.setText(mensaje);
+        ver(btnReintentar, View.GONE);
     }
 
     public void mostrarError(String mensaje, Runnable alReintentar) {
-        progress.setVisibility(View.GONE);
-        if (recyclerView != null) recyclerView.setVisibility(View.GONE);
-        contenedorMensaje.setVisibility(View.VISIBLE);
-        imgEstado.setImageResource(R.drawable.ic_error_outline); // Usar icono propio más adelante
-        txtMensaje.setText(mensaje);
-        btnReintentar.setVisibility(View.VISIBLE);
-        btnReintentar.setOnClickListener(v -> alReintentar.run());
+        ver(progress, View.GONE);
+        ver(recyclerView, View.GONE);
+        ver(contenedorMensaje, View.VISIBLE);
+        if (imgEstado != null) imgEstado.setImageResource(R.drawable.ic_error_outline);
+        if (txtMensaje != null) txtMensaje.setText(mensaje);
+        ver(btnReintentar, View.VISIBLE);
+        if (btnReintentar != null) btnReintentar.setOnClickListener(v -> alReintentar.run());
     }
 }

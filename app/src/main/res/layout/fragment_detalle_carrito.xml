@@ -27,6 +27,8 @@
             android:layout_height="match_parent"
             android:padding="8dp" />
 
+        <include layout="@layout/view_estado_lista" />
+
         <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/fab_transferir_stock"
             android:layout_width="wrap_content"
