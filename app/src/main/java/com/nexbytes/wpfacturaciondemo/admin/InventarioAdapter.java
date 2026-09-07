@@ -23,6 +23,7 @@ public class InventarioAdapter extends RecyclerView.Adapter<InventarioAdapter.Vi
         void onEditar(ProductoInventario producto);
         void onEliminar(ProductoInventario producto);
         void onAgregarStock(ProductoInventario producto);
+        void onEnviarACarrito(ProductoInventario producto);
     }
 
     private List<ProductoInventario> productos;
@@ -68,10 +69,16 @@ public class InventarioAdapter extends RecyclerView.Adapter<InventarioAdapter.Vi
     private void mostrarMenu(View anchor, ProductoInventario producto) {
         PopupMenu menu = new PopupMenu(anchor.getContext(), anchor);
         menu.getMenuInflater().inflate(R.menu.menu_item_producto, menu.getMenu());
+
+        // Sin stock en bodega no hay nada que enviar
+        menu.getMenu().findItem(R.id.accion_enviar_carrito)
+                .setEnabled(producto.getStockAlmacen() > 0);
+
         menu.setOnMenuItemClickListener(item -> {
             int id = item.getItemId();
             if (id == R.id.accion_editar) { listener.onEditar(producto); return true; }
             if (id == R.id.accion_restock) { listener.onAgregarStock(producto); return true; }
+            if (id == R.id.accion_enviar_carrito) { listener.onEnviarACarrito(producto); return true; }
             if (id == R.id.accion_eliminar) { listener.onEliminar(producto); return true; }
             return false;
         });

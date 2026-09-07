@@ -163,6 +163,12 @@ public class InventarioFragment extends Fragment implements InventarioAdapter.On
     }
 
     @Override
+    public void onEnviarACarrito(ProductoInventario producto) {
+        EnviarACarritoDialogFragment.newInstance(producto)
+                .show(getChildFragmentManager(), "enviar_carrito");
+    }
+
+    @Override
     public void onEliminar(ProductoInventario producto) {
         if (getContext() == null) return;
         new AlertDialog.Builder(getContext())

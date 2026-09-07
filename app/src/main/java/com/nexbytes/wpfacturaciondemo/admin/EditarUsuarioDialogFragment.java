@@ -51,9 +51,7 @@ public class EditarUsuarioDialogFragment extends DialogFragment {
         View view = LayoutInflater.from(getContext()).inflate(R.layout.dialog_editar_usuario, null);
 
         String uid = getArguments() != null ? getArguments().getString(ARG_UID) : "";
-        String rol = getArguments() != null ? getArguments().getString(ARG_ROL) : "";
         carritoAnteriorId = getArguments() != null ? getArguments().getString(ARG_CARRITO) : null;
-        boolean esVendedor = "VENDEDOR".equals(rol);
 
         EditText editNombre = view.findViewById(R.id.edit_nombre_editar);
         EditText editIdentificador = view.findViewById(R.id.edit_identificador_editar);
@@ -66,8 +64,8 @@ public class EditarUsuarioDialogFragment extends DialogFragment {
         }
         editIdentificador.setEnabled(false);
 
-        contenedorCarrito.setVisibility(esVendedor ? View.VISIBLE : View.GONE);
-        if (esVendedor) cargarCarritos(spinnerCarrito, uid);
+        contenedorCarrito.setVisibility(View.VISIBLE);
+        cargarCarritos(spinnerCarrito, uid);
 
         AlertDialog dialog = new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.editar_usuario)
@@ -79,14 +77,14 @@ public class EditarUsuarioDialogFragment extends DialogFragment {
         dialog.setOnShowListener(d -> {
             Button btnGuardar = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
             btnGuardar.setOnClickListener(v ->
-                    guardar(uid, editNombre, spinnerCarrito, esVendedor, btnGuardar, dialog));
+                    guardar(uid, editNombre, spinnerCarrito, btnGuardar, dialog));
         });
 
         return dialog;
     }
 
     private void guardar(String uid, EditText editNombre, Spinner spinnerCarrito,
-                          boolean esVendedor, Button btnGuardar, AlertDialog dialog) {
+                         Button btnGuardar, AlertDialog dialog) {
 
         String nombre = editNombre.getText().toString().trim();
         if (nombre.isEmpty()) {
@@ -95,11 +93,9 @@ public class EditarUsuarioDialogFragment extends DialogFragment {
         }
 
         String carritoNuevoId = null;
-        if (esVendedor) {
-            int pos = spinnerCarrito.getSelectedItemPosition();
-            if (pos >= 0 && pos < carritos.size()) {
-                carritoNuevoId = carritos.get(pos).getId();
-            }
+        int pos = spinnerCarrito.getSelectedItemPosition();
+        if (pos > 0 && pos <= carritos.size()) {
+            carritoNuevoId = carritos.get(pos - 1).getId();
         }
 
         btnGuardar.setEnabled(false);
@@ -131,6 +127,8 @@ public class EditarUsuarioDialogFragment extends DialogFragment {
                     carritos.addAll(snapshot.getDocuments());
 
                     List<String> nombres = new ArrayList<>();
+                    nombres.add(getString(R.string.sin_carrito)); // Posición 0
+                    
                     int posicionActual = 0;
 
                     for (int i = 0; i < carritos.size(); i++) {
@@ -144,7 +142,9 @@ public class EditarUsuarioDialogFragment extends DialogFragment {
                             nombres.add(nombre != null ? nombre : doc.getId());
                         }
 
-                        if (doc.getId().equals(carritoAnteriorId)) posicionActual = i;
+                        if (doc.getId().equals(carritoAnteriorId)) {
+                            posicionActual = i + 1; // +1 porque "Sin carrito" está en 0
+                        }
                     }
 
                     spinner.setAdapter(new ArrayAdapter<>(requireContext(),

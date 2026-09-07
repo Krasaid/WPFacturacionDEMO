@@ -41,6 +41,17 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_vender, container, false);
 
+        String carritoId = SessionManager.getInstance().getCarritoActivoId();
+        
+        if (carritoId == null || carritoId.isEmpty()) {
+            // Admin sin carrito asignado: no puede vender
+            view.findViewById(R.id.contenedor_venta).setVisibility(View.GONE);
+            TextView aviso = view.findViewById(R.id.txt_sin_carrito);
+            aviso.setVisibility(View.VISIBLE);
+            aviso.setText(R.string.asigna_carrito_para_vender);
+            return view;
+        }
+
         RecyclerView recyclerViewTicket = view.findViewById(R.id.recycler_ticket);
         txtTotal = view.findViewById(R.id.txt_total_ticket);
         btnCobrar = view.findViewById(R.id.btn_cobrar);
@@ -54,24 +65,21 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
         RecyclerView recyclerStockDisponible = view.findViewById(R.id.recycler_stock_disponible);
         recyclerStockDisponible.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
 
-        String carritoId = SessionManager.getInstance().getCarritoActivoId();
-        if (carritoId != null && !carritoId.isEmpty()) {
-            listenerStock = FirebaseFirestore.getInstance()
-                    .collection("carritos").document(carritoId).collection("stock")
-                    .addSnapshotListener((snapshot, error) -> {
-                        if (error != null || !isAdded() || snapshot == null) return;
+        listenerStock = FirebaseFirestore.getInstance()
+                .collection("carritos").document(carritoId).collection("stock")
+                .addSnapshotListener((snapshot, error) -> {
+                    if (error != null || !isAdded() || snapshot == null) return;
 
-                        stockDisponibleLocal.clear();
-                        for (DocumentSnapshot doc : snapshot.getDocuments()) {
-                            ItemStockCarrito item = ItemStockCarrito.desde(doc);
-                            if (item.getCantidadDisponible() > 0) {
-                                stockDisponibleLocal.add(item);
-                            }
+                    stockDisponibleLocal.clear();
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                        ItemStockCarrito item = ItemStockCarrito.desde(doc);
+                        if (item.getCantidadDisponible() > 0) {
+                            stockDisponibleLocal.add(item);
                         }
-                        recyclerStockDisponible.setAdapter(
-                                new StockDisponibleAdapter(stockDisponibleLocal, this::agregarAlTicket));
-                    });
-        }
+                    }
+                    recyclerStockDisponible.setAdapter(
+                            new StockDisponibleAdapter(stockDisponibleLocal, this::agregarAlTicket));
+                });
 
         actualizarEstadoBotonCobrar();
         return view;
@@ -118,7 +126,6 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
                         ItemTicket item = ticketActual.get(i);
                         if (item.getProductoId().equals(stock.getSku())) {
                             item.setCantidad((int) cantidadNueva);
-                            // También inicializamos el descuento al agregar/editar la cantidad
                             if (stock.getDescuentoMax() > 0) {
                                 item.setDescuentoAplicado((int) stock.getDescuentoMax());
                             }

@@ -102,7 +102,9 @@ public class GestionUsuariosRepository {
         FirebaseFirestore.getInstance().collection("usuarios").document(uid)
                 .set(perfil)
                 .addOnSuccessListener(v -> {
-                    if (carritoId != null) asignarVendedorACarrito(uid, carritoId);
+                    if (carritoId != null && !carritoId.trim().isEmpty() && !"null".equals(carritoId.trim())) {
+                        asignarVendedorACarrito(uid, carritoId);
+                    }
                     callback.onExito(uid);
                 })
                 .addOnFailureListener(e -> callback.onError(
@@ -110,8 +112,10 @@ public class GestionUsuariosRepository {
     }
 
     private void asignarVendedorACarrito(String uid, String carritoId) {
-        FirebaseFirestore.getInstance().collection("carritos").document(carritoId)
-                .update("vendedor_asignado_id", uid);
+        if (carritoId != null && !carritoId.trim().isEmpty() && !"null".equals(carritoId.trim())) {
+            FirebaseFirestore.getInstance().collection("carritos").document(carritoId)
+                    .update("vendedor_asignado_id", uid);
+        }
     }
 
     public void cambiarEstado(String uid, boolean activar, SimpleCallback callback) {
@@ -141,11 +145,19 @@ public class GestionUsuariosRepository {
         cambios.put("carrito_activo_id", carritoNuevoId);
         batch.update(refUsuario, cambios);
 
-        if (carritoAnteriorId != null && !carritoAnteriorId.equals(carritoNuevoId)) {
+        // Libera el carrito anterior SOLO si existía y es distinto al nuevo
+        if (carritoAnteriorId != null
+                && !carritoAnteriorId.trim().isEmpty()
+                && !"null".equals(carritoAnteriorId.trim())
+                && !carritoAnteriorId.equals(carritoNuevoId)) {
             batch.update(db.collection("carritos").document(carritoAnteriorId),
                     "vendedor_asignado_id", null);
         }
-        if (carritoNuevoId != null && !carritoNuevoId.equals(carritoAnteriorId)) {
+
+        if (carritoNuevoId != null
+                && !carritoNuevoId.trim().isEmpty()
+                && !"null".equals(carritoNuevoId.trim())
+                && !carritoNuevoId.equals(carritoAnteriorId)) {
             batch.update(db.collection("carritos").document(carritoNuevoId),
                     "vendedor_asignado_id", uid);
         }

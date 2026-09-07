@@ -18,6 +18,8 @@ import com.nexbytes.wpfacturaciondemo.AuthHelper;
 import com.nexbytes.wpfacturaciondemo.CambiarPinActivity;
 import com.nexbytes.wpfacturaciondemo.LoginActivity;
 import com.nexbytes.wpfacturaciondemo.R;
+import com.nexbytes.wpfacturaciondemo.vendedor.MisFacturasFragment;
+import com.nexbytes.wpfacturaciondemo.vendedor.VenderFragment;
 
 public class AdminHomeActivity extends AppCompatActivity
         implements NavigationView.OnNavigationItemSelectedListener {
@@ -67,6 +69,10 @@ public class AdminHomeActivity extends AppCompatActivity
             abrirFragment(new InventarioFragment(), getString(R.string.inventario));
         } else if (id == R.id.nav_carritos) {
             abrirFragment(new CarritosFragment(), getString(R.string.carritos));
+        } else if (id == R.id.nav_vender_admin) {
+            abrirFragment(new VenderFragment(), getString(R.string.vender));
+        } else if (id == R.id.nav_mis_ventas_admin) {
+            abrirFragment(new MisFacturasFragment(), getString(R.string.mis_ventas));
         } else if (id == R.id.nav_corte_diario) {
             abrirFragment(new CorteDiarioFragment(), getString(R.string.corte_diario));
         } else if (id == R.id.nav_usuarios) {
