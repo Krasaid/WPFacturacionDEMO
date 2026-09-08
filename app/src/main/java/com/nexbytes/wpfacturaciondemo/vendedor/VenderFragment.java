@@ -40,9 +40,10 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
     private String busquedaDisponibles = "";
     private StockDisponibleAdapter adapterStock;
     private TicketAdapter adapter;
-    private TextView txtTotal;
+    private TextView txtTicketVacio;
     private Button btnCobrar;
     private ListenerRegistration listenerStock;
+    private boolean editandoPrecio = false;
     private final VentasRepository ventasRepository = new VentasRepository();
 
     @Nullable
@@ -64,11 +65,12 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
         }
 
         RecyclerView recyclerViewTicket = view.findViewById(R.id.recycler_ticket);
-        txtTotal = view.findViewById(R.id.txt_total_ticket);
+        txtTicketVacio = view.findViewById(R.id.txt_ticket_vacio);
         btnCobrar = view.findViewById(R.id.btn_cobrar);
 
         adapter = new TicketAdapter(ticketVM.getItems(), this);
         recyclerViewTicket.setLayoutManager(new LinearLayoutManager(getContext()));
+        recyclerViewTicket.setItemAnimator(null);
         recyclerViewTicket.setAdapter(adapter);
 
         ticketVM.getTicket().observe(getViewLifecycleOwner(), items -> {
@@ -110,6 +112,7 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
                 .collection("carritos").document(carritoId).collection("stock")
                 .addSnapshotListener((snapshot, error) -> {
                     if (error != null || !isAdded() || snapshot == null) return;
+                    if (editandoPrecio) return;   // no repintar mientras el vendedor escribe
 
                     List<ItemStockCarrito> disponibles = new ArrayList<>();
                     for (DocumentSnapshot doc : snapshot.getDocuments()) {
@@ -189,8 +192,59 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
     }
 
     @Override
-    public void onValidezCambiada() {
-        actualizarEstadoBotonCobrar();
+    public void onEditarPrecio(ItemTicket item) {
+        View vista = LayoutInflater.from(getContext())
+                .inflate(R.layout.dialog_editar_precio, null);
+
+        EditText editPrecio = vista.findViewById(R.id.edit_precio_dialogo);
+        TextView txtBase = vista.findViewById(R.id.txt_precio_base_ref);
+        TextView txtError = vista.findViewById(R.id.txt_error_precio);
+
+        editPrecio.setText(String.format(Locale.US, "%.2f", item.getPrecioVentaUnitario()));
+        editPrecio.selectAll();
+        txtBase.setText(getString(R.string.precio_base_referencia, item.getPrecioBaseCongelado()));
+
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+                .setTitle(item.getNombreProducto())
+                .setView(vista)
+                .setPositiveButton(R.string.guardar, null)
+                .setNegativeButton(R.string.cancelar, null)
+                .create();
+
+        // El teclado abre solo y se mantiene: estamos fuera del RecyclerView
+        dialog.getWindow().setSoftInputMode(
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+
+        dialog.setOnShowListener(d -> {
+            Button btnGuardarBoton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            btnGuardarBoton.setOnClickListener(v -> {
+                double precio;
+                try {
+                    precio = Double.parseDouble(editPrecio.getText().toString());
+                } catch (NumberFormatException e) {
+                    txtError.setVisibility(View.VISIBLE);
+                    txtError.setText(R.string.precio_invalido);
+                    return;
+                }
+
+                if (precio < item.getPrecioBaseCongelado()) {
+                    txtError.setVisibility(View.VISIBLE);
+                    txtError.setText(getString(R.string.error_precio_bajo,
+                            item.getPrecioBaseCongelado()));
+                    return;
+                }
+
+                item.setPrecioVentaUnitario(precio);
+                item.setPrecioValido(true);
+
+                ticketVM.notificarCambio();
+                actualizarEstadoBotonCobrar();
+
+                dialog.dismiss();
+            });
+        });
+
+        dialog.show();
     }
 
     @Override
@@ -217,24 +271,27 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
 
     private void actualizarEstadoBotonCobrar() {
         List<ItemTicket> items = ticketVM.getItems();
-        boolean ticketVacio = items.isEmpty();
-        boolean todosValidos = true;
         double total = 0;
+        boolean todosValidos = true;
 
         for (ItemTicket item : items) {
-            if (!item.isPrecioValido()) {
-                todosValidos = false;
-            }
+            if (!item.isPrecioValido()) todosValidos = false;
             total += item.getSubtotal();
         }
 
-        boolean puedeCobrar = !ticketVacio && todosValidos;
+        boolean puedeCobrar = !items.isEmpty() && todosValidos;
         btnCobrar.setEnabled(puedeCobrar);
 
-        if (todosValidos) {
-            txtTotal.setText(getString(R.string.formato_total, total));
+        if (txtTicketVacio != null) {
+            txtTicketVacio.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
+        }
+
+        if (items.isEmpty()) {
+            btnCobrar.setText(R.string.cobrar);
+        } else if (!todosValidos) {
+            btnCobrar.setText(R.string.corrige_precios_invalidos);
         } else {
-            txtTotal.setText(getString(R.string.corrige_precios_invalidos));
+            btnCobrar.setText(getString(R.string.cobrar_monto, total));
         }
     }
 

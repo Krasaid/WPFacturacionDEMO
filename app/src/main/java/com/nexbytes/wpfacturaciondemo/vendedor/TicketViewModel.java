@@ -75,4 +75,9 @@ public class TicketViewModel extends ViewModel {
     }
 
     public boolean tieneItems() { return !getItems().isEmpty(); }
+
+    /** Notifica cambios hechos sobre los objetos (ej. edición de precio en el adapter). */
+    public void notificarCambio() {
+        ticket.setValue(getItems());
+    }
 }

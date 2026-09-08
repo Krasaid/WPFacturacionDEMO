@@ -9,6 +9,8 @@ import android.widget.ProgressBar;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.nexbytes.wpfacturaciondemo.util.InsetsUtils;
+
 public class LoginActivity extends AppCompatActivity {
 
     private final AuthHelper authHelper = new AuthHelper();
@@ -20,6 +22,7 @@ public class LoginActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
+        InsetsUtils.aplicarInsetsCompletos(findViewById(android.R.id.content));
 
         editIdentificador = findViewById(R.id.edit_identificador);
         editPin = findViewById(R.id.edit_pin);

@@ -17,6 +17,7 @@ import com.nexbytes.wpfacturaciondemo.AuthHelper;
 import com.nexbytes.wpfacturaciondemo.CambiarPinActivity;
 import com.nexbytes.wpfacturaciondemo.LoginActivity;
 import com.nexbytes.wpfacturaciondemo.R;
+import com.nexbytes.wpfacturaciondemo.util.InsetsUtils;
 
 public class VendedorHomeActivity extends AppCompatActivity {
 
@@ -24,6 +25,7 @@ public class VendedorHomeActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_vendedor_home);
+        InsetsUtils.aplicarInsetsTeclado(findViewById(android.R.id.content));
 
         Toolbar toolbar = findViewById(R.id.toolbar_vendedor);
         setSupportActionBar(toolbar);
@@ -33,8 +35,12 @@ public class VendedorHomeActivity extends AppCompatActivity {
             int id = item.getItemId();
             if (id == R.id.nav_vender) {
                 abrirFragment(new VenderFragment(), getString(R.string.vender));
+            } else if (id == R.id.nav_mi_carrito) {
+                abrirFragment(new MiCarritoFragment(), getString(R.string.mi_carrito));
             } else if (id == R.id.nav_mis_facturas) {
                 abrirFragment(new MisFacturasFragment(), getString(R.string.mis_facturas));
+            } else if (id == R.id.nav_mi_corte) {
+                abrirFragment(new MiCorteFragment(), getString(R.string.mi_corte));
             }
             return true;
         });

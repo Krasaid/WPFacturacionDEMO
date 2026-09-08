@@ -29,31 +29,37 @@
 
         <activity
             android:name=".RouterActivity"
+            android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.WPFacturacion.NoActionBar" />
 
         <activity
             android:name=".CambiarPinActivity"
             android:exported="false"
+            android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.WPFacturacion.NoActionBar" />
 
         <activity
             android:name=".admin.AdminHomeActivity"
             android:exported="false"
+            android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.WPFacturacion.NoActionBar" />
 
         <activity
             android:name=".vendedor.VendedorHomeActivity"
             android:exported="false"
+            android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.WPFacturacion.NoActionBar" />
 
         <activity
             android:name=".impresion.SeleccionarImpresoraActivity"
             android:exported="false"
+            android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.WPFacturacion.NoActionBar" />
 
         <activity
             android:name=".admin.AgregarProductoActivity"
             android:exported="false"
+            android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.WPFacturacion.NoActionBar" />
 
     </application>

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="WP" />
+    <style name="WP.Texto" />
+    <style name="WP.Boton" />
+
+    <!-- CAMPOS NUMÉRICOS -->
+    <style name="WP.CampoNumerico">
+        <item name="android:inputType">numberDecimal</item>
+        <item name="android:imeOptions">actionDone</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:gravity">end</item>
+    </style>
+
+    <!-- TIPOGRAFÍA -->
+    <style name="WP.Texto.Monto">
+        <item name="android:textSize">32sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/rojo_wp</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="WP.Texto.Titulo">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textColor">@color/negro_texto</item>
+    </style>
+
+    <style name="WP.Texto.Item">
+        <item name="android:textSize">17sp</item>
+        <item name="android:textColor">@color/negro_texto</item>
+    </style>
+
+    <style name="WP.Texto.ItemSecundario">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/gris_secundario</item>
+    </style>
+
+    <style name="WP.Texto.Etiqueta">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/gris_secundario</item>
+    </style>
+
+    <!-- Valor monetario en filas: mismo peso y alineación en toda la app -->
+    <style name="WP.Texto.Valor">
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/negro_texto</item>
+        <item name="android:gravity">end</item>
+    </style>
+
+    <!-- BOTONES -->
+    <style name="WP.Boton.Primario" parent="Widget.MaterialComponents.Button">
+        <item name="android:minHeight">56dp</item>
+        <item name="android:backgroundTint">@color/rojo_wp</item>
+        <item name="android:textColor">@color/blanco</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="cornerRadius">8dp</item>
+    </style>
+
+    <style name="WP.Boton.Secundario" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="android:minHeight">56dp</item>
+        <item name="android:textColor">@color/negro_texto</item>
+        <item name="strokeColor">@color/gris_linea</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="cornerRadius">8dp</item>
+    </style>
+
+    <!-- ESTRUCTURA -->
+    <style name="WP.Divisor">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:background">@color/gris_linea</item>
+    </style>
+
+    <style name="WP.Fila">
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">16dp</item>
+        <item name="android:paddingBottom">16dp</item>
+        <item name="android:minHeight">64dp</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+    </style>
+
+</resources>

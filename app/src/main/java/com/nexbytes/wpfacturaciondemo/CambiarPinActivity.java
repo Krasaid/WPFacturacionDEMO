@@ -17,6 +17,7 @@ import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.nexbytes.wpfacturaciondemo.admin.GestionUsuariosRepository;
+import com.nexbytes.wpfacturaciondemo.util.InsetsUtils;
 
 public class CambiarPinActivity extends AppCompatActivity {
 
@@ -31,6 +32,7 @@ public class CambiarPinActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_cambiar_pin);
+        InsetsUtils.aplicarInsetsCompletos(findViewById(android.R.id.content));
 
         esVoluntario = getIntent().getBooleanExtra(EXTRA_VOLUNTARIO, false);
 

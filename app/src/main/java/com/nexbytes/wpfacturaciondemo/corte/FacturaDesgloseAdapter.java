@@ -55,6 +55,16 @@ public class FacturaDesgloseAdapter extends RecyclerView.Adapter<FacturaDesglose
         holder.txtVendedor.setText(venta.getVendedorNombre());
         holder.txtTotal.setText(ctx.getString(R.string.formato_total, venta.getTotalTicket()));
 
+        if (holder.txtGananciaExtra != null) {
+            if (venta.getGananciaVendedorTotal() > 0) {
+                holder.txtGananciaExtra.setVisibility(View.VISIBLE);
+                holder.txtGananciaExtra.setText(ctx.getString(
+                        R.string.mi_comision, venta.getGananciaVendedorTotal()));
+            } else {
+                holder.txtGananciaExtra.setVisibility(View.GONE);
+            }
+        }
+
         if (venta.isImpreso()) {
             holder.txtEstado.setText(R.string.impreso);
             holder.txtEstado.setTextColor(ContextCompat.getColor(ctx, R.color.verde_ok));
@@ -131,7 +141,7 @@ public class FacturaDesgloseAdapter extends RecyclerView.Adapter<FacturaDesglose
         View contenedorCabecera;
         LinearLayout contenedorItems;
         ImageView imgExpandir;
-        TextView txtHora, txtVendedor, txtTotal, txtEstado;
+        TextView txtHora, txtVendedor, txtTotal, txtEstado, txtGananciaExtra;
 
         ViewHolder(@NonNull View v) {
             super(v);
@@ -142,6 +152,7 @@ public class FacturaDesgloseAdapter extends RecyclerView.Adapter<FacturaDesglose
             txtVendedor = v.findViewById(R.id.txt_vendedor_desglose);
             txtTotal = v.findViewById(R.id.txt_total_desglose);
             txtEstado = v.findViewById(R.id.txt_estado_impreso);
+            txtGananciaExtra = v.findViewById(R.id.txt_ganancia_extra);
         }
     }
 }

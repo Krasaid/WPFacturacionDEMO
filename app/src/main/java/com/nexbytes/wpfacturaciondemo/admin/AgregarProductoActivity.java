@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.inventario.InventarioRepository;
+import com.nexbytes.wpfacturaciondemo.util.InsetsUtils;
 
 public class AgregarProductoActivity extends AppCompatActivity {
 
@@ -27,6 +28,7 @@ public class AgregarProductoActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_agregar_producto);
+        InsetsUtils.aplicarInsetsCompletos(findViewById(android.R.id.content));
 
         EditText editNombre = findViewById(R.id.edit_nombre_producto);
         EditText editPrecio = findViewById(R.id.edit_precio_producto);

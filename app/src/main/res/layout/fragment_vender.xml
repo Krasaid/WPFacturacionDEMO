@@ -3,7 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:background="@color/blanco">
 
     <TextView
         android:id="@+id/txt_sin_carrito"
@@ -20,77 +21,97 @@
         android:id="@+id/contenedor_venta"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:padding="12dp">
+        android:orientation="vertical">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/productos_disponibles"
-            android:textStyle="bold"
-            android:textSize="15sp"
-            android:layout_marginBottom="6dp" />
-
+        <!-- Buscador: primera parada del vendedor -->
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="8dp"
             app:startIconDrawable="@drawable/ic_search"
             app:endIconMode="clear_text"
+            app:boxStrokeColor="@color/gris_linea"
             android:hint="@string/buscar_producto_venta">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/edit_buscar_disponibles"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:textSize="16sp"
                 android:inputType="text"
                 android:maxLines="1"
                 android:imeOptions="actionSearch" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- Productos disponibles: franja horizontal compacta -->
+        <TextView
+            style="@style/WP.Texto.Etiqueta"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/productos_disponibles" />
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recycler_stock_disponible"
             android:layout_width="match_parent"
-            android:layout_height="90dp"
-            android:orientation="horizontal" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/gris_divisor"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp" />
-
-        <TextView
-            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/ticket_de_venta"
-            android:textStyle="bold"
-            android:textSize="15sp"
-            android:layout_marginBottom="6dp" />
+            android:minHeight="96dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:clipToPadding="false"
+            android:orientation="horizontal"
+            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/recycler_ticket"
+        <View style="@style/WP.Divisor" android:layout_marginTop="16dp" />
+
+        <!-- Ticket: el área que crece -->
+        <TextView
+            android:id="@+id/txt_titulo_ticket"
+            style="@style/WP.Texto.Etiqueta"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="4dp"
+            android:text="@string/ticket_de_venta" />
+
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_weight="1">
 
-        <TextView
-            android:id="@+id/txt_total_ticket"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:padding="12dp"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:gravity="end" />
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recycler_ticket"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
 
-        <Button
+            <!-- Estado vacío: dice qué hacer, no solo qué falta -->
+            <TextView
+                android:id="@+id/txt_ticket_vacio"
+                style="@style/WP.Texto.ItemSecundario"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:padding="32dp"
+                android:text="@string/ticket_vacio_instruccion" />
+        </FrameLayout>
+
+        <!-- Botón dominante con el monto dentro -->
+        <View style="@style/WP.Divisor" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_cobrar"
+            style="@style/WP.Boton.Primario"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/cobrar"
-            android:backgroundTint="@color/rojo_wp" />
-
+            android:layout_height="64dp"
+            android:layout_margin="16dp"
+            android:textSize="20sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

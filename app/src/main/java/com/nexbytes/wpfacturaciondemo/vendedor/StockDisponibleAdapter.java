@@ -48,8 +48,6 @@ public class StockDisponibleAdapter extends RecyclerView.Adapter<StockDisponible
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         ItemStockCarrito item = items.get(position);
         holder.txtNombre.setText(item.getNombreProducto());
-        holder.txtPrecio.setText(holder.itemView.getContext()
-                .getString(R.string.formato_total, item.getPrecioBaseCongelado()));
         holder.txtStock.setText(holder.itemView.getContext()
                 .getString(R.string.formato_stock_disponible, item.getCantidadDisponible()));
         holder.itemView.setOnClickListener(v -> listener.onStockClick(item));
@@ -59,12 +57,11 @@ public class StockDisponibleAdapter extends RecyclerView.Adapter<StockDisponible
     public int getItemCount() { return items.size(); }
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView txtNombre, txtPrecio, txtStock;
+        TextView txtNombre, txtStock;
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
-            txtNombre = itemView.findViewById(R.id.txt_nombre_disp);
-            txtPrecio = itemView.findViewById(R.id.txt_precio_disp);
-            txtStock = itemView.findViewById(R.id.txt_stock_disp);
+            txtNombre = itemView.findViewById(R.id.txt_nombre_disponible);
+            txtStock = itemView.findViewById(R.id.txt_cantidad_disponible);
         }
     }
 }

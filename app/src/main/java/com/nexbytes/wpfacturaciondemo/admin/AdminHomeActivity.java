@@ -21,6 +21,7 @@ import com.nexbytes.wpfacturaciondemo.AuthHelper;
 import com.nexbytes.wpfacturaciondemo.CambiarPinActivity;
 import com.nexbytes.wpfacturaciondemo.LoginActivity;
 import com.nexbytes.wpfacturaciondemo.R;
+import com.nexbytes.wpfacturaciondemo.util.InsetsUtils;
 import com.nexbytes.wpfacturaciondemo.util.ManejaBack;
 import com.nexbytes.wpfacturaciondemo.vendedor.MisFacturasFragment;
 import com.nexbytes.wpfacturaciondemo.vendedor.VenderFragment;
@@ -36,6 +37,7 @@ public class AdminHomeActivity extends AppCompatActivity
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_admin_home);
+        InsetsUtils.aplicarInsetsTeclado(findViewById(android.R.id.content));
 
         Toolbar toolbar = findViewById(R.id.toolbar_admin);
         setSupportActionBar(toolbar);
@@ -69,6 +71,10 @@ public class AdminHomeActivity extends AppCompatActivity
             abrirFragment(new MisFacturasFragment(), getString(R.string.mis_ventas));
         } else if (id == R.id.nav_corte_diario) {
             abrirFragment(new CorteDiarioFragment(), getString(R.string.corte_diario));
+        } else if (id == R.id.nav_historial) {
+            abrirFragment(new HistorialFragment(), getString(R.string.historial_ventas));
+        } else if (id == R.id.nav_productos_vendidos) {
+            abrirFragment(new ProductosVendidosFragment(), getString(R.string.productos_mas_vendidos));
         } else if (id == R.id.nav_usuarios) {
             abrirFragment(new UsuariosFragment(), getString(R.string.usuarios));
         } else if (id == R.id.nav_config_recibo) {
