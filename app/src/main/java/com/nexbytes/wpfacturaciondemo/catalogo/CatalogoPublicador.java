@@ -28,9 +28,12 @@ public final class CatalogoPublicador {
     public static final class Resultado {
         public final String imagenPrincipal;
         public final List<String> imagenes;
-        Resultado(String imagenPrincipal, List<String> imagenes) {
+        /** idFotoLocal -> URL publicada, en el orden publicado (portada primero). */
+        public final Map<String, String> fotosPublicadas;
+        Resultado(String imagenPrincipal, List<String> imagenes, Map<String, String> fotosPublicadas) {
             this.imagenPrincipal = imagenPrincipal;
             this.imagenes = imagenes;
+            this.fotosPublicadas = fotosPublicadas;
         }
     }
 
@@ -57,15 +60,12 @@ public final class CatalogoPublicador {
         }
 
         // Principal primero, luego el resto en el orden de la pantalla (max. 3).
-        List<CatalogoFotoPreparacion> ordenFotos = new ArrayList<>();
-        for (CatalogoFotoPreparacion foto : p.getFotos()) {
-            if (foto.getId().equals(p.getPrincipal())) ordenFotos.add(0, foto);
-            else ordenFotos.add(foto);
-        }
+        List<CatalogoFotoPreparacion> ordenFotos = p.getFotosEnOrdenDePublicacion();
         if (ordenFotos.isEmpty() || !ordenFotos.get(0).getId().equals(p.getPrincipal())) {
             throw new IOException("Falta la foto principal");
         }
         List<String> finales = new ArrayList<>();
+        Map<String, String> publicadas = new java.util.LinkedHashMap<>();
         for (int i = 0; i < ordenFotos.size(); i++) {
             CatalogoFotoPreparacion foto = ordenFotos.get(i);
             comprobar(permitido);
@@ -77,6 +77,7 @@ public final class CatalogoPublicador {
                 subidas.put(foto.getId(), url);
             }
             finales.add(url);
+            publicadas.put(foto.getId(), url);
         }
 
         comprobar(permitido);
@@ -117,7 +118,7 @@ public final class CatalogoPublicador {
             try { CatalogoWorkerClient.borrarFotosPorUrl(borrar); }
             catch (IOException ignorada) { /* no afecta la web */ }
         }
-        return new Resultado(finales.get(0), finales);
+        return new Resultado(finales.get(0), finales, publicadas);
     }
 
     /** Oculta el producto de la web (activo=false) sin borrar el documento ni sus fotos. */

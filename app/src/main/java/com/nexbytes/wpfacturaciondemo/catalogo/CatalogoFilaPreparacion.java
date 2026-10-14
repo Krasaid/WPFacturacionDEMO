@@ -1,5 +1,9 @@
 package com.nexbytes.wpfacturaciondemo.catalogo;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /** Proyeccion combinada de datos publicos remotos y preparacion privada local. */
@@ -41,23 +45,50 @@ public final class CatalogoFilaPreparacion {
             }
 
             ProductoPublico publico = filaRemota.getPublico();
-            if (publico == null) {
-                this.tieneCambiosLocales = true;
-            } else {
-                boolean nombreDistinto = !Objects.equals(form.getTexto("nombre"), publico.getNombre());
-                boolean categoriaDistinta = !Objects.equals(form.getTexto("categoria"), publico.getCategoria());
-                boolean marcaDistinta = !Objects.equals(form.getTexto("marca"), publico.getMarca());
-                boolean disponibilidadDistinta = !Objects.equals(form.getTexto("disponibilidad"), publico.getDisponibilidad());
-                boolean destacadoDistinto = form.isDestacado() != publico.isDestacado();
-                
-                // Nota: Las fotografias publicadas pueden no estar disponibles localmente si se inicio desde 0,
-                // la comparacion de fotos requeriria descargar/hashear remotas o confiar en un timestamp, 
-                // lo que es costoso. Se asume cambio si hay fotos preparadas pero las variables de arriba son iguales.
-                // En este caso nos limitamos a comparar los campos textuales/booleanos para simplificar,
-                // como dicta el requerimiento de "comparacion fiable con una linea base conocida".
-                this.tieneCambiosLocales = nombreDistinto || categoriaDistinta || marcaDistinta || disponibilidadDistinta || destacadoDistinto;
-            }
+            this.tieneCambiosLocales = publico == null || hayCambios(preparacion, publico);
         }
+    }
+
+    /**
+     * Compara la preparacion local con lo publicado: textos, conectores, disponibilidad, destacado, orden y
+     * fotos (misma cantidad, mismas fotos segun el mapa idLocal -> URL y mismo orden con la principal primero).
+     * Una foto local sin URL publicada, o un archivo viejo sin mapa, cuentan como cambios.
+     */
+    static boolean hayCambios(CatalogoPreparacion preparacion, ProductoPublico publico) {
+        CatalogoFormularioBorrador form = preparacion.getFormulario();
+        if (!Objects.equals(form.getTexto("nombre").trim(), publico.getNombre())) return true;
+        if (!Objects.equals(form.getTexto("categoria"), publico.getCategoria())) return true;
+        if (!Objects.equals(form.getTexto("marca").trim(), publico.getMarca())) return true;
+        if (!Objects.equals(form.getTexto("disponibilidad"), publico.getDisponibilidad())) return true;
+        if (form.isDestacado() != publico.isDestacado()) return true;
+        if (orden(form.getTexto("orden")) != publico.getOrden()) return true;
+        List<String> conectoresPublicos = publico.getConectores() == null
+                ? Collections.emptyList() : publico.getConectores();
+        if (!form.getConectores().equals(conectoresPublicos)) return true;
+
+        Map<String, String> urls = preparacion.getFotosPublicadas();
+        List<String> locales = new ArrayList<>();
+        for (CatalogoFotoPreparacion foto : preparacion.getFotosEnOrdenDePublicacion()) {
+            String url = urls.get(foto.getId());
+            if (url == null) return true;
+            locales.add(url);
+        }
+        return !locales.equals(galeriaPublicada(publico));
+    }
+
+    private static List<String> galeriaPublicada(ProductoPublico publico) {
+        List<String> galeria = new ArrayList<>();
+        for (String url : publico.getImagenes()) if (url != null && !url.isEmpty()) galeria.add(url);
+        if (galeria.isEmpty() && publico.getImagen() != null && !publico.getImagen().isEmpty()) {
+            galeria.add(publico.getImagen());
+        }
+        return galeria;
+    }
+
+    /** Mismo criterio que CatalogoPublicador al escribir "orden". */
+    private static double orden(String texto) {
+        try { return Double.parseDouble(texto.replace(',', '.')); }
+        catch (NumberFormatException e) { return 0.0; }
     }
 
     public FilaCatalogo getFilaRemota() { return filaRemota; }

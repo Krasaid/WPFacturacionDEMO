@@ -458,6 +458,7 @@
     <string name="catalogo_ux_foto_cargando">La fotografía se está cargando. Inténtalo de nuevo en un momento.</string>
     <string name="catalogo_ux_guardado">Preparación guardada en este dispositivo</string>
     <string name="catalogo_ux_guardado_nota">Preparación guardada en este dispositivo\nLa web no se modificó</string>
+    <string name="catalogo_web_cambios_sin_publicar">Cambios sin publicar</string>
     <string name="catalogo_web_estado_con_error">Con error</string>
     <string name="catalogo_web_item_error">Documento publicado inválido: %1$s. Pulsa Editar y publica de nuevo para corregirlo.</string>
     <string name="catalogo_web_documentos_con_error">%1$d documentos con error: %2$s</string>

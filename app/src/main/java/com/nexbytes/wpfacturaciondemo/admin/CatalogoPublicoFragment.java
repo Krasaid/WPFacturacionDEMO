@@ -26,6 +26,11 @@ import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoAccesoLectura;
 import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoAccesoLectura.Estado;
 import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoDocumentoMapper.DocumentoInvalidoException;
 import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoFuenteFirestore;
+import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoFilaPreparacion;
+import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoImagenProcesador;
+import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoPreparacion;
+import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoPreparacionJson;
+import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoPreparacionRepository;
 import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoPublicador;
 import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoPublicoRepository;
 import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoPublicoRepository.EstadoLectura;
@@ -39,7 +44,11 @@ import com.nexbytes.wpfacturaciondemo.util.ErroresFirestore;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /** Catalogo ADMIN de solo lectura con el cliente Firebase principal existente. */
 public class CatalogoPublicoFragment extends Fragment {
@@ -56,6 +65,10 @@ public class CatalogoPublicoFragment extends Fragment {
     private long generacionAuth;
     private boolean pantallaActiva;
     private CatalogoPublicoAdapter adapter;
+    // Preparaciones locales por ID; se recargan al abrir y al volver del editor, no en cada snapshot.
+    private Map<String, CatalogoPreparacion> preparacionesLocales = Collections.emptyMap();
+    private CatalogoLecturaControlador.Vista ultimaVista;
+    private long generacionLocales;
     private RecyclerView recycler;
     private TextInputEditText editBuscar;
     private ChipGroup filtros;
@@ -164,6 +177,48 @@ public class CatalogoPublicoFragment extends Fragment {
         pantallaActiva = true;
         iniciarLectura(false);
         observarAutenticacion();
+        cargarPreparacionesLocales();
+    }
+
+    /** Lee las preparaciones privadas del disco (una vez por apertura o regreso del editor). */
+    private void cargarPreparacionesLocales() {
+        if (!comprobarAcceso() || getContext() == null) return;
+        String uid = uidAutorizado;
+        long turno = ++generacionLocales;
+        java.io.File raiz = new java.io.File(requireContext().getNoBackupFilesDir(), "catalogo_preparaciones/v1");
+        CatalogoTrabajoLocal.IO.execute(() -> {
+            Map<String, CatalogoPreparacion> locales = new HashMap<>();
+            try {
+                CatalogoPreparacionRepository repositorio = new CatalogoPreparacionRepository(raiz,
+                        new CatalogoPreparacionJson(), new CatalogoImagenProcesador());
+                for (CatalogoPreparacionRepository.Resumen resumen : repositorio.listarResumenes(uid)) {
+                    if (resumen.getPreparacion() != null) locales.put(resumen.getId(), resumen.getPreparacion());
+                }
+            } catch (java.io.IOException | RuntimeException e) {
+                locales.clear(); // Sin lectura local fiable no se muestra ninguna etiqueta.
+            }
+            android.app.Activity actividad = getActivity();
+            if (actividad == null) return;
+            actividad.runOnUiThread(() -> {
+                if (!isAdded() || getView() == null || !pantallaActiva || turno != generacionLocales
+                        || uid == null || !uid.equals(uidAutorizado)) return;
+                preparacionesLocales = locales;
+                if (ultimaVista != null) mostrar(ultimaVista);
+            });
+        });
+    }
+
+    /** IDs publicados o no publicados cuya preparacion local difiere de lo que hay en catalogo_publico. */
+    private Set<String> idsConCambiosSinPublicar(Resultado datos) {
+        Set<String> ids = new HashSet<>();
+        if (datos == null || preparacionesLocales.isEmpty()) return ids;
+        for (FilaCatalogo fila : datos.getFilas()) {
+            CatalogoPreparacion local = preparacionesLocales.get(fila.getMaestro().getId());
+            if (local == null || (fila.getEstado() != FilaCatalogo.Estado.PUBLICADO
+                    && fila.getEstado() != FilaCatalogo.Estado.PREPARADO)) continue;
+            if (new CatalogoFilaPreparacion(fila, local, null).hasCambiosLocales()) ids.add(fila.getMaestro().getId());
+        }
+        return ids;
     }
 
     @Override public void onResume() {
@@ -271,8 +326,9 @@ public class CatalogoPublicoFragment extends Fragment {
 
     private void mostrar(CatalogoLecturaControlador.Vista vista) {
         if (!comprobarAcceso()) return;
+        ultimaVista = vista;
         FiltradoLocal.Resultado filtrado = vista.getFiltrado();
-        adapter.actualizar(filtrado.getFilas());
+        adapter.actualizar(filtrado.getFilas(), idsConCambiosSinPublicar(vista.getResultado()));
         contador.setVisibility(View.VISIBLE);
         contador.setText(getString(R.string.catalogo_web_contador_real, filtrado.getVisibles(), filtrado.getTotal()));
         recycler.setVisibility(filtrado.sinResultados() ? View.GONE : View.VISIBLE);
@@ -371,6 +427,9 @@ public class CatalogoPublicoFragment extends Fragment {
         if (reintentar != null) reintentar.setOnClickListener(null);
         if (recycler != null) recycler.setAdapter(null);
         adapter = null;
+        ultimaVista = null;
+        preparacionesLocales = Collections.emptyMap();
+        ++generacionLocales;
         recycler = null;
         editBuscar = null;
         filtros = null;

@@ -7,7 +7,9 @@ import org.json.JSONObject;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** JSON privado versionado. No reutiliza serializacion automatica de documentos Firestore. */
 public final class CatalogoPreparacionJson implements CatalogoPreparacionRepository.Codec {
@@ -27,10 +29,15 @@ public final class CatalogoPreparacionJson implements CatalogoPreparacionReposit
             for (String clave : TEXTOS) textos.put(clave, f.getTexto(clave));
             JSONArray fotos = new JSONArray();
             for (CatalogoFotoPreparacion foto : p.getFotos()) fotos.put(foto.getId());
+            // Fotos publicadas en orden: [{"id": hash local, "url": URL publicada}, ...]
+            JSONArray publicadas = new JSONArray();
+            for (Map.Entry<String, String> e : p.getFotosPublicadas().entrySet()) {
+                publicadas.put(new JSONObject().put("id", e.getKey()).put("url", e.getValue()));
+            }
             return new JSONObject().put("version", 1).put("uid", p.getUid()).put("id", p.getId())
                     .put("original", original).put("remoto", f.getEstadoEditorial().name())
                     .put("textos", textos).put("conectores", new JSONArray(f.getConectores()))
-                    .put("destacado", f.isDestacado()).put("imagenes", new JSONArray(f.getImagenes())).put("fotos", fotos)
+                    .put("destacado", f.isDestacado()).put("imagenes", new JSONArray(f.getImagenes())).put("fotos", fotos).put("publicadas", publicadas)
                     .put("principal", nulo(p.getPrincipal())).put("modificado", p.getModificado())
                     .put("seleccion", nulo(p.getSeleccionToken())).put("sustitucion", nulo(p.getSustitucion()))
                     .toString().getBytes(StandardCharsets.UTF_8);
@@ -67,6 +74,18 @@ public final class CatalogoPreparacionJson implements CatalogoPreparacionReposit
             }
             if (!j.isNull("principal")) p.elegirPrincipal(j.getString("principal"));
             else if (!p.getFotos().isEmpty()) throw new IOException("Principal ausente");
+            // Lectura tolerante: los archivos anteriores no tienen "publicadas" (= no se sabe que se publico).
+            JSONArray publicadas = j.optJSONArray("publicadas");
+            if (publicadas != null) {
+                Map<String, String> mapa = new LinkedHashMap<>();
+                for (int i = 0; i < publicadas.length(); i++) {
+                    JSONObject e = publicadas.optJSONObject(i);
+                    String idFoto = e == null ? null : e.optString("id", null);
+                    String url = e == null ? null : e.optString("url", null);
+                    if (idFoto != null && !idFoto.isEmpty() && url != null && !url.isEmpty()) mapa.put(idFoto, url);
+                }
+                p.registrarPublicacion(mapa);
+            }
             p.setModificado(j.getLong("modificado"));
             if (!j.isNull("seleccion")) p.iniciarSeleccion(j.getString("seleccion"),
                     j.isNull("sustitucion") ? null : j.getString("sustitucion"));

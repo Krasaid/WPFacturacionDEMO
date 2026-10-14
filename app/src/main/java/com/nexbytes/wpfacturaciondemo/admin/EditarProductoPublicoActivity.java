@@ -418,6 +418,8 @@ public class EditarProductoPublicoActivity extends AppCompatActivity {
                 CatalogoPreparacion actualizada = base.copiar();
                 actualizada.getFormulario().editarTexto("imagen", r.imagenPrincipal);
                 actualizada.getFormulario().establecerImagenes(r.imagenes);
+                // Linea base para "Cambios sin publicar": que URL corresponde a cada foto local y en que orden.
+                actualizada.registrarPublicacion(r.fotosPublicadas);
                 guardada = repositorio.guardar(actualizada, () -> permitido(uid));
             } catch (Exception e) { error = e; }
             CatalogoPreparacion resultado = guardada;

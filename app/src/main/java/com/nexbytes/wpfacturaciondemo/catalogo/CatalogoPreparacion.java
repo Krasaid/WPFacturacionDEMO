@@ -3,7 +3,9 @@ package com.nexbytes.wpfacturaciondemo.catalogo;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /** Agregado exclusivamente local, separado del contrato de once campos publicos. */
@@ -12,6 +14,8 @@ public final class CatalogoPreparacion implements Serializable {
     private final String uid;
     private final CatalogoFormularioBorrador formulario;
     private final List<CatalogoFotoPreparacion> fotos = new ArrayList<>();
+    /** Foto local (hash) -> URL publicada, en el orden de publicacion (portada primero). Puede ser null al deserializar versiones viejas. */
+    private LinkedHashMap<String, String> publicadas = new LinkedHashMap<>();
     private String principal, seleccionToken, sustitucion;
     private long modificado;
 
@@ -40,6 +44,27 @@ public final class CatalogoPreparacion implements Serializable {
         sustitucion = sustituir;
     }
     public void terminarSeleccion() { seleccionToken = null; sustitucion = null; }
+    /** Orden en que se publican las fotos: principal primero y despues el orden de la pantalla. */
+    public List<CatalogoFotoPreparacion> getFotosEnOrdenDePublicacion() {
+        List<CatalogoFotoPreparacion> orden = new ArrayList<>();
+        for (CatalogoFotoPreparacion foto : fotos) {
+            if (foto.getId().equals(principal)) orden.add(0, foto);
+            else orden.add(foto);
+        }
+        return orden;
+    }
+    /** idFotoLocal -> URL publicada con la ultima publicacion exitosa, en orden de publicacion. Vacio si no se conoce. */
+    public Map<String, String> getFotosPublicadas() {
+        return publicadas == null ? Collections.emptyMap()
+                : Collections.unmodifiableMap(new LinkedHashMap<>(publicadas));
+    }
+    /** Orden publicado de las fotos locales (portada primero). */
+    public List<String> getOrdenPublicado() {
+        return publicadas == null ? Collections.emptyList() : new ArrayList<>(publicadas.keySet());
+    }
+    public void registrarPublicacion(Map<String, String> fotosPublicadas) {
+        publicadas = new LinkedHashMap<>(Objects.requireNonNull(fotosPublicadas));
+    }
     public boolean contiene(String foto) { return fotos.stream().anyMatch(f -> f.getId().equals(foto)); }
     public void agregar(CatalogoFotoPreparacion foto) {
         Objects.requireNonNull(foto);
@@ -68,6 +93,7 @@ public final class CatalogoPreparacion implements Serializable {
     public CatalogoPreparacion copiar() {
         CatalogoPreparacion copia = new CatalogoPreparacion(uid, formulario);
         copia.fotos.addAll(fotos);
+        copia.publicadas = publicadas == null ? new LinkedHashMap<>() : new LinkedHashMap<>(publicadas);
         copia.principal = principal;
         copia.modificado = modificado;
         copia.seleccionToken = seleccionToken;

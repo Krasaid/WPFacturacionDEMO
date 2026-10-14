@@ -128,6 +128,39 @@ public class CatalogoPreparacionAndroidTest {
         assertEquals("https://ejemplo.test/foto.webp", leida.getFormulario().getTexto("imagen"));
         assertEquals("Nombre", leida.getFormulario().original().getNombre());
     }
+    private static CatalogoFotoPreparacion fotoPrueba(char c) {
+        return new CatalogoFotoPreparacion(String.join("", Collections.nCopies(64, String.valueOf(c))));
+    }
+    @Test public void jsonConservaFotosPublicadasEnOrdenYElAntiguoSinMapaSeLeeVacio() throws Exception {
+        CatalogoPreparacion p = nueva();
+        p.agregar(fotoPrueba('a')); p.agregar(fotoPrueba('b'));
+        java.util.LinkedHashMap<String, String> publicadas = new java.util.LinkedHashMap<>();
+        publicadas.put(fotoPrueba('b').getId(), "https://w.test/b.webp");
+        publicadas.put(fotoPrueba('a').getId(), "https://w.test/a.webp");
+        p.registrarPublicacion(publicadas);
+        CatalogoPreparacionJson codec = new CatalogoPreparacionJson();
+        CatalogoPreparacion leida = codec.leer(codec.escribir(p));
+        assertEquals(publicadas, leida.getFotosPublicadas());
+        assertEquals(Arrays.asList(fotoPrueba('b').getId(), fotoPrueba('a').getId()),
+                leida.getOrdenPublicado());
+        org.json.JSONObject antiguo = new org.json.JSONObject(new String(codec.escribir(p), "UTF-8"));
+        assertNotNull(antiguo.remove("publicadas"));
+        CatalogoPreparacion sinMapa = codec.leer(antiguo.toString().getBytes("UTF-8"));
+        assertTrue(sinMapa.getFotosPublicadas().isEmpty());
+        assertEquals(2, sinMapa.getFotos().size());
+    }
+    @Test public void webpPublicadoTambienAplicaLaOrientacionExif() throws Exception {
+        File archivo = new File(raiz, "girada-publicar.jpg");
+        Files.write(archivo.toPath(), imagen(Bitmap.CompressFormat.JPEG, Color.RED));
+        ExifInterface exif = new ExifInterface(archivo.getAbsolutePath());
+        exif.setAttribute(ExifInterface.TAG_ORIENTATION, Integer.toString(ExifInterface.ORIENTATION_ROTATE_90)); exif.saveAttributes();
+        io(() -> {
+            byte[] webp = procesador.comprimirWebp(archivo);
+            Bitmap b = android.graphics.BitmapFactory.decodeByteArray(webp, 0, webp.length);
+            assertTrue(b.getHeight() > b.getWidth()); b.recycle();
+            return null;
+        });
+    }
     @Test public void corruptaNoSustituyeFotografiaPrivadaValida() throws Exception {
         byte[] png = imagen(Bitmap.CompressFormat.PNG, Color.GREEN);
         io(() -> {

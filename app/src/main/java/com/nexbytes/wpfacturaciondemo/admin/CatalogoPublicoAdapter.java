@@ -17,8 +17,10 @@ import com.nexbytes.wpfacturaciondemo.catalogo.ProductoPublico;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /** Presentacion local de filas; no conoce Firebase ni ejecuta acciones comerciales. */
 public class CatalogoPublicoAdapter extends RecyclerView.Adapter<CatalogoPublicoAdapter.ViewHolder> {
@@ -27,14 +29,19 @@ public class CatalogoPublicoAdapter extends RecyclerView.Adapter<CatalogoPublico
     private final OnSeleccionProducto seleccion;
     private OnDespublicarProducto despublicar;
     private List<FilaCatalogo> filas = Collections.emptyList();
+    private Set<String> conCambiosSinPublicar = Collections.emptySet();
 
     public CatalogoPublicoAdapter() { this(null); }
     public CatalogoPublicoAdapter(OnSeleccionProducto seleccion) { this.seleccion = seleccion; }
 
     public void setOnDespublicar(OnDespublicarProducto despublicar) { this.despublicar = despublicar; }
 
-    public void actualizar(List<FilaCatalogo> nuevas) {
+    public void actualizar(List<FilaCatalogo> nuevas) { actualizar(nuevas, Collections.emptySet()); }
+
+    /** @param conCambios IDs publicados o no publicados cuya preparacion local difiere de catalogo_publico. */
+    public void actualizar(List<FilaCatalogo> nuevas, Set<String> conCambios) {
         filas = Collections.unmodifiableList(new ArrayList<>(nuevas));
+        conCambiosSinPublicar = Collections.unmodifiableSet(new HashSet<>(conCambios));
         notifyDataSetChanged();
     }
 
@@ -79,6 +86,11 @@ public class CatalogoPublicoAdapter extends RecyclerView.Adapter<CatalogoPublico
                 R.string.catalogo_web_disponibilidad);
         mostrarOpcional(holder.disponibilidad, publico == null ? null : publico.getDisponibilidad(),
                 R.string.catalogo_web_disponibilidad);
+        boolean estadoPublicable = fila.getEstado() == FilaCatalogo.Estado.PUBLICADO
+                || fila.getEstado() == FilaCatalogo.Estado.PREPARADO;
+        boolean sinPublicar = estadoPublicable && conCambiosSinPublicar.contains(fila.getMaestro().getId());
+        holder.estadoLocal.setText(sinPublicar ? context.getString(R.string.catalogo_web_cambios_sin_publicar) : "");
+        holder.estadoLocal.setVisibility(sinPublicar ? View.VISIBLE : View.GONE);
         boolean conError = fila.getEstado() == FilaCatalogo.Estado.CON_ERROR;
         holder.error.setText(conError ? context.getString(R.string.catalogo_web_item_error,
                 String.join("; ", fila.getErrores())) : "");
