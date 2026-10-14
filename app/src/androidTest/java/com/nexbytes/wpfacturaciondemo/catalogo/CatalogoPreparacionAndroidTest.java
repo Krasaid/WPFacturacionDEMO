@@ -40,12 +40,13 @@ public class CatalogoPreparacionAndroidTest {
     private File raiz;
     private final CatalogoImagenProcesador procesador = new CatalogoImagenProcesador();
     @Before public void crear() throws Exception {
-        Context pruebas = InstrumentationRegistry.getInstrumentation().getContext();
-        raiz = Files.createTempDirectory(pruebas.getCacheDir().toPath(), "catalogo-aislado-").toFile();
+        // El paquete de pruebas puede no tener almacenamiento propio; se usa el cache de la app bajo prueba.
+        File cache = InstrumentationRegistry.getInstrumentation().getTargetContext().getCacheDir();
+        raiz = Files.createTempDirectory(cache.toPath(), "catalogo-aislado-").toFile();
     }
     @After public void limpiar() throws Exception {
         if (raiz == null) return;
-        File cache = InstrumentationRegistry.getInstrumentation().getContext().getCacheDir();
+        File cache = InstrumentationRegistry.getInstrumentation().getTargetContext().getCacheDir();
         assertEquals(cache.getCanonicalFile(), raiz.getCanonicalFile().getParentFile());
         try (java.util.stream.Stream<java.nio.file.Path> rutas = Files.walk(raiz.toPath())) {
             for (java.nio.file.Path ruta : (Iterable<java.nio.file.Path>) rutas.sorted(java.util.Comparator.reverseOrder())::iterator)
