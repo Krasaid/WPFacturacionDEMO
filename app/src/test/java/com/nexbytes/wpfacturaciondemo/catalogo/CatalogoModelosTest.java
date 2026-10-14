@@ -47,7 +47,7 @@ public class CatalogoModelosTest {
         assertEquals(new TreeSet<>(Arrays.asList("id", "nombre", "busqueda", "categoria",
                 "marca", "conectores", "imagen", "imagenes", "disponibilidad", "destacado", "activo",
                 "orden", "actualizado")), campos(ProductoPublico.class));
-        assertEquals(new TreeSet<>(Arrays.asList("maestro", "publico", "verificado")),
+        assertEquals(new TreeSet<>(Arrays.asList("maestro", "publico", "verificado", "errores")),
                 campos(FilaCatalogo.class));
         assertEquals(Timestamp.class, ProductoPublico.class.getDeclaredField("actualizado").getType());
     }

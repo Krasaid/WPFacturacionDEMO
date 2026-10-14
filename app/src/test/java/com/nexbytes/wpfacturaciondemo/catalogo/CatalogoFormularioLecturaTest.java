@@ -87,11 +87,19 @@ public class CatalogoFormularioLecturaTest {
         assertEquals(Estado.MAESTRO_INEXISTENTE, estado());
         assertNull(borrador);
     }
-    @Test public void documentosInvalidosMuestranErrorSinPrecargaFicticia() {
+    @Test public void publicoInvalidoSeEditaComoSinPublicarParaPoderCorregirlo() {
         crear("01");
         Map<String, Object> datos = CatalogoPruebasDatos.datosPublicos(false);
         datos.remove("categoria");
         fuente.ultima().onDatos(CatalogoPruebasDatos.maestro("01", true), CatalogoPruebasDatos.documento("01", datos), true);
+        assertEquals(Estado.LISTO, estado());
+        assertNotNull(borrador);
+        assertEquals(FilaCatalogo.Estado.SIN_PREPARAR, borrador.getEstadoEditorial());
+        assertEquals("", borrador.getTexto("categoria"));
+    }
+    @Test public void maestroInvalidoSigueMostrandoError() {
+        crear("01");
+        fuente.ultima().onDatos(CatalogoPruebasDatos.documento("01", new java.util.HashMap<>()), null, true);
         assertEquals(Estado.ERROR, estado());
         assertTrue(error instanceof CatalogoDocumentoMapper.DocumentoInvalidoException);
         assertNull(borrador);

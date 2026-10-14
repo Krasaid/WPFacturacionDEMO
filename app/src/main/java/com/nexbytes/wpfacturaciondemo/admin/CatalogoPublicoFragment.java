@@ -289,6 +289,7 @@ public class CatalogoPublicoFragment extends Fragment {
         if (datos != null) {
             agregarIncidencias(detalle, datos.getInventario(), "inventario_maestro");
             agregarIncidencias(detalle, datos.getPublicaciones(), "catalogo_publico");
+            agregarResumenInvalidos(detalle, datos);
             for (CatalogoPublicoRepository.PublicacionSinMaestro huerfana : datos.getPublicacionesSinMaestro()) {
                 agregarLinea(detalle, getString(huerfana.isConfirmada()
                         ? R.string.catalogo_web_huerfano_confirmado_real : R.string.catalogo_web_huerfano_provisional_real,
@@ -308,10 +309,20 @@ public class CatalogoPublicoFragment extends Fragment {
                     : ErroresFirestore.traducir(requireContext(), error);
             agregarLinea(detalle, getString(R.string.catalogo_web_error_coleccion_real, coleccion, descripcion));
         }
-        for (DocumentoInvalidoException invalido : lectura.getDocumentosInvalidos()) {
-            agregarLinea(detalle, getString(R.string.catalogo_web_documento_invalido_real,
-                    invalido.getColeccion().getRuta(), invalido.getId(), String.join("; ", invalido.getErrores())));
+    }
+
+    /** Resumen unico: los detalles de cada error salen en la tarjeta del producto. */
+    private void agregarResumenInvalidos(StringBuilder detalle, Resultado datos) {
+        List<String> rutas = new java.util.ArrayList<>();
+        for (DocumentoInvalidoException i : datos.getInventario().getDocumentosInvalidos()) {
+            rutas.add(i.getColeccion().getRuta() + "/" + i.getId());
         }
+        for (DocumentoInvalidoException i : datos.getPublicaciones().getDocumentosInvalidos()) {
+            rutas.add(i.getColeccion().getRuta() + "/" + i.getId());
+        }
+        if (rutas.isEmpty()) return;
+        agregarLinea(detalle, getString(R.string.catalogo_web_documentos_con_error, rutas.size(),
+                String.join(", ", rutas)));
     }
 
     private static void agregarLinea(StringBuilder texto, String linea) {

@@ -66,6 +66,7 @@ public class CatalogoPublicoAdapter extends RecyclerView.Adapter<CatalogoPublico
             case SIN_PREPARAR: estado = R.string.catalogo_web_sin_preparar; break;
             case PREPARADO: estado = R.string.catalogo_web_estado_preparado; break;
             case PUBLICADO: estado = R.string.catalogo_web_estado_publicado; break;
+            case CON_ERROR: estado = R.string.catalogo_web_estado_con_error; break;
             default: estado = R.string.catalogo_web_no_verificable; break;
         }
         holder.estado.setText(context.getString(R.string.catalogo_web_estado, context.getString(estado)));
@@ -78,9 +79,17 @@ public class CatalogoPublicoAdapter extends RecyclerView.Adapter<CatalogoPublico
                 R.string.catalogo_web_disponibilidad);
         mostrarOpcional(holder.disponibilidad, publico == null ? null : publico.getDisponibilidad(),
                 R.string.catalogo_web_disponibilidad);
+        boolean conError = fila.getEstado() == FilaCatalogo.Estado.CON_ERROR;
+        holder.error.setText(conError ? context.getString(R.string.catalogo_web_item_error,
+                String.join("; ", fila.getErrores())) : "");
+        holder.error.setVisibility(conError ? View.VISIBLE : View.GONE);
         // Un producto publicado se puede editar o despublicar sin salir de la lista.
         boolean accionable = seleccion != null && despublicar != null && fila.getEstado() == FilaCatalogo.Estado.PUBLICADO;
-        holder.acciones.setVisibility(accionable ? View.VISIBLE : View.GONE);
+        // Con error solo se ofrece Editar: republicar corrige el documento.
+        boolean soloEditar = seleccion != null && conError;
+        holder.acciones.setVisibility(accionable || soloEditar ? View.VISIBLE : View.GONE);
+        holder.despublicarBoton.setVisibility(soloEditar ? View.GONE : View.VISIBLE);
+        if (soloEditar) holder.editar.setOnClickListener(v -> holder.itemView.performClick());
         if (accionable) {
             holder.editar.setOnClickListener(v -> holder.itemView.performClick());
             holder.despublicarBoton.setOnClickListener(v -> {
@@ -108,7 +117,7 @@ public class CatalogoPublicoAdapter extends RecyclerView.Adapter<CatalogoPublico
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
         final TextView id, nombre, estado, categoria, marca, disponibilidad, fotos;
-        final TextView destacado, estadoLocal;
+        final TextView destacado, estadoLocal, error;
         final View acciones;
         final Button editar, despublicarBoton;
 
@@ -123,6 +132,7 @@ public class CatalogoPublicoAdapter extends RecyclerView.Adapter<CatalogoPublico
             disponibilidad = view.findViewById(R.id.catalogo_web_item_disponibilidad);
             destacado = view.findViewById(R.id.catalogo_web_item_destacado);
             fotos = view.findViewById(R.id.catalogo_web_item_fotos);
+            error = view.findViewById(R.id.catalogo_web_item_error);
             acciones = view.findViewById(R.id.catalogo_web_item_acciones);
             editar = view.findViewById(R.id.catalogo_web_item_editar);
             despublicarBoton = view.findViewById(R.id.catalogo_web_item_despublicar);

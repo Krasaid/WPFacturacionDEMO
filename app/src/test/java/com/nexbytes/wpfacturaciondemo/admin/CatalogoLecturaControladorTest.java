@@ -157,7 +157,15 @@ public class CatalogoLecturaControladorTest {
         assertEquals("4", actual().getResultado().getPublicaciones().getDocumentosInvalidos().get(0).getId());
         assertNull(actual().getResultado().getPublicaciones().getDocumentos().get("4"));
         assertNull(actual().getResultado().getFilas().get(2).getPublico());
-        assertTodasNoVerificables();
+        assertEquals(FilaCatalogo.Estado.CON_ERROR, actual().getResultado().getFilas().get(2).getEstado());
+        assertTrue(actual().getResultado().isVerificado());
+        assertEquals(4, actual().getFiltrado().getTotal());
+        controlador.seleccionar("", Filtro.PUBLICADOS);
+        assertFalse(actual().getFiltrado().getFilas().stream().anyMatch(f -> "4".equals(f.getMaestro().getId())));
+        controlador.seleccionar("", Filtro.SIN_PREPARAR);
+        assertFalse(actual().getFiltrado().getFilas().stream().anyMatch(f -> "4".equals(f.getMaestro().getId())));
+        controlador.seleccionar("", Filtro.TODOS);
+        assertTrue(actual().getFiltrado().getFilas().stream().anyMatch(f -> "4".equals(f.getMaestro().getId())));
         assertFalse(actual().permiteReintento());
     }
 

@@ -172,7 +172,9 @@ public class CatalogoPublicoRepositoryTest {
         assertEquals("01", ultima().getPublicaciones().getDocumentosInvalidos().get(0).getId());
         assertEquals(Coleccion.CATALOGO_PUBLICO,
                 ultima().getPublicaciones().getDocumentosInvalidos().get(0).getColeccion());
-        assertEquals(FilaCatalogo.Estado.NO_VERIFICABLE, fila("01").getEstado());
+        assertEquals(FilaCatalogo.Estado.CON_ERROR, fila("01").getEstado());
+        assertNull(fila("01").getPublico());
+        assertFalse(fila("01").getErrores().isEmpty());
         assertTrue(ultima().getPublicaciones().getDocumentos().isEmpty());
     }
 
@@ -190,8 +192,44 @@ public class CatalogoPublicoRepositoryTest {
         fuente.servidor(Coleccion.CATALOGO_PUBLICO, publico("1", false), documento("4", datos));
         assertEquals(1, ultima().getPublicaciones().getDocumentos().size());
         assertNotNull(fila("1").getPublico());
-        assertEquals(FilaCatalogo.Estado.NO_VERIFICABLE, fila("1").getEstado());
+        assertEquals(FilaCatalogo.Estado.PREPARADO, fila("1").getEstado());
+        assertEquals(FilaCatalogo.Estado.CON_ERROR, fila("4").getEstado());
+    }
+
+    @Test public void unInvalidoEntreVariosValidosNoVaciaNiDesverificaLaLista() {
+        fuente.servidor(Coleccion.INVENTARIO_MAESTRO, maestro("1", true), maestro("2", true),
+                maestro("3", true), maestro("4", true));
+        Map<String, Object> malo = datosPublicos(true); malo.put("orden", "texto");
+        fuente.servidor(Coleccion.CATALOGO_PUBLICO, publico("1", true), publico("2", false), documento("4", malo));
+        assertTrue(ultima().getInventario().isConfirmada());
+        assertTrue(ultima().getPublicaciones().isConfirmada());
+        assertTrue(ultima().isVerificado());
+        assertEquals(1, ultima().getTotalDocumentosInvalidos());
+        assertEquals(4, ultima().getFilas().size());
+        assertEquals(FilaCatalogo.Estado.PUBLICADO, fila("1").getEstado());
+        assertEquals(FilaCatalogo.Estado.PREPARADO, fila("2").getEstado());
+        assertEquals(FilaCatalogo.Estado.SIN_PREPARAR, fila("3").getEstado());
+        assertEquals(FilaCatalogo.Estado.CON_ERROR, fila("4").getEstado());
+        assertTrue(fila("4").getErrores().get(0).startsWith("orden"));
+    }
+
+    @Test public void invalidoEnCacheSigueSinVerificar() {
+        fuente.servidor(Coleccion.INVENTARIO_MAESTRO, maestro("4", true));
+        Map<String, Object> malo = datosPublicos(true); malo.put("orden", "texto");
+        fuente.datos(Coleccion.CATALOGO_PUBLICO, true, false, true, documento("4", malo));
+        assertFalse(ultima().isVerificado());
         assertEquals(FilaCatalogo.Estado.NO_VERIFICABLE, fila("4").getEstado());
+    }
+
+    @Test public void publicacionInvalidaSinMaestroSigueReportandose() {
+        fuente.servidor(Coleccion.INVENTARIO_MAESTRO, maestro("1", true));
+        Map<String, Object> malo = datosPublicos(true); malo.remove("nombre");
+        fuente.servidor(Coleccion.CATALOGO_PUBLICO, documento("9", malo));
+        assertTrue(ultima().isVerificado());
+        assertEquals(1, ultima().getFilas().size());
+        assertEquals(FilaCatalogo.Estado.SIN_PREPARAR, fila("1").getEstado());
+        assertEquals(1, ultima().getTotalDocumentosInvalidos());
+        assertEquals("9", ultima().getPublicaciones().getDocumentosInvalidos().get(0).getId());
     }
 
     @Test public void maestroInvalidoNoSeInventaParaUnaPublicacion() {

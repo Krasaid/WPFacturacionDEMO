@@ -47,7 +47,12 @@ public final class CatalogoFormularioLectura {
                             throw new IllegalArgumentException("La identidad recibida no coincide con el ID original");
                         }
                         ProductoMaestroCatalogo modeloMaestro = CatalogoDocumentoMapper.mapearMaestro(maestro);
-                        ProductoPublico modeloPublico = publico == null ? null : CatalogoDocumentoMapper.mapearPublico(publico);
+                        // Un documento publico invalido se trata como ausente: publicar desde la app lo reescribe.
+                        ProductoPublico modeloPublico = null;
+                        if (publico != null) {
+                            try { modeloPublico = CatalogoDocumentoMapper.mapearPublico(publico); }
+                            catch (CatalogoDocumentoMapper.DocumentoInvalidoException invalido) { modeloPublico = null; }
+                        }
                         notificar(Estado.LISTO, CatalogoFormularioBorrador.desde(
                                 new FilaCatalogo(modeloMaestro, modeloPublico, true)), null);
                     } catch (Exception e) { onError(e); }

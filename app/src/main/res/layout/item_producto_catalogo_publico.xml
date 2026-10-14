@@ -122,6 +122,18 @@
                 tools:text="3 foto(s)" />
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/catalogo_web_item_error"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/rojo_texto"
+            android:textSize="13sp"
+            android:visibility="gone"
+            app:layout_constraintTop_toBottomOf="@id/catalogo_web_item_footer_contenedor"
+            app:layout_constraintStart_toStartOf="parent"
+            tools:text="Error: orden: debe ser numero" />
+
         <LinearLayout
             android:id="@+id/catalogo_web_item_acciones"
             android:layout_width="match_parent"
@@ -130,7 +142,7 @@
             android:gravity="end"
             android:orientation="horizontal"
             android:visibility="gone"
-            app:layout_constraintTop_toBottomOf="@id/catalogo_web_item_footer_contenedor"
+            app:layout_constraintTop_toBottomOf="@id/catalogo_web_item_error"
             app:layout_constraintStart_toStartOf="parent">
 
             <Button

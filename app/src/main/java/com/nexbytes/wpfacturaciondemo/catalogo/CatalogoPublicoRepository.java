@@ -9,6 +9,7 @@ import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoFuenteLectura.Suscripcion
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -68,7 +69,14 @@ public final class CatalogoPublicoRepository {
         public boolean isDesdeCache() { return desdeCache; }
         public boolean hasEscriturasPendientes() { return escriturasPendientes; }
         public boolean isCompleta() { return completa; }
-        public boolean isConfirmada() { return estado == EstadoLectura.CONFIRMADO_SERVIDOR; }
+        /**
+         * Servidor, completa y sin escrituras pendientes. Es independiente de que haya
+         * documentos invalidos: esos se reportan aparte y no invalidan al resto.
+         */
+        public boolean isConfirmada() {
+            return error == null && estado != EstadoLectura.CARGANDO && !desdeCache
+                    && !escriturasPendientes && completa;
+        }
     }
 
     /** Es una candidata mientras el cruce no este confirmado; nunca inventa un maestro. */
@@ -88,25 +96,42 @@ public final class CatalogoPublicoRepository {
         private final Lectura<ProductoPublico> publicaciones;
         private final List<FilaCatalogo> filas;
         private final List<PublicacionSinMaestro> publicacionesSinMaestro;
+        private final boolean verificado;
 
         private Resultado(Lectura<ProductoMaestroCatalogo> inventario, Lectura<ProductoPublico> publicaciones) {
             this.inventario = inventario;
             this.publicaciones = publicaciones;
-            boolean verificado = inventario.isConfirmada() && publicaciones.isConfirmada();
+            verificado = inventario.isConfirmada() && publicaciones.isConfirmada();
+            Map<String, List<String>> erroresPublicos = new HashMap<>();
+            for (DocumentoInvalidoException invalido : publicaciones.getDocumentosInvalidos()) {
+                erroresPublicos.put(invalido.getId(), invalido.getErrores());
+            }
             List<FilaCatalogo> cruce = new ArrayList<>();
             for (ProductoMaestroCatalogo maestro : inventario.getDocumentos().values()) {
-                cruce.add(new FilaCatalogo(maestro, publicaciones.getDocumentos().get(maestro.getId()), verificado));
+                cruce.add(new FilaCatalogo(maestro, publicaciones.getDocumentos().get(maestro.getId()),
+                        verificado, erroresPublicos.get(maestro.getId())));
+            }
+            Set<String> maestrosInvalidos = new HashSet<>();
+            for (DocumentoInvalidoException invalido : inventario.getDocumentosInvalidos()) {
+                maestrosInvalidos.add(invalido.getId());
             }
             List<PublicacionSinMaestro> sinMaestro = new ArrayList<>();
             for (ProductoPublico publico : publicaciones.getDocumentos().values()) {
                 if (!inventario.getDocumentos().containsKey(publico.getId())) {
-                    sinMaestro.add(new PublicacionSinMaestro(publico, verificado));
+                    // Si su maestro existe pero es invalido, la ausencia no esta demostrada.
+                    sinMaestro.add(new PublicacionSinMaestro(publico,
+                            verificado && !maestrosInvalidos.contains(publico.getId())));
                 }
             }
             filas = Collections.unmodifiableList(cruce);
             publicacionesSinMaestro = Collections.unmodifiableList(sinMaestro);
         }
 
+        /** Ambas lecturas confirmadas por el servidor; los documentos invalidos no cuentan. */
+        public boolean isVerificado() { return verificado; }
+        public int getTotalDocumentosInvalidos() {
+            return inventario.getDocumentosInvalidos().size() + publicaciones.getDocumentosInvalidos().size();
+        }
         public Lectura<ProductoMaestroCatalogo> getInventario() { return inventario; }
         public Lectura<ProductoPublico> getPublicaciones() { return publicaciones; }
         public List<FilaCatalogo> getFilas() { return filas; }

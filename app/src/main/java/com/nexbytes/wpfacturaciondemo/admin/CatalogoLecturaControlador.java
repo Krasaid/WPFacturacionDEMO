@@ -23,7 +23,7 @@ public final class CatalogoLecturaControlador {
             this.filtrado = FiltradoLocal.aplicar(resultado == null ? Collections.emptyList()
                     : resultado.getFilas(), busqueda, filtro);
             vacio = !filtrado.sinResultados() ? Vacio.NINGUNO
-                    : resultado == null || resultado.getEstado() != EstadoLectura.CONFIRMADO_SERVIDOR
+                    : resultado == null || !resultado.isVerificado()
                     ? Vacio.LECTURA_NO_VERIFICADA
                     : filtrado.getTotal() == 0 ? Vacio.SIN_DATOS_CONFIRMADOS : Vacio.SIN_COINCIDENCIAS;
         }
