@@ -1,0 +1,11 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:id="@+id/catalogo_foto_acciones">
+        <item android:id="@+id/catalogo_foto_ver" android:title="@string/catalogo_ux_ver_foto" />
+        <item android:id="@+id/catalogo_foto_principal" android:title="@string/catalogo_ux_establecer_principal" />
+        <item android:id="@+id/catalogo_foto_sustituir" android:title="@string/catalogo_preparacion_sustituir" />
+    </group>
+    <group android:id="@+id/catalogo_foto_destructiva">
+        <item android:id="@+id/catalogo_foto_eliminar" android:title="@string/catalogo_ux_eliminar_foto"
+            android:icon="@drawable/ic_catalogo_eliminar_foto" />
+    </group>
+</menu>

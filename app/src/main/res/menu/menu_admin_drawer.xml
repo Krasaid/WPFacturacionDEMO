@@ -5,6 +5,10 @@
         android:icon="@drawable/ic_inventario"
         android:title="@string/inventario" />
     <item
+        android:id="@+id/nav_catalogo_web"
+        android:icon="@drawable/ic_inventario"
+        android:title="@string/catalogo_web_titulo" />
+    <item
         android:id="@+id/nav_carritos"
         android:icon="@drawable/ic_carrito"
         android:title="@string/carritos" />

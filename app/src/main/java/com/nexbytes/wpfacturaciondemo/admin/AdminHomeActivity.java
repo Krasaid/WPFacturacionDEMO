@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
@@ -21,6 +22,7 @@ import com.nexbytes.wpfacturaciondemo.AuthHelper;
 import com.nexbytes.wpfacturaciondemo.CambiarPinActivity;
 import com.nexbytes.wpfacturaciondemo.LoginActivity;
 import com.nexbytes.wpfacturaciondemo.R;
+import com.nexbytes.wpfacturaciondemo.SessionManager;
 import com.nexbytes.wpfacturaciondemo.util.ManejaBack;
 import com.nexbytes.wpfacturaciondemo.vendedor.MisFacturasFragment;
 import com.nexbytes.wpfacturaciondemo.vendedor.VenderFragment;
@@ -61,6 +63,14 @@ public class AdminHomeActivity extends AppCompatActivity
 
         if (id == R.id.nav_inventario) {
             abrirFragment(new InventarioFragment(), getString(R.string.inventario));
+        } else if (id == R.id.nav_catalogo_web) {
+            SessionManager session = SessionManager.getInstance();
+            if (!session.haySesionActiva() || !"ADMIN".equals(session.getRol())) {
+                Toast.makeText(this, R.string.error_sin_permisos, Toast.LENGTH_SHORT).show();
+                drawerLayout.closeDrawers();
+                return false;
+            }
+            abrirFragment(new CatalogoPublicoFragment(), getString(R.string.catalogo_web_titulo));
         } else if (id == R.id.nav_carritos) {
             abrirFragment(new CarritosFragment(), getString(R.string.carritos));
         } else if (id == R.id.nav_vender_admin) {

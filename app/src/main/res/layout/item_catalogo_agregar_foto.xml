@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/catalogo_preparacion_agregar"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:clickable="true" android:focusable="true"
+    android:contentDescription="@string/catalogo_ux_agregar_fotos"
+    app:cardCornerRadius="12dp" app:cardElevation="0dp" app:cardBackgroundColor="?attr/colorSurface"
+    app:strokeColor="?attr/colorPrimary" app:strokeWidth="1dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:gravity="center" android:orientation="vertical" android:padding="8dp"
+        android:importantForAccessibility="noHideDescendants">
+        <ImageView android:layout_width="32dp" android:layout_height="32dp"
+            android:src="@drawable/ic_catalogo_agregar_foto" android:contentDescription="@null" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="@string/catalogo_ux_agregar"
+            android:textColor="?attr/colorPrimary" android:gravity="center"
+            android:textAppearance="@style/TextAppearance.Material3.LabelLarge" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="catalogo_publicar">Publicar en el catálogo web</string>
+    <string name="catalogo_publicar_reintentar">Reintentar publicación</string>
+    <string name="catalogo_publicar_incompleta">Completa nombre, categoría y al menos una foto antes de publicar</string>
+    <string name="catalogo_publicar_ok">Producto publicado en el catálogo web</string>
+    <string name="catalogo_publicar_error">No se pudo publicar: %1$s</string>
+    <string name="catalogo_publicar_no_autorizado">Tu usuario no está autorizado para publicar fotos</string>
+    <string name="catalogo_publicar_foto_invalida">La foto no es válida o pesa demasiado</string>
+</resources>

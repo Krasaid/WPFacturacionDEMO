@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:clipToOutline="true"
+    app:cardCornerRadius="8dp"
+    app:cardElevation="2dp"
+    app:cardBackgroundColor="@color/white">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <ImageView
+            android:id="@+id/catalogo_foto_imagen"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/catalogo_ux_ver_foto" />
+
+        <TextView
+            android:id="@+id/catalogo_foto_etiqueta"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_margin="8dp"
+            android:background="@drawable/bg_catalogo_foto_etiqueta"
+            android:visibility="gone"
+            android:text="@string/catalogo_ux_principal"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:textColor="@color/gris_texto_secundario"
+            android:textSize="12sp" />
+
+        <ImageButton
+            android:id="@+id/catalogo_foto_menu"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="top|end"
+            android:layout_margin="4dp"
+            android:padding="12dp"
+            android:background="@drawable/bg_catalogo_foto_menu"
+            android:src="@drawable/ic_more"
+            app:tint="@color/gris_texto_secundario"
+            android:contentDescription="@string/catalogo_ux_acciones_foto" />
+
+    </FrameLayout>
+</androidx.cardview.widget.CardView>
