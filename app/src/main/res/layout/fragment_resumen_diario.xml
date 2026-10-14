@@ -48,13 +48,76 @@
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:paddingTop="4dp" />
 
+            <View style="@style/WP.Divisor" android:layout_marginTop="16dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="16dp"
+                android:paddingBottom="16dp">
+
+                <TextView
+                    style="@style/WP.Texto.Etiqueta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/costo_mercaderia" />
+
+                <TextView
+                    android:id="@+id/txt_costo_mercaderia"
+                    style="@style/WP.Texto.Item"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textStyle="bold" />
+
+                <TextView
+                    style="@style/WP.Texto.Etiqueta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/ganancia_neta" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/txt_ganancia_neta"
+                        style="@style/WP.Texto.Monto"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+
+                    <ImageView
+                        android:id="@+id/img_aviso_costo"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_marginStart="8dp"
+                        android:src="@drawable/ic_warning"
+                        app:tint="@color/naranja_advertencia"
+                        android:visibility="gone"
+                        android:contentDescription="@string/costo_incompleto_aviso" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/txt_aviso_costo"
+                    style="@style/WP.Texto.Etiqueta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="6dp"
+                    android:textColor="@color/naranja_advertencia"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <View style="@style/WP.Divisor" android:layout_marginBottom="16dp" />
+
             <TextView
                 android:id="@+id/txt_aviso_parcial"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textColor="@color/naranja_advertencia"
                 android:textStyle="bold"
-                android:paddingTop="16dp"
                 android:visibility="gone" />
 
             <LinearLayout
@@ -71,6 +134,28 @@
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/recycler_desglose_carritos"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:nestedScrollingEnabled="false" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/contenedor_desglose_vendedores"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/desglose_por_vendedor"
+                    android:textStyle="bold"
+                    android:paddingTop="20dp"
+                    android:paddingBottom="8dp" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/recycler_desglose_vendedores"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:nestedScrollingEnabled="false" />
             </LinearLayout>
 

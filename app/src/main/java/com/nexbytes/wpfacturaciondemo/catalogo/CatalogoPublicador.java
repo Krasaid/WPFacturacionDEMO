@@ -18,7 +18,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.function.BooleanSupplier;
 
 /**
- * Publica una preparacion local: sube las fotos al Worker y escribe catalogo_publico/{id} (11 campos exactos de las reglas).
+ * Publica una preparacion local: sube las fotos al Worker y escribe catalogo_publico/{id} (12 campos; las reglas deben aceptar `imagenes`).
  * Bloqueante: usar en CatalogoTrabajoLocal.IO. No toca precios ni stock.
  * Las fotos se identifican por hash, asi que {@code subidas} permite reintentar sin resubir.
  */
@@ -38,6 +38,9 @@ public final class CatalogoPublicador {
     private final CatalogoPreparacionRepository repositorio;
     private final CatalogoImagenProcesador imagenes;
 
+    /** Solo para despublicar: no necesita disco ni procesado de imagenes. */
+    public CatalogoPublicador(FirebaseFirestore firestore) { this(firestore, null, null); }
+
     public CatalogoPublicador(FirebaseFirestore firestore, CatalogoPreparacionRepository repositorio,
                               CatalogoImagenProcesador imagenes) {
         this.firestore = firestore;
@@ -53,20 +56,28 @@ public final class CatalogoPublicador {
             throw new IOException("La preparacion esta incompleta");
         }
 
-        // El esquema de reglas solo admite `imagen` (una URL): se publica unicamente la foto principal.
-        CatalogoFotoPreparacion principal = null;
-        for (CatalogoFotoPreparacion foto : p.getFotos()) if (foto.getId().equals(p.getPrincipal())) principal = foto;
-        if (principal == null) throw new IOException("Falta la foto principal");
-        comprobar(permitido);
-        progreso.paso("Subiendo foto");
-        String urlPrincipal = subidas.get(principal.getId());
-        if (urlPrincipal == null) {
-            byte[] webp = imagenes.comprimirWebp(repositorio.archivo(p, principal));
-            urlPrincipal = CatalogoWorkerClient.subirFoto(p.getId(), webp).url;
-            subidas.put(principal.getId(), urlPrincipal);
+        // Principal primero, luego el resto en el orden de la pantalla (max. 3).
+        List<CatalogoFotoPreparacion> ordenFotos = new ArrayList<>();
+        for (CatalogoFotoPreparacion foto : p.getFotos()) {
+            if (foto.getId().equals(p.getPrincipal())) ordenFotos.add(0, foto);
+            else ordenFotos.add(foto);
+        }
+        if (ordenFotos.isEmpty() || !ordenFotos.get(0).getId().equals(p.getPrincipal())) {
+            throw new IOException("Falta la foto principal");
         }
         List<String> finales = new ArrayList<>();
-        finales.add(urlPrincipal);
+        for (int i = 0; i < ordenFotos.size(); i++) {
+            CatalogoFotoPreparacion foto = ordenFotos.get(i);
+            comprobar(permitido);
+            progreso.paso("Subiendo foto " + (i + 1) + " de " + ordenFotos.size());
+            String url = subidas.get(foto.getId());
+            if (url == null) {
+                byte[] webp = imagenes.comprimirWebp(repositorio.archivo(p, foto));
+                url = CatalogoWorkerClient.subirFoto(p.getId(), webp).url;
+                subidas.put(foto.getId(), url);
+            }
+            finales.add(url);
+        }
 
         comprobar(permitido);
         progreso.paso("Guardando en el catalogo");
@@ -77,6 +88,7 @@ public final class CatalogoPublicador {
         doc.put("marca", f.getTexto("marca").trim());
         doc.put("conectores", f.getConectores());
         doc.put("imagen", finales.get(0));
+        doc.put("imagenes", finales);
         doc.put("disponibilidad", f.getTexto("disponibilidad"));
         doc.put("destacado", f.isDestacado());
         doc.put("activo", true);
@@ -92,14 +104,35 @@ public final class CatalogoPublicador {
             throw new IOException("Operacion interrumpida", e);
         }
 
-        // Si la portada anterior era nuestra y ya no se usa, se limpia. Si falla solo queda huerfana.
-        String anterior = f.getTexto("imagen");
-        if (CatalogoWorkerClient.keyDesdeUrl(anterior) != null && !finales.contains(anterior)) {
+        // Borra las fotos publicadas antes que ya no se usan. Si falla solo quedan huerfanas.
+        java.util.Set<String> anteriores = new java.util.LinkedHashSet<>(f.getImagenes());
+        String portadaPrevia = f.getTexto("imagen");
+        if (portadaPrevia != null && !portadaPrevia.isEmpty()) anteriores.add(portadaPrevia);
+        anteriores.removeAll(finales);
+        List<String> borrar = new ArrayList<>();
+        for (String url : anteriores) if (CatalogoWorkerClient.keyDesdeUrl(url) != null) borrar.add(url);
+        if (!borrar.isEmpty()) {
             progreso.paso("Limpiando fotos anteriores");
-            try { CatalogoWorkerClient.borrarFotosPorUrl(java.util.Collections.singletonList(anterior)); }
+            try { CatalogoWorkerClient.borrarFotosPorUrl(borrar); }
             catch (IOException ignorada) { /* no afecta la web */ }
         }
         return new Resultado(finales.get(0), finales);
+    }
+
+    /** Oculta el producto de la web (activo=false) sin borrar el documento ni sus fotos. */
+    public void despublicar(String id) throws IOException {
+        Map<String, Object> cambios = new HashMap<>();
+        cambios.put("activo", false);
+        cambios.put("actualizado", FieldValue.serverTimestamp());
+        try {
+            Tasks.await(firestore.collection("catalogo_publico").document(id)
+                    .update(cambios), 20, TimeUnit.SECONDS);
+        } catch (ExecutionException | TimeoutException e) {
+            throw new IOException("No se pudo despublicar", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Operacion interrumpida", e);
+        }
     }
 
     private static double orden(CatalogoFormularioBorrador f) {

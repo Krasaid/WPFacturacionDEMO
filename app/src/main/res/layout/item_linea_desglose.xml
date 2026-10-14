@@ -27,7 +27,7 @@
         android:layout_height="wrap_content"
         android:textSize="11sp"
         android:textStyle="bold"
-        android:textColor="@color/rojo_wp"
+        android:textColor="@color/rojo_texto"
         android:layout_marginStart="8dp"
         android:visibility="gone" />
 

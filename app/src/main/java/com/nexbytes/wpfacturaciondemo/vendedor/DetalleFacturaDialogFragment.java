@@ -32,6 +32,7 @@ import com.nexbytes.wpfacturaciondemo.impresion.ImpresoraHelper;
 import com.nexbytes.wpfacturaciondemo.impresion.PermisosBluetooth;
 import com.nexbytes.wpfacturaciondemo.impresion.PreferenciasImpresora;
 import com.nexbytes.wpfacturaciondemo.impresion.SeleccionarImpresoraActivity;
+import com.nexbytes.wpfacturaciondemo.util.Config;
 import com.nexbytes.wpfacturaciondemo.util.FechaUtils;
 
 import java.util.ArrayList;
@@ -50,7 +51,7 @@ public class DetalleFacturaDialogFragment extends BottomSheetDialogFragment {
 
     private final ActivityResultLauncher<String> solicitarPermisoBluetooth =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), concedido -> {
-                Log.d("WP_BT", "Resultado del permiso: " + concedido);
+                if (Config.DEBUG) Log.d("WP_BT", "Resultado del permiso: " + concedido);
                 if (concedido) {
                     continuarConImpresion();
                 } else {
@@ -131,7 +132,7 @@ public class DetalleFacturaDialogFragment extends BottomSheetDialogFragment {
                 if (!isAdded()) return;
 
                 if (!doc.exists()) {
-                    Log.e("WP_FACTURA", "El ticket no existe: " + ventaId);
+                    if (Config.DEBUG) Log.e("WP_FACTURA", "El ticket no existe: " + ventaId);
                     mostrarError("No se encontró la factura");
                     return;
                 }
@@ -139,15 +140,38 @@ public class DetalleFacturaDialogFragment extends BottomSheetDialogFragment {
                 ventaActual = Venta.desde(doc);
                 poblarCabecera(ventaActual);
                 
-                if (!modoConfirmacion && !ventaActual.isImpreso()) {
+                if (!modoConfirmacion && !ventaActual.isImpreso() && !ventaActual.isAnulada()) {
                     btnImprimir.setText(R.string.imprimir_ahora);
                     rootView.findViewById(R.id.txt_aviso_sin_imprimir).setVisibility(View.VISIBLE);
+                }
+
+                String uidActual = SessionManager.getInstance().getUid();
+                boolean esAdmin = "ADMIN".equals(SessionManager.getInstance().getRol());
+                boolean esMiVenta = uidActual != null && uidActual.equals(ventaActual.getVendedorId());
+                boolean esDeHoy = ventaActual.getFecha() != null
+                        && ventaActual.getFecha().equals(FechaUtils.fechaHoyISO());
+
+                Button btnAnular = rootView.findViewById(R.id.btn_anular_venta);
+                boolean puedeAnular = !modoConfirmacion
+                        && esDeHoy
+                        && !ventaActual.isAnulada()
+                        && (esAdmin || esMiVenta);
+
+                btnAnular.setVisibility(puedeAnular ? View.VISIBLE : View.GONE);
+                btnAnular.setOnClickListener(v -> confirmarAnulacion());
+
+                if (ventaActual.isAnulada()) {
+                    rootView.findViewById(R.id.btn_imprimir_factura).setVisibility(View.GONE);
+                    TextView aviso = rootView.findViewById(R.id.txt_aviso_anulada);
+                    aviso.setVisibility(View.VISIBLE);
+                    aviso.setText(getString(R.string.aviso_venta_anulada,
+                            FechaUtils.formatearHora(ventaActual.getAnuladaEn())));
                 }
 
                 db.collection("ventas").document(ventaId).collection("items").get()
                     .addOnSuccessListener(snap -> {
                         if (!isAdded()) return;
-                        Log.d("WP_FACTURA", "Items encontrados: " + snap.size());
+                        if (Config.DEBUG) Log.d("WP_FACTURA", "Items encontrados: " + snap.size());
 
                         List<Venta.ItemVenta> items = new ArrayList<>();
                         for (DocumentSnapshot d : snap.getDocuments()) {
@@ -168,12 +192,12 @@ public class DetalleFacturaDialogFragment extends BottomSheetDialogFragment {
                         btnImprimir.setEnabled(true);
                     })
                     .addOnFailureListener(e -> {
-                        Log.e("WP_FACTURA", "Error leyendo items", e);
+                        if (Config.DEBUG) Log.e("WP_FACTURA", "Error leyendo items", e);
                         if (isAdded()) mostrarError("No se pudieron cargar los productos");
                     });
             })
             .addOnFailureListener(e -> {
-                Log.e("WP_FACTURA", "Error leyendo la venta", e);
+                if (Config.DEBUG) Log.e("WP_FACTURA", "Error leyendo la venta", e);
                 if (isAdded()) mostrarError("No se pudo cargar la factura");
             });
     }
@@ -209,11 +233,38 @@ public class DetalleFacturaDialogFragment extends BottomSheetDialogFragment {
 
     private static double num(Object o) { return o != null ? ((Number) o).doubleValue() : 0; }
 
+    private void confirmarAnulacion() {
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.anular_venta_titulo)
+                .setMessage(getString(R.string.anular_venta_mensaje, ventaActual.getTotalTicket()))
+                .setPositiveButton(R.string.anular, (d, w) -> anular())
+                .setNegativeButton(R.string.cancelar, null)
+                .show();
+    }
+
+    private void anular() {
+        new VentasRepository().anularVenta(ventaActual.getId(), new VentasRepository.SimpleCallback() {
+            @Override
+            public void onExito() {
+                if (!isAdded()) return;
+                Toast.makeText(getContext(), R.string.venta_anulada, Toast.LENGTH_LONG).show();
+                getParentFragmentManager().setFragmentResult("venta_anulada", new Bundle());
+                dismiss();
+            }
+
+            @Override
+            public void onError(String mensaje) {
+                if (!isAdded()) return;
+                Toast.makeText(getContext(), mensaje, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
     private void onClickImprimir() {
         if (ventaActual == null || ventaActual.getItems() == null) return; 
 
         boolean tiene = PermisosBluetooth.tienePermisoConectar(requireContext());
-        Log.d("WP_BT", "SDK=" + android.os.Build.VERSION.SDK_INT + " permiso=" + tiene
+        if (Config.DEBUG) Log.d("WP_BT", "SDK=" + android.os.Build.VERSION.SDK_INT + " permiso=" + tiene
                 + " solicitando=" + PermisosBluetooth.permisoRequerido());
 
         if (!tiene) {
@@ -226,12 +277,12 @@ public class DetalleFacturaDialogFragment extends BottomSheetDialogFragment {
 
     private void continuarConImpresion() {
         String macGuardada = PreferenciasImpresora.obtenerMac(requireContext());
-        Log.d("WP_BT", "MAC guardada: [" + macGuardada + "]");
+        if (Config.DEBUG) Log.d("WP_BT", "MAC guardada: [" + macGuardada + "]");
 
         if (macGuardada != null) {
             imprimir(macGuardada);
         } else {
-            Log.d("WP_BT", "Sin MAC, abriendo selector de impresora");
+            if (Config.DEBUG) Log.d("WP_BT", "Sin MAC, abriendo selector de impresora");
             seleccionarImpresoraLauncher.launch(new Intent(getContext(), SeleccionarImpresoraActivity.class));
         }
     }
@@ -268,7 +319,9 @@ public class DetalleFacturaDialogFragment extends BottomSheetDialogFragment {
 
         FirebaseFirestore.getInstance().collection("ventas").document(ventaId)
                 .update(cambios)
-                .addOnFailureListener(e -> Log.e("WP_FACTURA", "No se pudo marcar como impreso", e));
+                .addOnFailureListener(e -> {
+                    if (Config.DEBUG) Log.e("WP_FACTURA", "No se pudo marcar como impreso", e);
+                });
     }
     
     private void mostrarOpcionesFalloImpresion(String mensaje, String mac) {

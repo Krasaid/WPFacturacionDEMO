@@ -1,17 +1,89 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.WPFacturacionDEMO" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <item name="colorPrimary">@color/rojo_wp</item>
+        <item name="colorPrimary">@color/primario_control</item>
+        <item name="colorOnPrimary">@color/sobre_primario</item>
+        <item name="colorPrimaryContainer">@color/contenedor_primario</item>
+        <item name="colorOnPrimaryContainer">@color/sobre_contenedor_primario</item>
+        <item name="colorSecondary">@color/primario_control</item>
+        <item name="colorOnSecondary">@color/sobre_primario</item>
+        <item name="colorSecondaryContainer">@color/contenedor_primario</item>
+        <item name="colorOnSecondaryContainer">@color/sobre_contenedor_primario</item>
+        <item name="colorSurface">@color/superficie</item>
+        <item name="colorOnSurface">@color/negro_texto</item>
+        <item name="colorSurfaceVariant">@color/fondo_producto_agotado</item>
+        <item name="colorOnSurfaceVariant">@color/gris_texto_secundario</item>
+        <item name="colorOnBackground">@color/negro_texto</item>
+        <item name="colorOutline">@color/gris_texto_secundario</item>
+        <item name="android:colorBackground">@color/fondo_app</item>
+        <item name="android:windowBackground">@color/fondo_app</item>
+        <item name="android:textColorPrimary">@color/negro_texto</item>
+        <item name="android:textColorSecondary">@color/gris_texto_secundario</item>
+        <item name="cardViewStyle">@style/WP.CardView</item>
+        <item name="android:statusBarColor">@color/rojo_oscuro</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">@color/fondo_app</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">@bool/barra_navegacion_clara</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
     </style>
 
     <style name="Theme.WPFacturacionDEMO" parent="Base.Theme.WPFacturacionDEMO" />
 
-    <style name="Theme.WPFacturacion.NoActionBar" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/rojo_wp</item>
+    <style name="Theme.WPFacturacion.NoActionBar" parent="Base.Theme.WPFacturacionDEMO" />
+
+    <style name="WP.CardView" parent="CardView">
+        <item name="cardBackgroundColor">@color/superficie</item>
+    </style>
+
+    <style name="ThemeOverlay.WP.Popup" parent="ThemeOverlay.AppCompat">
+        <item name="android:colorBackground">@color/superficie</item>
+        <item name="android:textColorPrimary">@color/negro_texto</item>
+        <item name="android:textColorSecondary">@color/gris_texto_secundario</item>
     </style>
 
     <style name="CircleImage">
         <item name="cornerSize">50%</item>
+    </style>
+
+    <style name="WP" />
+    <style name="WP.Texto" />
+
+    <style name="WP.Texto.Item">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/negro_texto</item>
+    </style>
+
+    <style name="WP.Texto.Etiqueta">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/gris_texto_secundario</item>
+    </style>
+
+    <style name="WP.Texto.Valor">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/negro_texto</item>
+    </style>
+
+    <style name="WP.Texto.Monto">
+        <item name="android:textSize">28sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/rojo_texto</item>
+    </style>
+
+    <style name="WP.Texto.ItemSecundario">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/gris_texto_secundario</item>
+    </style>
+
+    <style name="WP.Texto.Titulo">
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/negro_texto</item>
+    </style>
+
+    <style name="WP.Divisor">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:background">@color/gris_divisor</item>
     </style>
 </resources>

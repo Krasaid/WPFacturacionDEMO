@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="catalogo_ux_foto_min">128dp</dimen>
+    <dimen name="catalogo_ux_foto_max">192dp</dimen>
+    <dimen name="catalogo_ux_galeria_gap">16dp</dimen>
+    <dimen name="catalogo_ux_padding_horizontal">32dp</dimen>
+    <dimen name="catalogo_ux_vista_foto_alto">480dp</dimen>
+</resources>

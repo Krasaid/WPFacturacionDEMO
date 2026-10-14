@@ -38,6 +38,10 @@ public class CarritosFragment extends Fragment implements CarritoAdapter.OnCarri
         recycler.setAdapter(adapter);
 
         estado = new EstadoListaHelper(view, recycler);
+
+        view.findViewById(R.id.fab_agregar_carrito).setOnClickListener(v ->
+                new CrearCarritoDialogFragment().show(getChildFragmentManager(), "crear_carrito"));
+
         return view;
     }
 

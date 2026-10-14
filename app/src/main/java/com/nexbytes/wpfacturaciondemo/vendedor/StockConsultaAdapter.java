@@ -46,11 +46,13 @@ public class StockConsultaAdapter extends RecyclerView.Adapter<StockConsultaAdap
                 item.getPrecioBaseCongelado()));
 
         long cantidad = item.getCantidadDisponible();
+        holder.txtNombre.setTextColor(ContextCompat.getColor(ctx,
+                cantidad <= 0 ? R.color.gris_texto_secundario : R.color.negro_texto));
 
         if (cantidad <= 0) {
             holder.txtCantidad.setText(R.string.agotado);
-            holder.txtCantidad.setTextColor(ContextCompat.getColor(ctx, R.color.rojo_wp));
-            holder.itemView.setAlpha(0.5f);
+            holder.txtCantidad.setTextColor(ContextCompat.getColor(ctx, R.color.rojo_texto));
+            holder.itemView.setAlpha(1f);
         } else {
             holder.txtCantidad.setText(ctx.getString(R.string.formato_unidades, cantidad));
             // Aviso visual cuando quedan pocas unidades

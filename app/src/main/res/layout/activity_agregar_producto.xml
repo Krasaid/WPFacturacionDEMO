@@ -23,6 +23,28 @@
         android:layout_marginBottom="12dp"
         android:autofillHints="none" />
 
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/precio_compra">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/edit_precio_compra"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="numberDecimal"
+            android:autofillHints="none" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <TextView
+        android:id="@+id/txt_margen_calculado"
+        style="@style/WP.Texto.ItemSecundario"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp" />
+
     <EditText
         android:id="@+id/edit_precio_producto"
         android:layout_width="match_parent"
@@ -59,6 +81,15 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/guardar"
+        android:textColor="@color/white"
         android:backgroundTint="@color/rojo_wp" />
+
+    <ProgressBar
+        android:id="@+id/progress_guardar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginTop="12dp"
+        android:visibility="gone" />
 
 </LinearLayout>

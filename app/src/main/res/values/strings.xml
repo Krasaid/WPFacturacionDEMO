@@ -264,8 +264,6 @@
     <string name="falta_precio_compra">Falta registrar el precio de compra</string>
     <string name="detalle_producto_inv">Compra: $%1$.2f · Base: $%2$.2f · Margen: $%3$.2f</string>
 
-    <string name="catalogo_web_filtro_borradores">Borradores</string>
-    <string name="catalogo_web_filtro_ocultos">Ocultos</string>
     <string name="catalogo_web_guardado_exito">Preparación guardada en este dispositivo</string>
     <string name="catalogo_ux_local_borrador">Borrador local</string>
     <string name="catalogo_ux_local_listo">Preparado local</string>
@@ -303,7 +301,6 @@
     <string name="catalogo_web_buscar">Buscar productos</string>
     <string name="catalogo_web_todos">Todos</string>
     <string name="catalogo_web_sin_preparar">Sin preparar</string>
-    <string name="catalogo_web_preparados">Preparados</string>
     <string name="catalogo_web_publicados">Publicados</string>
     <string name="catalogo_web_lista_pendiente">La lista de productos se conectará en la siguiente etapa</string>
     <string name="catalogo_web_demo_titulo">DATOS DE DEMOSTRACIÓN</string>
@@ -313,7 +310,7 @@
     <string name="catalogo_web_sin_resultados_demo">Ningún ejemplo DEMO coincide con la búsqueda y el filtro seleccionados.</string>
     <string name="catalogo_web_id">ID: %1$s</string>
     <string name="catalogo_web_estado">Estado: %1$s</string>
-    <string name="catalogo_web_estado_preparado">Preparado</string>
+    <string name="catalogo_web_estado_preparado">No publicado</string>
     <string name="catalogo_web_estado_publicado">Publicado</string>
     <string name="catalogo_web_no_verificable">No verificable</string>
     <string name="catalogo_web_categoria">Categoría: %1$s</string>
@@ -437,7 +434,7 @@
     <string name="catalogo_ux_estado_preparacion">Estado de preparación</string>
     <string name="catalogo_ux_estado_web">Publicación web: %1$s</string>
     <string name="catalogo_ux_sin_publicar">SIN PUBLICAR</string>
-    <string name="catalogo_ux_preparado_remoto">PREPARADO REMOTO</string>
+    <string name="catalogo_ux_preparado_remoto">NO PUBLICADO</string>
     <string name="catalogo_ux_publicado">PUBLICADO</string>
     <string name="catalogo_ux_no_verificable">NO VERIFICABLE</string>
     <string name="catalogo_ux_nota_publicacion">Estado web según la última lectura. Guardar no publica cambios.</string>
@@ -460,4 +457,9 @@
     <string name="catalogo_ux_foto_cargando">La fotografía se está cargando. Inténtalo de nuevo en un momento.</string>
     <string name="catalogo_ux_guardado">Preparación guardada en este dispositivo</string>
     <string name="catalogo_ux_guardado_nota">Preparación guardada en este dispositivo\nLa web no se modificó</string>
+    <string name="catalogo_web_editar">Editar</string>
+    <string name="catalogo_web_despublicar">Despublicar</string>
+    <string name="catalogo_web_despublicar_confirmar">"%1$s" dejará de verse en la web. Sus fotos se conservan y podrás volver a publicarlo.</string>
+    <string name="catalogo_web_despublicado_ok">Producto despublicado de la web</string>
+    <string name="catalogo_web_despublicar_error">No se pudo despublicar: %1$s</string>
 </resources>

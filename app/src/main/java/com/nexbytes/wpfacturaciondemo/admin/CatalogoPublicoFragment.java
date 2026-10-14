@@ -26,10 +26,12 @@ import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoAccesoLectura;
 import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoAccesoLectura.Estado;
 import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoDocumentoMapper.DocumentoInvalidoException;
 import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoFuenteFirestore;
+import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoPublicador;
 import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoPublicoRepository;
 import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoPublicoRepository.EstadoLectura;
 import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoPublicoRepository.Lectura;
 import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoPublicoRepository.Resultado;
+import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoTrabajoLocal;
 import com.nexbytes.wpfacturaciondemo.catalogo.FilaCatalogo;
 import com.nexbytes.wpfacturaciondemo.catalogo.ProductoMaestroCatalogo;
 import com.nexbytes.wpfacturaciondemo.catalogo.ProductoPublico;
@@ -86,8 +88,9 @@ public class CatalogoPublicoFragment extends Fragment {
         recycler = view.findViewById(R.id.recycler_catalogo_publico);
         recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new CatalogoPublicoAdapter(idOriginal -> {
-            if (comprobarAcceso()) startActivity(EditarProductoPublicoActivity.crearIntent(requireContext(), idOriginal));
+            if (comprobarAcceso()) lanzadorEdicion.launch(EditarProductoPublicoActivity.crearIntent(requireContext(), idOriginal));
         });
+        adapter.setOnDespublicar(this::confirmarDespublicar);
         recycler.setAdapter(adapter);
         editBuscar = view.findViewById(R.id.catalogo_web_busqueda);
         filtros = view.findViewById(R.id.catalogo_web_filtros);
@@ -106,7 +109,6 @@ public class CatalogoPublicoFragment extends Fragment {
             if (checkedIds.isEmpty()) return;
             int id = checkedIds.get(0);
             filtro = id == R.id.catalogo_web_filtro_sin_preparar ? FiltradoLocal.Filtro.SIN_PREPARAR
-                    : id == R.id.catalogo_web_filtro_preparados ? FiltradoLocal.Filtro.PREPARADOS
                     : id == R.id.catalogo_web_filtro_publicados ? FiltradoLocal.Filtro.PUBLICADOS
                     : FiltradoLocal.Filtro.TODOS;
             aplicarFiltro();
@@ -117,20 +119,45 @@ public class CatalogoPublicoFragment extends Fragment {
 
     private final androidx.activity.result.ActivityResultLauncher<android.content.Intent> lanzadorEdicion =
             registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), resultado -> {
-                if (resultado.getResultCode() == android.app.Activity.RESULT_OK && resultado.getData() != null) {
-                    String estadoLocal = resultado.getData().getStringExtra("estado_local");
-                    if ("LISTO".equals(estadoLocal)) {
-                        filtros.check(R.id.catalogo_web_filtro_preparados);
-                    } else if ("BORRADOR".equals(estadoLocal)) {
-                        filtros.check(R.id.catalogo_web_filtro_borradores);
-                    }
-                    if (getView() != null) {
-                        com.google.android.material.snackbar.Snackbar.make(getView(),
-                                R.string.catalogo_web_guardado_exito, com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
-                    }
-                    if (controlador != null) controlador.reintentar(this::mostrar);
-                }
+                if (resultado.getResultCode() != android.app.Activity.RESULT_OK || getView() == null) return;
+                String accion = resultado.getData() == null ? null : resultado.getData().getStringExtra("accion");
+                int texto = "publicado".equals(accion) ? R.string.catalogo_publicar_ok
+                        : "despublicado".equals(accion) ? R.string.catalogo_web_despublicado_ok
+                        : R.string.catalogo_web_guardado_exito;
+                com.google.android.material.snackbar.Snackbar.make(getView(), texto,
+                        com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
             });
+
+    private void confirmarDespublicar(String id, String nombre) {
+        if (!comprobarAcceso()) return;
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.catalogo_web_despublicar)
+                .setMessage(getString(R.string.catalogo_web_despublicar_confirmar, nombre))
+                .setPositiveButton(R.string.catalogo_web_despublicar, (d, w) -> despublicar(id))
+                .setNegativeButton(R.string.cancelar, null).show();
+    }
+
+    /** Pone activo=false (despublicar); la lista se refresca sola con el listener de lectura. */
+    private void despublicar(String id) {
+        if (!comprobarAcceso()) return;
+        FirebaseFirestore cliente = FirebaseFirestore.getInstance(appPrincipal);
+        String uid = uidAutorizado;
+        CatalogoTrabajoLocal.IO.execute(() -> {
+            Exception error = null;
+            try { new CatalogoPublicador(cliente).despublicar(id); } catch (Exception e) { error = e; }
+            Exception fallo = error;
+            android.app.Activity actividad = getActivity();
+            if (actividad == null) return;
+            actividad.runOnUiThread(() -> {
+                if (!isAdded() || getView() == null || !pantallaActiva || uid == null || !uid.equals(uidAutorizado)) return;
+                String texto = fallo == null ? getString(R.string.catalogo_web_despublicado_ok)
+                        : getString(R.string.catalogo_web_despublicar_error,
+                        fallo.getMessage() == null ? "" : fallo.getMessage());
+                com.google.android.material.snackbar.Snackbar.make(getView(), texto,
+                        com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
+            });
+        });
+    }
 
     @Override public void onStart() {
         super.onStart();
@@ -295,7 +322,6 @@ public class CatalogoPublicoFragment extends Fragment {
     private int idDelFiltro() {
         switch (filtro) {
             case SIN_PREPARAR: return R.id.catalogo_web_filtro_sin_preparar;
-            case PREPARADOS: return R.id.catalogo_web_filtro_preparados;
             case PUBLICADOS: return R.id.catalogo_web_filtro_publicados;
             default: return R.id.catalogo_web_filtro_todos;
         }

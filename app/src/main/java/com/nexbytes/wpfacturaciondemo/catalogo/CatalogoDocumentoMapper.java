@@ -14,7 +14,7 @@ import java.util.Set;
 /** Mapeo explicito de documentos persistidos; no crea valores predeterminados. */
 public final class CatalogoDocumentoMapper {
     private static final Set<String> CAMPOS_PUBLICOS = Collections.unmodifiableSet(new LinkedHashSet<>(Arrays.asList(
-            "nombre", "busqueda", "categoria", "marca", "conectores", "imagen",
+            "nombre", "busqueda", "categoria", "marca", "conectores", "imagen", "imagenes",
             "disponibilidad", "destacado", "activo", "orden", "actualizado")));
 
     private CatalogoDocumentoMapper() { }
@@ -48,13 +48,25 @@ public final class CatalogoDocumentoMapper {
             conectores.add((String) lista.get(i));
         }
         String imagen = obtener(documento, campos, "imagen", String.class, coleccion);
+        List<String> imagenesLista = new ArrayList<>();
+        if (campos.contains("imagenes")) {
+            List<?> crudas = obtener(documento, campos, "imagenes", List.class, coleccion);
+            for (int i = 0; i < crudas.size(); i++) {
+                if (!(crudas.get(i) instanceof String)) {
+                    throw invalido(documento, coleccion, "imagenes[" + i + "]: debe ser string");
+                }
+                imagenesLista.add((String) crudas.get(i));
+            }
+        }
+        if (imagenesLista.isEmpty()) imagenesLista.add(imagen);
         String disponibilidad = obtener(documento, campos, "disponibilidad", String.class, coleccion);
         boolean destacado = obtener(documento, campos, "destacado", Boolean.class, coleccion);
         boolean activo = obtener(documento, campos, "activo", Boolean.class, coleccion);
         Number numero = obtener(documento, campos, "orden", Number.class, coleccion);
         Timestamp actualizado = obtener(documento, campos, "actualizado", Timestamp.class, coleccion);
         ProductoPublico modelo = new ProductoPublico(documento.getId(), nombre, busqueda, categoria, marca,
-                conectores, imagen, disponibilidad, destacado, activo, numero.doubleValue(), actualizado);
+                conectores, imagen, imagenesLista, disponibilidad, destacado, activo,
+                numero.doubleValue(), actualizado);
         validar(documento, coleccion, CatalogoValidador.validarProductoPublico(modelo));
         return modelo;
     }

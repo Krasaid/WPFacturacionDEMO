@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
-    android:background="@color/white">
+    android:background="@color/fondo_app">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -34,7 +34,7 @@
             android:text="@string/app_name"
             android:textSize="26sp"
             android:textStyle="bold"
-            android:textColor="@color/rojo_wp"
+            android:textColor="@color/rojo_texto"
             android:layout_marginBottom="6dp" />
 
         <TextView
@@ -51,8 +51,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/usuario"
-            app:boxStrokeColor="@color/rojo_wp"
-            app:hintTextColor="@color/rojo_wp"
+            app:boxStrokeColor="@color/rojo_texto"
+            app:hintTextColor="@color/rojo_texto"
             android:layout_marginBottom="16dp">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -72,8 +72,8 @@
             android:layout_height="wrap_content"
             android:hint="@string/pin"
             app:passwordToggleEnabled="true"
-            app:boxStrokeColor="@color/rojo_wp"
-            app:hintTextColor="@color/rojo_wp"
+            app:boxStrokeColor="@color/rojo_texto"
+            app:hintTextColor="@color/rojo_texto"
             android:layout_marginBottom="24dp">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -93,6 +93,7 @@
             android:text="@string/ingresar"
             android:textSize="16sp"
             android:textStyle="bold"
+            android:textColor="@color/white"
             android:backgroundTint="@color/rojo_wp"
             app:cornerRadius="8dp" />
 

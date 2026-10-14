@@ -16,16 +16,27 @@ public final class ProductoPublico {
     private final String marca;
     private final List<String> conectores;
     private final String imagen;
+    private final List<String> imagenes;
     private final String disponibilidad;
     private final boolean destacado;
     private final boolean activo;
     private final double orden;
     private final Timestamp actualizado;
 
+    /** Delega usando la portada como unica imagen. */
     public ProductoPublico(String id, String nombre, String busqueda, String categoria,
                            String marca, List<String> conectores, String imagen,
                            String disponibilidad, boolean destacado, boolean activo,
                            double orden, Timestamp actualizado) {
+        this(id, nombre, busqueda, categoria, marca, conectores, imagen,
+                imagen == null ? null : Collections.singletonList(imagen),
+                disponibilidad, destacado, activo, orden, actualizado);
+    }
+
+    public ProductoPublico(String id, String nombre, String busqueda, String categoria,
+                           String marca, List<String> conectores, String imagen,
+                           List<String> imagenes, String disponibilidad, boolean destacado,
+                           boolean activo, double orden, Timestamp actualizado) {
         this.id = id;
         this.nombre = nombre;
         this.busqueda = busqueda;
@@ -34,6 +45,8 @@ public final class ProductoPublico {
         this.conectores = conectores == null ? null
                 : Collections.unmodifiableList(new ArrayList<>(conectores));
         this.imagen = imagen;
+        this.imagenes = imagenes == null ? Collections.emptyList()
+                : Collections.unmodifiableList(new ArrayList<>(imagenes));
         this.disponibilidad = disponibilidad;
         this.destacado = destacado;
         this.activo = activo;
@@ -50,6 +63,7 @@ public final class ProductoPublico {
     public String getMarca() { return marca; }
     public List<String> getConectores() { return conectores; }
     public String getImagen() { return imagen; }
+    public List<String> getImagenes() { return imagenes; }
     public String getDisponibilidad() { return disponibilidad; }
     public boolean isDestacado() { return destacado; }
     public boolean isActivo() { return activo; }

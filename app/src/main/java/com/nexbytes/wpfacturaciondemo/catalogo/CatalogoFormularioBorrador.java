@@ -22,6 +22,8 @@ public final class CatalogoFormularioBorrador implements Serializable {
     private final Map<String, String> textosIniciales;
     private final List<String> conectores = new ArrayList<>();
     private final List<String> conectoresIniciales;
+    private final List<String> imagenesIniciales;
+    private final List<String> imagenes = new ArrayList<>(); // galeria publicada vigente (no editable por texto)
     private boolean destacado;
     private final boolean destacadoInicial;
 
@@ -52,6 +54,8 @@ public final class CatalogoFormularioBorrador implements Serializable {
         textosIniciales = new LinkedHashMap<>(textos);
         conectores.addAll(publico.getConectores());
         conectoresIniciales = new ArrayList<>(conectores);
+        imagenesIniciales = new ArrayList<>(publico.getImagenes());
+        imagenes.addAll(imagenesIniciales);
         destacado = destacadoInicial = publico.isDestacado();
     }
 
@@ -62,6 +66,8 @@ public final class CatalogoFormularioBorrador implements Serializable {
         copia.conectores.clear();
         copia.conectores.addAll(conectores);
         copia.destacado = destacado;
+        copia.imagenes.clear();
+        copia.imagenes.addAll(imagenes);
         return copia;
     }
 
@@ -69,7 +75,7 @@ public final class CatalogoFormularioBorrador implements Serializable {
     public ProductoPublico original() {
         return new ProductoPublico(id, textosIniciales.get("nombre"), textosIniciales.get("busqueda"),
                 textosIniciales.get("categoria"), textosIniciales.get("marca"), conectoresIniciales,
-                textosIniciales.get("imagen"), textosIniciales.get("disponibilidad"), destacadoInicial,
+                textosIniciales.get("imagen"), imagenesIniciales, textosIniciales.get("disponibilidad"), destacadoInicial,
                 activo, Double.parseDouble(textosIniciales.get("orden")), getActualizado());
     }
 
@@ -92,6 +98,9 @@ public final class CatalogoFormularioBorrador implements Serializable {
         if (!textos.containsKey(campo)) throw new IllegalArgumentException("Campo no editable");
         textos.put(campo, Objects.requireNonNull(valor));
     }
+    /** URLs de la galeria publicada vigente; se actualiza tras publicar para limpiar fotos obsoletas. */
+    public List<String> getImagenes() { return Collections.unmodifiableList(new ArrayList<>(imagenes)); }
+    public void establecerImagenes(List<String> urls) { imagenes.clear(); imagenes.addAll(urls); }
     public boolean isDestacado() { return destacado; }
     public void editarDestacado(boolean valor) { destacado = valor; }
     public List<String> getConectores() { return Collections.unmodifiableList(new ArrayList<>(conectores)); }

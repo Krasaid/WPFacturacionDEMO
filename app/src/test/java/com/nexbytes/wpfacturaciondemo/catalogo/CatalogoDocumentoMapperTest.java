@@ -59,6 +59,25 @@ public class CatalogoDocumentoMapperTest {
         assertSame(datos.get("actualizado"), modelo.getActualizado());
     }
 
+    @Test public void sinImagenesUsaLaPortadaComoUnicaImagen() throws Exception {
+        ProductoPublico modelo = CatalogoDocumentoMapper.mapearPublico(documento("4", datosPublicos(true)));
+        assertEquals(Collections.singletonList("imagenes/prueba.webp"), modelo.getImagenes());
+    }
+
+    @Test public void leeImagenesOpcionalesEnOrden() throws Exception {
+        Map<String, Object> datos = datosPublicos(true);
+        datos.put("imagenes", Arrays.asList("https://a/1.webp", "https://a/2.webp", "https://a/3.webp"));
+        ProductoPublico modelo = CatalogoDocumentoMapper.mapearPublico(documento("4", datos));
+        assertEquals(Arrays.asList("https://a/1.webp", "https://a/2.webp", "https://a/3.webp"), modelo.getImagenes());
+    }
+
+    @Test(expected = CatalogoDocumentoMapper.DocumentoInvalidoException.class)
+    public void imagenesConElementoNoStringEsInvalido() throws Exception {
+        Map<String, Object> datos = datosPublicos(true);
+        datos.put("imagenes", Arrays.asList("https://a/1.webp", 7L));
+        CatalogoDocumentoMapper.mapearPublico(documento("4", datos));
+    }
+
     @Test public void reconoceActivoEInactivoSinDefaults() throws Exception {
         assertTrue(CatalogoDocumentoMapper.mapearMaestro(maestro("1", true)).isActivo());
         assertFalse(CatalogoDocumentoMapper.mapearMaestro(maestro("1", false)).isActivo());

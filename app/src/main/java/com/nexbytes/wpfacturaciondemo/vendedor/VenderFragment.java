@@ -1,9 +1,12 @@
 package com.nexbytes.wpfacturaciondemo.vendedor;
 
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -23,15 +26,20 @@ import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.SessionManager;
 import com.nexbytes.wpfacturaciondemo.inventario.ItemStockCarrito;
 
+import java.text.Collator;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class VenderFragment extends Fragment implements TicketAdapter.TicketListener {
 
     private final List<ItemTicket> ticketActual = new ArrayList<>();
+    private final List<ItemStockCarrito> stockCompleto = new ArrayList<>();
     private final List<ItemStockCarrito> stockDisponibleLocal = new ArrayList<>();
+    private String busquedaDisponibles = "";
     private TicketAdapter adapter;
-    private TextView txtTotal;
+    private StockDisponibleAdapter adapterStock;
     private Button btnCobrar;
     private ListenerRegistration listenerStock;
     private final VentasRepository ventasRepository = new VentasRepository();
@@ -53,7 +61,6 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
         }
 
         RecyclerView recyclerViewTicket = view.findViewById(R.id.recycler_ticket);
-        txtTotal = view.findViewById(R.id.txt_total_ticket);
         btnCobrar = view.findViewById(R.id.btn_cobrar);
 
         adapter = new TicketAdapter(ticketActual, this);
@@ -64,29 +71,76 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
 
         RecyclerView recyclerStockDisponible = view.findViewById(R.id.recycler_stock_disponible);
         recyclerStockDisponible.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
+        adapterStock = new StockDisponibleAdapter(stockDisponibleLocal, this::agregarAlTicket);
+        recyclerStockDisponible.setAdapter(adapterStock);
+
+        EditText editBuscar = view.findViewById(R.id.edit_buscar_disponibles);
+        if (editBuscar != null) {
+            editBuscar.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+                @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+                @Override public void afterTextChanged(Editable s) {
+                    busquedaDisponibles = s.toString();
+                    filtrarDisponibles();
+                }
+            });
+        }
 
         listenerStock = FirebaseFirestore.getInstance()
                 .collection("carritos").document(carritoId).collection("stock")
                 .addSnapshotListener((snapshot, error) -> {
                     if (error != null || !isAdded() || snapshot == null) return;
 
-                    stockDisponibleLocal.clear();
+                    List<ItemStockCarrito> disponibles = new ArrayList<>();
                     for (DocumentSnapshot doc : snapshot.getDocuments()) {
                         ItemStockCarrito item = ItemStockCarrito.desde(doc);
-                        if (item.getCantidadDisponible() > 0) {
-                            stockDisponibleLocal.add(item);
-                        }
+                        disponibles.add(item);
                     }
-                    recyclerStockDisponible.setAdapter(
-                            new StockDisponibleAdapter(stockDisponibleLocal, this::agregarAlTicket));
+
+                    // Alfabético para que la búsqueda sea predecible
+                    Collator collator = Collator.getInstance(Locale.forLanguageTag("es-SV"));
+                    collator.setStrength(Collator.PRIMARY);
+                    disponibles.sort((a, b) -> collator.compare(
+                            a.getNombreProducto() != null ? a.getNombreProducto() : "",
+                            b.getNombreProducto() != null ? b.getNombreProducto() : ""));
+
+                    stockCompleto.clear();
+                    stockCompleto.addAll(disponibles);
+                    stockDisponibleLocal.clear();
+                    stockDisponibleLocal.addAll(disponibles);
+                    filtrarDisponibles();
                 });
 
         actualizarEstadoBotonCobrar();
         return view;
     }
 
+    private void filtrarDisponibles() {
+        String query = normalizar(busquedaDisponibles);
+        List<ItemStockCarrito> filtrados = new ArrayList<>();
+
+        for (ItemStockCarrito item : stockCompleto) {
+            if (query.isEmpty()
+                    || normalizar(item.getNombreProducto()).contains(query)
+                    || normalizar(item.getSku()).contains(query)) {
+                filtrados.add(item);
+            }
+        }
+        if (adapterStock != null) {
+            adapterStock.actualizar(filtrados);
+        }
+    }
+
+    /** Ignora acentos y mayúsculas: "audifonos" encuentra "Audífonos". */
+    private String normalizar(String texto) {
+        if (texto == null) return "";
+        String sinAcentos = Normalizer.normalize(texto, Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
+        return sinAcentos.toLowerCase(Locale.forLanguageTag("es-SV")).trim();
+    }
+
     private void agregarAlTicket(ItemStockCarrito stock) {
-        if (getContext() == null) return;
+        if (getContext() == null || stock.getCantidadDisponible() <= 0) return;
 
         View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.dialog_restock, null);
         EditText editCantidad = dialogView.findViewById(R.id.edit_cantidad_restock);
@@ -188,29 +242,88 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
     }
 
     @Override
+    public void onEditarPrecio(ItemTicket item) {
+        if (getContext() == null) return;
+
+        View vista = LayoutInflater.from(requireContext())
+                .inflate(R.layout.dialog_editar_precio, null);
+
+        EditText editPrecio = vista.findViewById(R.id.edit_precio_dialogo);
+        TextView txtBase = vista.findViewById(R.id.txt_precio_base_ref);
+        TextView txtError = vista.findViewById(R.id.txt_error_precio);
+
+        editPrecio.setText(String.format(Locale.US, "%.2f", item.getPrecioVentaUnitario()));
+        editPrecio.selectAll();
+        txtBase.setText(getString(R.string.precio_base_referencia, item.getPrecioBaseCongelado()));
+
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+                .setTitle(item.getNombreProducto())
+                .setView(vista)
+                .setPositiveButton(R.string.guardar, null)
+                .setNegativeButton(R.string.cancelar, null)
+                .create();
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setSoftInputMode(
+                    WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        }
+
+        dialog.setOnShowListener(d -> {
+            Button btnGuardar = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            btnGuardar.setOnClickListener(v -> {
+                double precio;
+                try {
+                    precio = Double.parseDouble(editPrecio.getText().toString());
+                } catch (NumberFormatException e) {
+                    txtError.setVisibility(View.VISIBLE);
+                    txtError.setText(R.string.precio_invalido);
+                    return;
+                }
+
+                if (precio < item.getPrecioBaseCongelado()) {
+                    txtError.setVisibility(View.VISIBLE);
+                    txtError.setText(getString(R.string.error_precio_bajo,
+                            item.getPrecioBaseCongelado()));
+                    return;
+                }
+
+                item.setPrecioVentaUnitario(precio);
+                item.setPrecioValido(true);
+
+                int pos = ticketActual.indexOf(item);
+                if (pos >= 0) adapter.notifyItemChanged(pos);
+                actualizarEstadoBotonCobrar();
+
+                dialog.dismiss();
+            });
+        });
+
+        dialog.show();
+    }
+
+    @Override
     public void onEliminarItem(ItemTicket item) {
         eliminarDelTicketPorSku(item.getProductoId());
     }
 
     private void actualizarEstadoBotonCobrar() {
-        boolean ticketVacio = ticketActual.isEmpty();
-        boolean todosValidos = true;
         double total = 0;
+        boolean todosValidos = true;
 
         for (ItemTicket item : ticketActual) {
-            if (!item.isPrecioValido()) {
-                todosValidos = false;
-            }
+            if (!item.isPrecioValido()) todosValidos = false;
             total += item.getSubtotal();
         }
 
-        boolean puedeCobrar = !ticketVacio && todosValidos;
+        boolean puedeCobrar = !ticketActual.isEmpty() && todosValidos;
         btnCobrar.setEnabled(puedeCobrar);
 
-        if (todosValidos) {
-            txtTotal.setText(getString(R.string.formato_total, total));
+        if (ticketActual.isEmpty()) {
+            btnCobrar.setText(R.string.cobrar);
+        } else if (!todosValidos) {
+            btnCobrar.setText(R.string.corrige_precios_invalidos);
         } else {
-            txtTotal.setText(R.string.corrige_precios_invalidos);
+            btnCobrar.setText(getString(R.string.cobrar_monto, total));
         }
     }
 
@@ -224,7 +337,7 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
             @Override
             public void onExito(String ticketId) {
                 if (!isAdded()) return;
-                Toast.makeText(getContext(), "Venta guardada correctamente", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), R.string.venta_registrada_titulo, Toast.LENGTH_SHORT).show();
                 ticketActual.clear();
                 adapter.notifyDataSetChanged();
                 actualizarEstadoBotonCobrar();

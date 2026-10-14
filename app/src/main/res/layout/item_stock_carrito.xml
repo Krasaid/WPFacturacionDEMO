@@ -24,7 +24,7 @@
             android:id="@+id/txt_precio_stock_carrito"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/rojo_wp"
+            android:textColor="@color/rojo_texto"
             android:paddingTop="2dp" />
 
         <TextView

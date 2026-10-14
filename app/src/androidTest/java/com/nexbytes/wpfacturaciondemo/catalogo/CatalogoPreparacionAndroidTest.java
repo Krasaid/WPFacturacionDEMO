@@ -111,6 +111,23 @@ public class CatalogoPreparacionAndroidTest {
         assertEquals("operacion-pendiente", copia.getSeleccionToken());
         assertTrue(copia.getFotos().isEmpty());
     }
+    @Test public void jsonAntiguoSinImagenesSeLeeConListaVacia() throws Exception {
+        ProductoPublico original = new ProductoPublico("01", "Nombre", "busqueda", "Cables", "Marca",
+                Arrays.asList("USB-C"), "https://ejemplo.test/foto.webp", "disponible", false, true,
+                1.0, new Timestamp(100, 123));
+        CatalogoPreparacion p = new CatalogoPreparacion("admin", CatalogoFormularioBorrador.desde(new FilaCatalogo(
+                new ProductoMaestroCatalogo("01", "Maestro", true), original, true)));
+        CatalogoPreparacionJson codec = new CatalogoPreparacionJson();
+        // Reproduce un preparacion.json guardado por la version anterior: sin `imagenes` ni en la raiz ni en `original`.
+        org.json.JSONObject antiguo = new org.json.JSONObject(new String(codec.escribir(p), "UTF-8"));
+        assertNotNull(antiguo.remove("imagenes"));
+        assertNotNull(antiguo.getJSONObject("original").remove("imagenes"));
+        CatalogoPreparacion leida = codec.leer(antiguo.toString().getBytes("UTF-8"));
+        assertTrue(leida.getFormulario().getImagenes().isEmpty());
+        assertTrue(leida.getFormulario().original().getImagenes().isEmpty());
+        assertEquals("https://ejemplo.test/foto.webp", leida.getFormulario().getTexto("imagen"));
+        assertEquals("Nombre", leida.getFormulario().original().getNombre());
+    }
     @Test public void corruptaNoSustituyeFotografiaPrivadaValida() throws Exception {
         byte[] png = imagen(Bitmap.CompressFormat.PNG, Color.GREEN);
         io(() -> {

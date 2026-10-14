@@ -260,6 +260,16 @@
                     android:text="@string/catalogo_publicar"
                     android:backgroundTint="@color/black"
                     android:textColor="@color/white" />
+
+                <Button
+                    android:id="@+id/catalogo_preparacion_despublicar"
+                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/catalogo_despublicar"
+                    android:textColor="@color/rojo_texto"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

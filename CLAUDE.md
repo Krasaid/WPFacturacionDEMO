@@ -33,10 +33,8 @@ No lint/format tooling is configured beyond Android's defaults. `google-services
 
 **Firestore collections** used: `usuarios`, `carritos` (with `stock` subcollection per cart), `inventario_maestro`, `ventas` (with `items`), `configuracion` (receipt config), `catalogo_publico`. Stock moves between master inventory and carts via transfer/assign dialogs (`TransferirStockDialogFragment`, `EnviarACarritoDialogFragment`), so changes to stock logic usually touch both `InventarioRepository` and `CarritosRepository`/`VentasRepository`.
 
-# WP Facturación (Enertek)
+## Reglas del proyecto (Enertek)
 
-App Android nativa en Java para carritos ruteros. Firebase Auth + Firestore.
-Paquete raíz: com.nexbytes.wpfacturaciondemo (applicationId). minSdk 31.
 Sin OkHttp ni Retrofit: usar HttpURLConnection. No agregar dependencias sin preguntar.
 
 ## Convenciones
@@ -50,6 +48,8 @@ Sin OkHttp ni Retrofit: usar HttpURLConnection. No agregar dependencias sin preg
 - El Admin publica productos desde "Preparar producto para Catálogo web". Se publica uno por uno, no en lote.
 - Fotos: se comprimen a WebP (800 px, ~100 KB) y se suben al Worker de Cloudflare con el token de Firebase.
   Worker: https://enertek-catalogo-api.facturawp2026.workers.dev (POST /upload?id=, POST /delete).
-- Datos públicos en catalogo_publico/{id}: nombre, busqueda, categoria, marca, imagenes[], imagen, disponible,
-  destacado, activo, actualizado. NUNCA copiar precio_base, precio_compra ni stock.
+- Datos públicos en catalogo_publico/{id}: nombre, busqueda, categoria, marca, conectores, imagen (portada),
+  imagenes[] (hasta 3, la primera es la portada; opcional al leer), disponibilidad ("disponible"/"agotado"),
+  destacado, activo, orden, actualizado. NUNCA copiar precio_base, precio_compra ni stock.
+  Las reglas de Firestore validan estos campos exactos (`catalogoPublicoValido`): al cambiar el esquema, actualizar primero las reglas.
 - Despublicar = activo:false, sin borrar fotos.

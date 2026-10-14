@@ -4,6 +4,7 @@ import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -22,11 +23,15 @@ import java.util.Locale;
 /** Presentacion local de filas; no conoce Firebase ni ejecuta acciones comerciales. */
 public class CatalogoPublicoAdapter extends RecyclerView.Adapter<CatalogoPublicoAdapter.ViewHolder> {
     public interface OnSeleccionProducto { void onSeleccion(String idOriginal); }
+    public interface OnDespublicarProducto { void onDespublicar(String idOriginal, String nombre); }
     private final OnSeleccionProducto seleccion;
+    private OnDespublicarProducto despublicar;
     private List<FilaCatalogo> filas = Collections.emptyList();
 
     public CatalogoPublicoAdapter() { this(null); }
     public CatalogoPublicoAdapter(OnSeleccionProducto seleccion) { this.seleccion = seleccion; }
+
+    public void setOnDespublicar(OnDespublicarProducto despublicar) { this.despublicar = despublicar; }
 
     public void actualizar(List<FilaCatalogo> nuevas) {
         filas = Collections.unmodifiableList(new ArrayList<>(nuevas));
@@ -73,6 +78,20 @@ public class CatalogoPublicoAdapter extends RecyclerView.Adapter<CatalogoPublico
                 R.string.catalogo_web_disponibilidad);
         mostrarOpcional(holder.disponibilidad, publico == null ? null : publico.getDisponibilidad(),
                 R.string.catalogo_web_disponibilidad);
+        // Un producto publicado se puede editar o despublicar sin salir de la lista.
+        boolean accionable = seleccion != null && despublicar != null && fila.getEstado() == FilaCatalogo.Estado.PUBLICADO;
+        holder.acciones.setVisibility(accionable ? View.VISIBLE : View.GONE);
+        if (accionable) {
+            holder.editar.setOnClickListener(v -> holder.itemView.performClick());
+            holder.despublicarBoton.setOnClickListener(v -> {
+                int actual = holder.getBindingAdapterPosition();
+                if (actual != RecyclerView.NO_POSITION && actual < filas.size()) {
+                    FilaCatalogo f = filas.get(actual);
+                    ProductoPublico pub = f.getPublico();
+                    despublicar.onDespublicar(f.getMaestro().getId(), pub != null ? pub.getNombre() : f.getMaestro().getNombre());
+                }
+            });
+        }
         if (holder.destacado != null) {
             holder.destacado.setVisibility(publico != null && publico.isDestacado() ? View.VISIBLE : View.GONE);
         }
@@ -90,6 +109,8 @@ public class CatalogoPublicoAdapter extends RecyclerView.Adapter<CatalogoPublico
     public static class ViewHolder extends RecyclerView.ViewHolder {
         final TextView id, nombre, estado, categoria, marca, disponibilidad, fotos;
         final TextView destacado, estadoLocal;
+        final View acciones;
+        final Button editar, despublicarBoton;
 
         public ViewHolder(@NonNull View view) {
             super(view);
@@ -102,6 +123,9 @@ public class CatalogoPublicoAdapter extends RecyclerView.Adapter<CatalogoPublico
             disponibilidad = view.findViewById(R.id.catalogo_web_item_disponibilidad);
             destacado = view.findViewById(R.id.catalogo_web_item_destacado);
             fotos = view.findViewById(R.id.catalogo_web_item_fotos);
+            acciones = view.findViewById(R.id.catalogo_web_item_acciones);
+            editar = view.findViewById(R.id.catalogo_web_item_editar);
+            despublicarBoton = view.findViewById(R.id.catalogo_web_item_despublicar);
         }
     }
 

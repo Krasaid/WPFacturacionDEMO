@@ -25,6 +25,18 @@
         android:icon="@drawable/ic_corte"
         android:title="@string/corte_diario" />
     <item
+        android:id="@+id/nav_historial"
+        android:icon="@drawable/ic_historial"
+        android:title="@string/historial_ventas" />
+    <item
+        android:id="@+id/nav_ventas_vendedor"
+        android:icon="@drawable/ic_personas"
+        android:title="@string/ventas_por_vendedor" />
+    <item
+        android:id="@+id/nav_productos_vendidos"
+        android:icon="@drawable/ic_reporte"
+        android:title="@string/productos_mas_vendidos" />
+    <item
         android:id="@+id/nav_usuarios"
         android:icon="@drawable/ic_usuarios"
         android:title="@string/usuarios" />

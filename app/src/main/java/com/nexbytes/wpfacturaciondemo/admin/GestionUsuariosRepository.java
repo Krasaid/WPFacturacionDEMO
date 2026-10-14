@@ -9,7 +9,6 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
 import com.google.firebase.auth.FirebaseAuthUserCollisionException;
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException;
-import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -114,7 +113,7 @@ public class GestionUsuariosRepository {
     private void asignarVendedorACarrito(String uid, String carritoId) {
         if (carritoId != null && !carritoId.trim().isEmpty() && !"null".equals(carritoId.trim())) {
             FirebaseFirestore.getInstance().collection("carritos").document(carritoId)
-                    .update("vendedor_asignado_id", uid);
+                    .update("vendedores_asignados", FieldValue.arrayUnion(uid));
         }
     }
 
@@ -136,30 +135,27 @@ public class GestionUsuariosRepository {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
         WriteBatch batch = db.batch();
 
-        DocumentReference refUsuario = db.collection("usuarios").document(uid);
-
         Map<String, Object> cambios = new HashMap<>();
         if (nombreNuevo != null && !nombreNuevo.trim().isEmpty()) {
             cambios.put("nombre", nombreNuevo.trim());
         }
         cambios.put("carrito_activo_id", carritoNuevoId);
-        batch.update(refUsuario, cambios);
+        batch.update(db.collection("usuarios").document(uid), cambios);
 
-        // Libera el carrito anterior SOLO si existía y es distinto al nuevo
-        if (carritoAnteriorId != null
+        boolean anteriorValido = carritoAnteriorId != null
                 && !carritoAnteriorId.trim().isEmpty()
-                && !"null".equals(carritoAnteriorId.trim())
-                && !carritoAnteriorId.equals(carritoNuevoId)) {
+                && !"null".equals(carritoAnteriorId.trim());
+
+        // Saca al vendedor del carrito anterior, sin afectar a los demás
+        if (anteriorValido && !carritoAnteriorId.equals(carritoNuevoId)) {
             batch.update(db.collection("carritos").document(carritoAnteriorId),
-                    "vendedor_asignado_id", null);
+                    "vendedores_asignados", FieldValue.arrayRemove(uid));
         }
 
-        if (carritoNuevoId != null
-                && !carritoNuevoId.trim().isEmpty()
-                && !"null".equals(carritoNuevoId.trim())
-                && !carritoNuevoId.equals(carritoAnteriorId)) {
+        // Lo agrega al nuevo
+        if (carritoNuevoId != null && !carritoNuevoId.equals(carritoAnteriorId)) {
             batch.update(db.collection("carritos").document(carritoNuevoId),
-                    "vendedor_asignado_id", uid);
+                    "vendedores_asignados", FieldValue.arrayUnion(uid));
         }
 
         batch.commit()

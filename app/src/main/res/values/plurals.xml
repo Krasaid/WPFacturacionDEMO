@@ -12,4 +12,8 @@
         <item quantity="one">%d factura sin imprimir</item>
         <item quantity="other">%d facturas sin imprimir</item>
     </plurals>
+    <plurals name="vendedores_asignados">
+        <item quantity="one">%d vendedor asignado</item>
+        <item quantity="other">%d vendedores asignados</item>
+    </plurals>
 </resources>

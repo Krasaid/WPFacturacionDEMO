@@ -60,6 +60,14 @@
       "collectionGroup": "items",
       "queryScope": "COLLECTION_GROUP",
       "fields": [
+        { "fieldPath": "vendedor_id", "order": "ASCENDING" },
+        { "fieldPath": "fecha", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "items",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
         { "fieldPath": "fecha", "order": "ASCENDING" },
         { "fieldPath": "ganancia_vendedor", "order": "DESCENDING" }
       ]

@@ -27,6 +27,39 @@
                 android:maxLines="1" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chips_stock_inventario"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="4dp"
+            app:singleSelection="true"
+            app:selectionRequired="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/filtro_stock_todos"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/filtro_inventario_todos"
+                android:checked="true" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/filtro_stock_disponibles"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/filtro_inventario_disponibles" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/filtro_stock_agotados"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/filtro_inventario_agotados" />
+        </com.google.android.material.chip.ChipGroup>
+
         <TextView
             android:id="@+id/txt_contador_productos"
             android:layout_width="match_parent"
@@ -37,16 +70,21 @@
             android:textSize="12sp"
             android:textColor="@color/gris_texto_secundario" />
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/recycler_inventario"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:padding="8dp" />
+            android:layout_weight="1">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recycler_inventario"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="8dp" />
+
+            <include layout="@layout/view_estado_lista" />
+        </FrameLayout>
 
     </LinearLayout>
-
-    <include layout="@layout/view_estado_lista" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fab_agregar_producto"

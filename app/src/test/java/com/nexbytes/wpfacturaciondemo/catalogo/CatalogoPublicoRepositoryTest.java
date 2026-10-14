@@ -47,6 +47,27 @@ public class CatalogoPublicoRepositoryTest {
         assertEquals(Coleccion.CATALOGO_PUBLICO, fuente.registros.get(1).coleccion);
     }
 
+    @Test public void escrituraPendienteConTimestampEstimadoNoEsDocumentoInvalido() {
+        // Con ServerTimestampBehavior.ESTIMATE un serverTimestamp pendiente llega como Timestamp, no como null.
+        fuente.datos(Coleccion.INVENTARIO_MAESTRO, false, false, true, maestro("01", true));
+        fuente.datos(Coleccion.CATALOGO_PUBLICO, false, true, true, publico("01", true));
+        assertEquals(EstadoLectura.NO_CONFIRMADO, ultima().getEstado());
+        assertTrue(ultima().getPublicaciones().getDocumentosInvalidos().isEmpty());
+        assertTrue(ultima().getPublicaciones().hasEscriturasPendientes());
+        assertEquals("01", fila("01").getPublico().getId());
+        assertNotNull(fila("01").getPublico().getActualizado());
+    }
+
+    @Test public void escrituraPendienteSinTimestampSiSeriaInvalida() {
+        // Documenta el sintoma que evita ESTIMATE: sin estimacion `actualizado` llega null.
+        Map<String, Object> datos = datosPublicos(true);
+        datos.put("actualizado", null);
+        fuente.datos(Coleccion.INVENTARIO_MAESTRO, false, false, true, maestro("01", true));
+        fuente.datos(Coleccion.CATALOGO_PUBLICO, false, true, true, documento("01", datos));
+        assertEquals(EstadoLectura.DOCUMENTO_INVALIDO, ultima().getEstado());
+        assertEquals(1, ultima().getPublicaciones().getDocumentosInvalidos().size());
+    }
+
     @Test public void cruzaPorIdExactoYConservaActivosEInactivos() {
         fuente.servidor(Coleccion.INVENTARIO_MAESTRO, maestro("01", true), maestro("1", false));
         fuente.servidor(Coleccion.CATALOGO_PUBLICO, publico("1", false));

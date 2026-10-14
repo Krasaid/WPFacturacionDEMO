@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo_app">#121212</color>
+    <color name="superficie">#1E1E1E</color>
+    <color name="negro_texto">#F1F1F1</color>
+    <color name="gris_texto_secundario">#BDBDBD</color>
+    <color name="gris_secundario">#BDBDBD</color>
+    <color name="gris_divisor">#424242</color>
+    <color name="gris_linea">#424242</color>
+    <color name="rojo_texto">#FFB4AB</color>
+    <color name="primario_control">#FFB4AB</color>
+    <color name="sobre_primario">#690005</color>
+    <color name="contenedor_primario">#5A1F1F</color>
+    <color name="sobre_contenedor_primario">#FFDAD6</color>
+    <color name="naranja_advertencia">#FFB74D</color>
+    <color name="verde_ok">#81C784</color>
+    <color name="verde_chip_bg">#193B25</color>
+    <color name="advertencia_chip_bg">#402B12</color>
+    <color name="fondo_producto_agotado">#292929</color>
+</resources>

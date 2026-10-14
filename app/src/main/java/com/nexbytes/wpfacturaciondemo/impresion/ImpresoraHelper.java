@@ -12,6 +12,7 @@ import android.util.Log;
 
 import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.admin.ConfiguracionRecibo;
+import com.nexbytes.wpfacturaciondemo.util.Config;
 import com.nexbytes.wpfacturaciondemo.util.FechaUtils;
 import com.nexbytes.wpfacturaciondemo.util.LogoTermicoUtils;
 import com.nexbytes.wpfacturaciondemo.vendedor.Venta;
@@ -63,7 +64,7 @@ public class ImpresoraHelper {
                 postExito(callback);
 
             } catch (Exception e) {
-                Log.e("WP_BT", "Fallo al imprimir", e);
+                if (Config.DEBUG) Log.e("WP_BT", "Fallo al imprimir", e);
                 cerrarConexion();
                 postError(callback, "No se pudo imprimir: " + e.getClass().getSimpleName());
             }

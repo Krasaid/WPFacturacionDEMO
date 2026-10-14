@@ -3,8 +3,6 @@ package com.nexbytes.wpfacturaciondemo.corte;
 import androidx.annotation.Nullable;
 
 import com.google.firebase.Timestamp;
-import com.google.firebase.firestore.AggregateField;
-import com.google.firebase.firestore.AggregateSource;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
@@ -37,19 +35,21 @@ public class CorteDiarioRepository {
     public void obtenerResumenDelDia(@Nullable String carritoId, ResumenCallback callback) {
         Query query = construirQueryDelDia(carritoId);
 
-        query.aggregate(
-                AggregateField.sum("total_ticket"),
-                AggregateField.sum("ganancia_empresa_total"),
-                AggregateField.sum("ganancia_vendedor_total"),
-                AggregateField.count()
-        ).get(AggregateSource.SERVER).addOnSuccessListener(snap -> {
-            ResumenDiario resumen = new ResumenDiario();
-            resumen.setTotalVendido(valorODouble(snap.get(AggregateField.sum("total_ticket"))));
-            resumen.setGananciaEmpresa(valorODouble(snap.get(AggregateField.sum("ganancia_empresa_total"))));
-            resumen.setGananciaVendedor(valorODouble(snap.get(AggregateField.sum("ganancia_vendedor_total"))));
-            resumen.setCantidadVentas((int) snap.getCount());
-            callback.onExito(resumen);
-        }).addOnFailureListener(callback::onError);
+        query.get()
+                .addOnSuccessListener(snapshot -> {
+                    ResumenDiario r = new ResumenDiario();
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                        Boolean anulada = doc.getBoolean("anulada");
+                        if (Boolean.TRUE.equals(anulada)) continue;
+
+                        r.setTotalVendido(r.getTotalVendido() + valorODouble(doc.get("total_ticket")));
+                        r.setGananciaEmpresa(r.getGananciaEmpresa() + valorODouble(doc.get("ganancia_empresa_total")));
+                        r.setGananciaVendedor(r.getGananciaVendedor() + valorODouble(doc.get("ganancia_vendedor_total")));
+                        r.setCantidadVentas(r.getCantidadVentas() + 1);
+                    }
+                    callback.onExito(r);
+                })
+                .addOnFailureListener(callback::onError);
     }
 
     /** Top N ventas del día por ganancia_vendedor. */

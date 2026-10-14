@@ -81,7 +81,7 @@ public class EditarProductoPublicoActivity extends AppCompatActivity {
     private CatalogoGaleriaLayout fotos;
     private SwitchCompat disponible, destacado;
     private View agregar;
-    private Button guardar, publicar;
+    private Button guardar, publicar, despublicar;
     private final Map<String, String> subidas = new HashMap<>(); // foto privada -> URL ya subida (reintentos)
     private Snackbar confirmacionGuardado;
     private PopupMenu menuFoto;
@@ -150,6 +150,8 @@ public class EditarProductoPublicoActivity extends AppCompatActivity {
         guardar.setOnClickListener(v -> guardarPreparacion());
         publicar = findViewById(R.id.catalogo_preparacion_publicar);
         publicar.setOnClickListener(v -> publicarPreparacion());
+        despublicar = findViewById(R.id.catalogo_preparacion_despublicar);
+        despublicar.setOnClickListener(v -> confirmarDespublicar());
         reintentar.setOnClickListener(v -> {
             if (lectura != null) lectura.detener();
             lectura = null;
@@ -344,6 +346,7 @@ public class EditarProductoPublicoActivity extends AppCompatActivity {
                 : f.getEstadoEditorial() == FilaCatalogo.Estado.PREPARADO ? R.string.catalogo_ux_preparado_remoto
                 : R.string.catalogo_ux_no_verificable;
         estadoRemoto.setText(getString(R.string.catalogo_ux_estado_web, getString(remoto)));
+        despublicar.setVisibility(f.getEstadoEditorial() == FilaCatalogo.Estado.PUBLICADO ? View.VISIBLE : View.GONE);
         imagenRemota.setVisibility(f.getTexto("imagen").isEmpty() ? View.GONE : View.VISIBLE);
         mostrando = false;
         formulario.setVisibility(View.VISIBLE);
@@ -370,6 +373,7 @@ public class EditarProductoPublicoActivity extends AppCompatActivity {
         destacado.setEnabled(!valor);
         guardar.setEnabled(!valor && preparacion != null && !revocado.get());
         publicar.setEnabled(!valor && preparacion != null && !revocado.get());
+        despublicar.setEnabled(!valor && preparacion != null && !revocado.get());
         int cantidad = preparacion == null ? 0 : preparacion.getFotos().size();
         if (agregar != null) {
             agregar.setEnabled(!valor && preparacion != null && cantidad < 3);
@@ -413,6 +417,7 @@ public class EditarProductoPublicoActivity extends AppCompatActivity {
                 // La portada publicada pasa a ser la referencia local para no borrarla ni republicarla de mas.
                 CatalogoPreparacion actualizada = base.copiar();
                 actualizada.getFormulario().editarTexto("imagen", r.imagenPrincipal);
+                actualizada.getFormulario().establecerImagenes(r.imagenes);
                 guardada = repositorio.guardar(actualizada, () -> permitido(uid));
             } catch (Exception e) { error = e; }
             CatalogoPreparacion resultado = guardada;
@@ -434,8 +439,41 @@ public class EditarProductoPublicoActivity extends AppCompatActivity {
                 actualizarFotosValidas();
                 publicar.setText(R.string.catalogo_publicar);
                 mostrarPreparacion();
-                setResult(RESULT_OK, new Intent().putExtra("id", id).putExtra("estado_local", estadoGuardado));
+                setResult(RESULT_OK, new Intent().putExtra("id", id).putExtra("accion", "publicado").putExtra("estado_local", estadoGuardado));
                 Snackbar.make(findViewById(R.id.catalogo_form_raiz), R.string.catalogo_publicar_ok, Snackbar.LENGTH_LONG).show();
+            });
+        });
+    }
+    private void confirmarDespublicar() {
+        if (!verificarAcceso() || ocupado || preparacion == null) return;
+        vistaFotoDialogo = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.catalogo_despublicar)
+                .setMessage(R.string.catalogo_despublicar_confirmar)
+                .setPositiveButton(R.string.catalogo_despublicar, (d, w) -> despublicarProducto())
+                .setNegativeButton(R.string.catalogo_form_continuar, null).show();
+    }
+    /** Pone activo=false; el documento y las fotos se conservan. */
+    private void despublicarProducto() {
+        if (!verificarAcceso() || ocupado || preparacion == null) return;
+        mensaje.setVisibility(View.GONE);
+        ocupacion(true);
+        String uid = preparacion.getUid();
+        CatalogoPublicador publicador = new CatalogoPublicador(FirebaseFirestore.getInstance(app), repositorio, imagenes);
+        CatalogoTrabajoLocal.IO.execute(() -> {
+            Exception error = null;
+            try { publicador.despublicar(id); } catch (Exception e) { error = e; }
+            Exception fallo = error;
+            runOnUiThread(() -> {
+                ocupado = false;
+                if (isDestroyed() || !permitido(uid)) return;
+                if (fallo != null) {
+                    ocupacion(false);
+                    mensaje.setText(getString(R.string.catalogo_publicar_error, mensajePublicacion(fallo)));
+                    mensaje.setVisibility(View.VISIBLE);
+                    return;
+                }
+                setResult(RESULT_OK, new Intent().putExtra("id", id).putExtra("accion", "despublicado"));
+                finish();
             });
         });
     }
@@ -482,6 +520,7 @@ public class EditarProductoPublicoActivity extends AppCompatActivity {
                 if (activa && verificarAcceso()) {
                     setResult(RESULT_OK, new Intent()
                             .putExtra("id", id)
+                            .putExtra("accion", "guardado")
                             .putExtra("estado_local", estadoGuardado));
                     despues.run();
                 }

@@ -7,4 +7,6 @@
     <string name="catalogo_publicar_error">No se pudo publicar: %1$s</string>
     <string name="catalogo_publicar_no_autorizado">Tu usuario no está autorizado para publicar fotos</string>
     <string name="catalogo_publicar_foto_invalida">La foto no es válida o pesa demasiado</string>
+    <string name="catalogo_despublicar">Despublicar</string>
+    <string name="catalogo_despublicar_confirmar">El producto dejará de verse en la web. Sus fotos se conservan y puedes volver a publicarlo.</string>
 </resources>

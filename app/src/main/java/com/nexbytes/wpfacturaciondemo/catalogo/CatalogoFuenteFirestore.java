@@ -1,6 +1,7 @@
 package com.nexbytes.wpfacturaciondemo.catalogo;
 
 import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.MetadataChanges;
@@ -45,13 +46,18 @@ public final class CatalogoFuenteFirestore implements CatalogoFuenteLectura {
 
     private static final class DocumentoFirestore implements Documento {
         private final DocumentSnapshot documento;
-        DocumentoFirestore(DocumentSnapshot documento) { this.documento = documento; }
+        // ESTIMATE: un serverTimestamp pendiente llega como Timestamp local estimado y no como null;
+        // al confirmarse la escritura el listener recibe el valor real.
+        private final Map<String, Object> datos;
+        DocumentoFirestore(DocumentSnapshot documento) {
+            this.documento = documento;
+            Map<String, Object> leidos = documento.getData(ServerTimestampBehavior.ESTIMATE);
+            this.datos = leidos == null ? Collections.emptyMap() : leidos;
+        }
         @Override public String getId() { return documento.getId(); }
-        @Override public Object get(String campo) { return documento.get(campo); }
+        @Override public Object get(String campo) { return datos.get(campo); }
         @Override public Set<String> getCampos() {
-            Map<String, Object> datos = documento.getData();
-            return datos == null ? Collections.emptySet()
-                    : Collections.unmodifiableSet(new LinkedHashSet<>(datos.keySet()));
+            return Collections.unmodifiableSet(new LinkedHashSet<>(datos.keySet()));
         }
     }
 }

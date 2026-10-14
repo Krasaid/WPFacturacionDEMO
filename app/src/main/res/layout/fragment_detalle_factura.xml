@@ -24,6 +24,15 @@
         android:layout_marginBottom="12dp"
         android:visibility="gone" />
 
+    <TextView
+        android:id="@+id/txt_aviso_anulada"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/rojo_texto"
+        android:textStyle="bold"
+        android:layout_marginBottom="12dp"
+        android:visibility="gone" />
+
     <!-- Este layout se usaba para la cabecera vieja, ahora los items se agregan de forma dinámica -->
     <TextView
         android:id="@+id/txt_detalle_producto"
@@ -66,7 +75,7 @@
         android:layout_height="wrap_content"
         android:textSize="18sp"
         android:textStyle="bold"
-        android:textColor="@color/rojo_wp"
+        android:textColor="@color/rojo_texto"
         android:gravity="end"
         android:paddingTop="12dp" />
 
@@ -94,12 +103,23 @@
             android:visibility="gone" />
 
         <Button
+            android:id="@+id/btn_anular_venta"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            android:text="@string/anular"
+            android:textColor="@color/rojo_texto"
+            android:visibility="gone" />
+
+        <Button
             android:id="@+id/btn_imprimir_factura"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/imprimir"
-            android:textColor="@android:color/white"
+            android:textColor="@color/white"
             android:backgroundTint="@color/rojo_wp" />
     </LinearLayout>
 

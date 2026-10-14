@@ -18,7 +18,7 @@ public final class CatalogoPreparacionJson implements CatalogoPreparacionReposit
             ProductoPublico o = f.original();
             JSONObject original = new JSONObject().put("nombre", o.getNombre()).put("busqueda", o.getBusqueda())
                     .put("categoria", o.getCategoria()).put("marca", o.getMarca())
-                    .put("conectores", new JSONArray(o.getConectores())).put("imagen", o.getImagen())
+                    .put("conectores", new JSONArray(o.getConectores())).put("imagen", o.getImagen()).put("imagenes", new JSONArray(o.getImagenes()))
                     .put("disponibilidad", o.getDisponibilidad()).put("destacado", o.isDestacado())
                     .put("activo", o.isActivo()).put("orden", o.getOrden())
                     .put("segundos", o.getActualizado() == null ? JSONObject.NULL : o.getActualizado().getSeconds())
@@ -30,7 +30,7 @@ public final class CatalogoPreparacionJson implements CatalogoPreparacionReposit
             return new JSONObject().put("version", 1).put("uid", p.getUid()).put("id", p.getId())
                     .put("original", original).put("remoto", f.getEstadoEditorial().name())
                     .put("textos", textos).put("conectores", new JSONArray(f.getConectores()))
-                    .put("destacado", f.isDestacado()).put("fotos", fotos)
+                    .put("destacado", f.isDestacado()).put("imagenes", new JSONArray(f.getImagenes())).put("fotos", fotos)
                     .put("principal", nulo(p.getPrincipal())).put("modificado", p.getModificado())
                     .put("seleccion", nulo(p.getSeleccionToken())).put("sustitucion", nulo(p.getSustitucion()))
                     .toString().getBytes(StandardCharsets.UTF_8);
@@ -44,7 +44,8 @@ public final class CatalogoPreparacionJson implements CatalogoPreparacionReposit
             Timestamp fecha = o.isNull("segundos") ? null : new Timestamp(o.getLong("segundos"), o.getInt("nanos"));
             ProductoPublico original = new ProductoPublico(j.getString("id"), o.getString("nombre"), o.getString("busqueda"),
                     o.getString("categoria"), o.getString("marca"), lista(o.getJSONArray("conectores")),
-                    o.getString("imagen"), o.getString("disponibilidad"), o.getBoolean("destacado"),
+                    o.getString("imagen"), o.has("imagenes") ? lista(o.getJSONArray("imagenes")) : null,
+                    o.getString("disponibilidad"), o.getBoolean("destacado"),
                     o.getBoolean("activo"), o.getDouble("orden"), fecha);
             CatalogoFormularioBorrador f = CatalogoFormularioBorrador.restaurar(original,
                     FilaCatalogo.Estado.valueOf(j.getString("remoto")));
@@ -55,6 +56,7 @@ public final class CatalogoPreparacionJson implements CatalogoPreparacionReposit
             while (!f.getConectores().isEmpty()) f.quitarConector(0);
             for (String conector : conectores) f.agregarConector(conector);
             f.editarDestacado(j.getBoolean("destacado"));
+            if (j.has("imagenes")) f.establecerImagenes(lista(j.getJSONArray("imagenes")));
             CatalogoPreparacion p = new CatalogoPreparacion(j.getString("uid"), f);
             JSONArray fotos = j.getJSONArray("fotos");
             if (fotos.length() > 3) throw new IOException("Demasiadas fotografias");
