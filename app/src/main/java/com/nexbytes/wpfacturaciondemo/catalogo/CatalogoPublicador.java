@@ -3,7 +3,6 @@ package com.nexbytes.wpfacturaciondemo.catalogo;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.SetOptions;
 
 import java.io.IOException;
 import java.text.Normalizer;
@@ -18,7 +17,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.function.BooleanSupplier;
 
 /**
- * Publica una preparacion local: sube las fotos al Worker y escribe catalogo_publico/{id} (12 campos; las reglas deben aceptar `imagenes`).
+ * Publica una preparacion local: sube las fotos al Worker y escribe catalogo_publico/{id} completo (12 campos, sin merge: elimina campos ajenos al esquema; las reglas deben aceptar `imagenes`).
  * Bloqueante: usar en CatalogoTrabajoLocal.IO. No toca precios ni stock.
  * Las fotos se identifican por hash, asi que {@code subidas} permite reintentar sin resubir.
  */
@@ -98,7 +97,7 @@ public final class CatalogoPublicador {
         doc.put("actualizado", FieldValue.serverTimestamp());
         try {
             Tasks.await(firestore.collection("catalogo_publico").document(p.getId())
-                    .set(doc, SetOptions.merge()), 20, TimeUnit.SECONDS);
+                    .set(doc), 20, TimeUnit.SECONDS);
         } catch (ExecutionException | TimeoutException e) {
             throw new IOException("No se pudo guardar en el catalogo", e);
         } catch (InterruptedException e) {
