@@ -711,7 +711,8 @@ public class EditarProductoPublicoActivity extends AppCompatActivity {
         if (confirmacionGuardado != null) confirmacionGuardado.dismiss();
         ocupacion(false);
         String detalle = error.getMessage() == null ? "" : error.getMessage();
-        int texto = detalle.contains("Espacio") ? R.string.catalogo_preparacion_sin_espacio
+        int texto = error instanceof CatalogoImagenProcesador.HeicNoSoportadoException ? R.string.catalogo_foto_heic_no_soportado
+                : detalle.contains("Espacio") ? R.string.catalogo_preparacion_sin_espacio
                 : detalle.contains("Maximo") ? R.string.catalogo_preparacion_maximo
                 : R.string.catalogo_preparacion_error_local;
         mensaje.setText(texto);

@@ -425,6 +425,7 @@
     <string name="catalogo_preparacion_maximo">Puedes conservar hasta tres fotografías. La selección anterior se mantiene.</string>
     <string name="catalogo_preparacion_sin_espacio">No hay espacio suficiente. Libera almacenamiento e inténtalo de nuevo. La preparación anterior se conserva.</string>
     <string name="catalogo_preparacion_error_local">No se pudo completar la operación local. Revisa las fotografías y vuelve a intentar. La preparación guardada anteriormente se conserva.</string>
+    <string name="catalogo_foto_heic_no_soportado">Esta versión de Android no puede leer fotos HEIC. Usa JPG o cambia el formato en la cámara.</string>
     <string name="catalogo_preparacion_foto_error">No se pudo leer esta fotografía local. Puedes eliminarla o sustituirla.</string>
     <string name="catalogo_preparacion_espera">Espera a que termine la operación para salir.</string>
     <string name="catalogo_preparacion_salir">Tienes cambios sin guardar. Puedes guardar la preparación o salir conservando la última versión guardada.</string>

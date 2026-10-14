@@ -11,8 +11,18 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 
-/** Miniaturas acotadas, en color y con proporciones; no convierte el archivo para publicacion. */
+/**
+ * Miniaturas y WebP de publicacion con la misma decodificacion (JPG, PNG y HEIC/HEIF), de modo que la
+ * vista previa y la foto publicada salen con la misma orientacion. API 28+: ImageDecoder aplica la
+ * rotacion EXIF; API 26-27: BitmapFactory + android.media.ExifInterface (sin HEIC).
+ */
 public final class CatalogoImagenProcesador implements CatalogoPreparacionRepository.Verificador {
+    /** HEIC/HEIF en Android 8.x: el framework no lo decodifica. La UI muestra un texto de strings.xml. */
+    public static final class HeicNoSoportadoException extends IOException {
+        public HeicNoSoportadoException() { super("HEIC no soportado antes de Android 9"); }
+    }
+
+    private static final long MAX_PIXELES = 100_000_000L;
     private static final int LADO = 480, LADO_PUBLICACION = 800;
     private static final int OBJETIVO_BYTES = 100 * 1024, MAX_PUBLICACION_BYTES = 300 * 1024; // limite del Worker
     @Override public void verificar(File foto) throws IOException {
@@ -43,23 +53,31 @@ public final class CatalogoImagenProcesador implements CatalogoPreparacionReposi
 
     private Bitmap decodificar(File foto, int lado) throws IOException {
         if (Looper.myLooper() == Looper.getMainLooper()) throw new IOException("Procesamiento fuera del hilo principal requerido");
-        BitmapFactory.Options limites = new BitmapFactory.Options();
-        limites.inJustDecodeBounds = true;
-        BitmapFactory.decodeFile(foto.getAbsolutePath(), limites);
-        if (limites.outWidth <= 0 || limites.outHeight <= 0
-                || (long) limites.outWidth * limites.outHeight > 100_000_000L
-                || !("image/jpeg".equals(limites.outMimeType) || "image/png".equals(limites.outMimeType))) {
-            throw new IOException("Fotografia JPG o PNG invalida o demasiado grande");
+        CatalogoFormatoImagen.Formato formato = CatalogoFormatoImagen.detectar(foto);
+        if (formato == null) throw new IOException("Fotografia JPG, PNG o HEIC invalida");
+        if (formato == CatalogoFormatoImagen.Formato.HEIC && Build.VERSION.SDK_INT < 28) {
+            throw new HeicNoSoportadoException();
         }
         try {
             if (Build.VERSION.SDK_INT >= 28) {
                 return ImageDecoder.decodeBitmap(ImageDecoder.createSource(foto), (decoder, info, source) -> {
                     int w = info.getSize().getWidth(), h = info.getSize().getHeight();
+                    if (w <= 0 || h <= 0 || (long) w * h > MAX_PIXELES) {
+                        throw new IllegalArgumentException("Fotografia demasiado grande");
+                    }
                     double factor = Math.min(1.0, (double) lado / Math.max(w, h));
                     decoder.setTargetSize(Math.max(1, (int) (w * factor)), Math.max(1, (int) (h * factor)));
                     decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                     decoder.setOnPartialImageListener(error -> false);
                 });
+            }
+            // API 26-27: solo JPG/PNG llegan aqui. BitmapFactory no aplica la rotacion EXIF; se aplica abajo.
+            BitmapFactory.Options limites = new BitmapFactory.Options();
+            limites.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(foto.getAbsolutePath(), limites);
+            if (limites.outWidth <= 0 || limites.outHeight <= 0
+                    || (long) limites.outWidth * limites.outHeight > MAX_PIXELES) {
+                throw new IOException("Fotografia JPG o PNG invalida o demasiado grande");
             }
             BitmapFactory.Options opciones = new BitmapFactory.Options();
             opciones.inSampleSize = 1;
