@@ -83,7 +83,8 @@ public final class CatalogoPublicador {
         progreso.paso("Guardando en el catalogo");
         Map<String, Object> doc = new HashMap<>();
         doc.put("nombre", f.getTexto("nombre").trim());
-        doc.put("busqueda", normalizar(f.getTexto("nombre") + " " + f.getTexto("marca") + " " + p.getId()));
+        doc.put("busqueda", construirBusqueda(f.getTexto("nombre"), f.getTexto("marca"),
+                f.getTexto("categoria"), f.getConectores(), p.getId()));
         doc.put("categoria", f.getTexto("categoria"));
         doc.put("marca", f.getTexto("marca").trim());
         doc.put("conectores", f.getConectores());
@@ -146,8 +147,25 @@ public final class CatalogoPublicador {
         }
     }
 
-    private static String normalizar(String s) {
-        return Normalizer.normalize(s, Normalizer.Form.NFD)
+    static final int MAX_BUSQUEDA = 300;
+
+    /** Texto de busqueda: sin acentos, en minusculas, sin palabras repetidas y de hasta 300 caracteres. */
+    static String construirBusqueda(String nombre, String marca, String categoria,
+                                    List<String> conectores, String id) {
+        StringBuilder bruto = new StringBuilder();
+        bruto.append(nombre).append(' ').append(marca).append(' ').append(categoria);
+        if (conectores != null) for (String conector : conectores) bruto.append(' ').append(conector);
+        bruto.append(' ').append(id);
+        java.util.Set<String> palabras = new java.util.LinkedHashSet<>();
+        for (String palabra : normalizar(bruto.toString()).split("\\s+")) {
+            if (!palabra.isEmpty()) palabras.add(palabra);
+        }
+        String texto = String.join(" ", palabras);
+        return texto.length() <= MAX_BUSQUEDA ? texto : texto.substring(0, MAX_BUSQUEDA).trim();
+    }
+
+    static String normalizar(String s) {
+        return Normalizer.normalize(s == null ? "" : s, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT).trim();
     }
 }
