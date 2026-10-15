@@ -46,6 +46,8 @@ public class ImpresoraHelper {
 
         new Thread(() -> {
             BluetoothSocket socket = null;
+            boolean ticketListo = false;
+            boolean conectado = false;
             try {
                 BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
                 if (adapter == null) {
@@ -55,10 +57,12 @@ public class ImpresoraHelper {
 
                 // Se arma antes de conectar: si falla, no se abre la conexion.
                 byte[] datos = construirTicket(venta, config);
+                ticketListo = true;
 
                 BluetoothDevice device = adapter.getRemoteDevice(macImpresora);
                 socket = device.createRfcommSocketToServiceRecord(UUID_SPP);
                 socket.connect();
+                conectado = true;
 
                 OutputStream salida = socket.getOutputStream();
                 for (int i = 0; i < datos.length; i += TAM_BLOQUE) {
@@ -73,7 +77,9 @@ public class ImpresoraHelper {
 
             } catch (Exception e) {
                 if (Config.DEBUG) Log.e("WP_BT", "Fallo al imprimir", e);
-                postError(callback, "No se pudo imprimir: " + e.getClass().getSimpleName());
+                postError(callback, appContext.getString((conectado || !ticketListo)
+                        ? R.string.impresion_interrumpida
+                        : R.string.impresora_no_encontrada));
             } finally {
                 if (socket != null) {
                     try { socket.close(); } catch (IOException ignored) { }

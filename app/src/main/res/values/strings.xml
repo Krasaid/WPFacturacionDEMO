@@ -129,6 +129,8 @@
     <string name="no_imprimir">No imprimir</string>
     <string name="imprimir">Imprimir</string>
     <string name="no_se_pudo_imprimir">No se pudo imprimir</string>
+    <string name="impresora_no_encontrada">No se encontró la impresora. Revisa que esté encendida, con papel y cerca del teléfono.</string>
+    <string name="impresion_interrumpida">La impresión se interrumpió. Intenta de nuevo.</string>
     <string name="fallo_impresion_detalle">La venta ya quedó registrada correctamente. Puedes reintentar la impresión o guardarla e imprimirla después desde "Mis facturas".\n\nDetalle: %s</string>
     <string name="guardar_sin_imprimir">Guardar sin imprimir</string>
     <string name="guardada_sin_imprimir">Venta guardada. Puedes imprimirla luego desde Mis facturas</string>
