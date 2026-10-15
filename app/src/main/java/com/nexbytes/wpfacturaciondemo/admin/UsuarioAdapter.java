@@ -54,10 +54,10 @@ public class UsuarioAdapter extends RecyclerView.Adapter<UsuarioAdapter.ViewHold
 
         if (u.isActivo()) {
             holder.txtEstado.setText(R.string.estado_activo);
-            holder.txtEstado.setTextColor(ContextCompat.getColor(context, android.R.color.holo_green_dark));
+            holder.txtEstado.setTextColor(ContextCompat.getColor(context, R.color.verde_ok));
         } else {
             holder.txtEstado.setText(R.string.estado_inactivo);
-            holder.txtEstado.setTextColor(ContextCompat.getColor(context, R.color.rojo_wp));
+            holder.txtEstado.setTextColor(ContextCompat.getColor(context, R.color.rojo_texto));
         }
 
         if (u.esAdmin()) {

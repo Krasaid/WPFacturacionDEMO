@@ -30,5 +30,12 @@
             android:textColor="@color/gris_texto_secundario"
             android:paddingTop="4dp" />
 
+        <TextView
+            android:id="@+id/txt_vendedores_carrito_item"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="13sp"
+            android:paddingTop="4dp" />
+
     </LinearLayout>
 </androidx.cardview.widget.CardView>

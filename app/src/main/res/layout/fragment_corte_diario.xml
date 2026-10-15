@@ -10,8 +10,8 @@
         android:id="@+id/tab_layout_corte"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:tabIndicatorColor="@color/rojo_wp"
-        app:tabSelectedTextColor="@color/rojo_wp" />
+        app:tabIndicatorColor="@color/rojo_texto"
+        app:tabSelectedTextColor="@color/rojo_texto" />
 
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/view_pager_corte"

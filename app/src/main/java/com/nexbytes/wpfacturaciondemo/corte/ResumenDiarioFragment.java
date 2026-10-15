@@ -22,17 +22,22 @@ import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.SessionManager;
 import com.nexbytes.wpfacturaciondemo.util.ErroresFirestore;
 import com.nexbytes.wpfacturaciondemo.util.EstadoListaHelper;
+import com.nexbytes.wpfacturaciondemo.util.FechaUtils;
+import com.nexbytes.wpfacturaciondemo.vendedor.DetalleFacturaDialogFragment;
 import com.nexbytes.wpfacturaciondemo.vendedor.FacturaRepository;
 import com.nexbytes.wpfacturaciondemo.vendedor.Venta;
 
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
-public class ResumenDiarioFragment extends Fragment {
+public class ResumenDiarioFragment extends Fragment
+        implements FacturaDesgloseAdapter.OnFacturaClickListener {
 
     private static final String ARG_ES_ADMIN = "es_admin";
     private static final String ARG_CARRITO_ID = "carrito_id";
@@ -44,8 +49,11 @@ public class ResumenDiarioFragment extends Fragment {
     private boolean esAdmin;
 
     private TextView txtTotal, txtCantidad, txtGananciaEmpresa, txtGananciaVendedor, txtAvisoParcial, txtContadorSinImprimir;
-    private View contenedorDesglose;
+    private TextView txtCostoMercaderia, txtGananciaNeta, txtAvisoCosto;
+    private android.widget.ImageView imgAvisoCosto;
+    private View contenedorDesglose, contenedorDesgloseVendedores;
     private CarritoResumenAdapter adapterCarritos;
+    private ResumenVendedorAdapter adapterVendedores;
     private FacturaDesgloseAdapter adapterDesglose;
     private EstadoListaHelper estado;
 
@@ -69,9 +77,14 @@ public class ResumenDiarioFragment extends Fragment {
         txtCantidad = view.findViewById(R.id.txt_cantidad_ventas);
         txtGananciaEmpresa = view.findViewById(R.id.txt_ganancia_empresa);
         txtGananciaVendedor = view.findViewById(R.id.txt_ganancia_vendedor);
+        txtCostoMercaderia = view.findViewById(R.id.txt_costo_mercaderia);
+        txtGananciaNeta = view.findViewById(R.id.txt_ganancia_neta);
+        txtAvisoCosto = view.findViewById(R.id.txt_aviso_costo);
+        imgAvisoCosto = view.findViewById(R.id.img_aviso_costo);
         txtAvisoParcial = view.findViewById(R.id.txt_aviso_parcial);
         txtContadorSinImprimir = view.findViewById(R.id.txt_contador_sin_imprimir);
         contenedorDesglose = view.findViewById(R.id.contenedor_desglose);
+        contenedorDesgloseVendedores = view.findViewById(R.id.contenedor_desglose_vendedores);
 
         RecyclerView recyclerCarritos = view.findViewById(R.id.recycler_desglose_carritos);
         if (esAdmin) {
@@ -96,9 +109,16 @@ public class ResumenDiarioFragment extends Fragment {
             cargarChipsDeCarritos(view);
         }
 
+        RecyclerView recyclerVendedores = view.findViewById(R.id.recycler_desglose_vendedores);
+        if (recyclerVendedores != null) {
+            recyclerVendedores.setLayoutManager(new LinearLayoutManager(getContext()));
+            adapterVendedores = new ResumenVendedorAdapter(new ArrayList<>());
+            recyclerVendedores.setAdapter(adapterVendedores);
+        }
+
         RecyclerView recyclerFacturas = view.findViewById(R.id.recycler_facturas_desglose);
         recyclerFacturas.setLayoutManager(new LinearLayoutManager(getContext()));
-        adapterDesglose = new FacturaDesgloseAdapter(new ArrayList<>());
+        adapterDesglose = new FacturaDesgloseAdapter(new ArrayList<>(), this);
         recyclerFacturas.setAdapter(adapterDesglose);
 
         estado = new EstadoListaHelper(view, null);
@@ -106,6 +126,12 @@ public class ResumenDiarioFragment extends Fragment {
         cargarResumen();
 
         return view;
+    }
+
+    @Override
+    public void onVerDetalle(Venta venta) {
+        DetalleFacturaDialogFragment.newInstance(venta.getId(), false)
+                .show(getChildFragmentManager(), "detalle_factura");
     }
 
     private void cargarChipsDeCarritos(View view) {
@@ -176,7 +202,14 @@ public class ResumenDiarioFragment extends Fragment {
 
                 boolean mostrarDesglose = esAdmin && filtroCarritoActual == null;
                 contenedorDesglose.setVisibility(mostrarDesglose ? View.VISIBLE : View.GONE);
-                if (mostrarDesglose) cargarDesglosePorCarrito();
+                if (mostrarDesglose) {
+                    cargarDesglosePorCarrito();
+                    if (contenedorDesgloseVendedores != null) contenedorDesgloseVendedores.setVisibility(View.GONE);
+                } else if (filtroCarritoActual != null) {
+                    cargarDesglosePorVendedor(filtroCarritoActual);
+                } else {
+                    if (contenedorDesgloseVendedores != null) contenedorDesgloseVendedores.setVisibility(View.GONE);
+                }
 
                 cargarFacturasDelDia();
             }
@@ -188,6 +221,50 @@ public class ResumenDiarioFragment extends Fragment {
                         () -> cargarResumen());
             }
         });
+    }
+
+    private void cargarDesglosePorVendedor(String carritoId) {
+        Date[] rango = FechaUtils.rangoDia(
+                Calendar.getInstance().get(Calendar.YEAR),
+                Calendar.getInstance().get(Calendar.MONTH),
+                Calendar.getInstance().get(Calendar.DAY_OF_MONTH));
+
+        FirebaseFirestore.getInstance().collection("ventas")
+                .whereEqualTo("carrito_id", carritoId)
+                .whereGreaterThanOrEqualTo("timestamp", new com.google.firebase.Timestamp(rango[0]))
+                .whereLessThan("timestamp", new com.google.firebase.Timestamp(rango[1]))
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (!isAdded() || snapshot == null) return;
+
+                    Map<String, ResumenVendedor> mapa = new HashMap<>();
+
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                        Venta v = Venta.desde(doc);
+                        if (v.isAnulada()) continue;
+
+                        String uid = v.getVendedorId();
+                        if (uid == null) continue;
+
+                        ResumenVendedor rv = mapa.get(uid);
+                        if (rv == null) {
+                            rv = new ResumenVendedor(uid, v.getVendedorNombre());
+                            mapa.put(uid, rv);
+                        }
+                        rv.acumular(v);
+                    }
+
+                    List<ResumenVendedor> lista = new ArrayList<>(mapa.values());
+                    lista.sort((a, b) -> Double.compare(b.getTotalVendido(), a.getTotalVendido()));
+
+                    if (adapterVendedores != null) {
+                        adapterVendedores.actualizar(lista);
+                    }
+                    if (contenedorDesgloseVendedores != null) {
+                        contenedorDesgloseVendedores.setVisibility(
+                                lista.size() > 1 ? View.VISIBLE : View.GONE);
+                    }
+                });
     }
 
     private void cargarFacturasDelDia() {
@@ -206,12 +283,14 @@ public class ResumenDiarioFragment extends Fragment {
                                         if (!isAdded()) return;
                                         adapterDesglose.actualizar(facturas, mapa);
                                         mostrarContadorSinImprimir(facturas);
+                                        if (esAdmin) pintarGananciaNeta(facturas);
                                     }
 
                                     @Override
                                     public void onError(Exception e) {
                                         if (!isAdded()) return;
                                         adapterDesglose.actualizar(facturas, new HashMap<>());
+                                        if (esAdmin) pintarGananciaNeta(facturas);
                                     }
                                 });
                     }
@@ -251,6 +330,28 @@ public class ResumenDiarioFragment extends Fragment {
                 getView().findViewById(R.id.contenedor_datos_resumen).setVisibility(View.GONE);
             }
             estado.mostrarVacio(R.string.sin_ventas_hoy, R.drawable.ic_trending_up);
+        }
+    }
+
+    private void pintarGananciaNeta(List<Venta> facturas) {
+        double costo = 0, gananciaNeta = 0;
+        boolean hayIncompletos = false;
+
+        for (Venta v : facturas) {
+            if (v.isAnulada()) continue;
+            costo += v.getCostoTotal();
+            gananciaNeta += v.getGananciaNetaTotal();
+            if (v.isCostoIncompleto()) hayIncompletos = true;
+        }
+
+        txtCostoMercaderia.setText(getString(R.string.formato_total, costo));
+        txtGananciaNeta.setText(getString(R.string.formato_total, gananciaNeta));
+
+        // El aviso hace visible que la cifra no es definitiva
+        imgAvisoCosto.setVisibility(hayIncompletos ? View.VISIBLE : View.GONE);
+        txtAvisoCosto.setVisibility(hayIncompletos ? View.VISIBLE : View.GONE);
+        if (hayIncompletos) {
+            txtAvisoCosto.setText(R.string.costo_incompleto_aviso);
         }
     }
 

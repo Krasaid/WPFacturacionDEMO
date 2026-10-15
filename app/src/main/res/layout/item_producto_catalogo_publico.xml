@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="6dp"
+    android:foreground="?attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
+    app:cardCornerRadius="8dp"
+    app:cardElevation="2dp">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="12dp">
+
+        <TextView
+            android:id="@+id/catalogo_web_item_nombre"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toStartOf="@+id/catalogo_web_item_destacado"
+            tools:text="DEMO · Adaptador USB-C" />
+
+        <TextView
+            android:id="@+id/catalogo_web_item_id"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/gris_texto_secundario"
+            android:paddingTop="2dp"
+            android:textSize="13sp"
+            app:layout_constraintTop_toBottomOf="@id/catalogo_web_item_nombre"
+            app:layout_constraintStart_toStartOf="parent"
+            tools:text="ID: 01" />
+
+        <LinearLayout
+            android:id="@+id/catalogo_web_item_estado_contenedor"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="6dp"
+            app:layout_constraintTop_toBottomOf="@id/catalogo_web_item_id"
+            app:layout_constraintStart_toStartOf="parent">
+
+            <TextView
+                android:id="@+id/catalogo_web_item_estado"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/rojo_texto"
+                android:textStyle="bold"
+                tools:text="Estado: Sin preparar" />
+
+            <TextView
+                android:id="@+id/catalogo_web_item_estado_local"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:textColor="@color/rojo_texto"
+                android:textStyle="italic"
+                android:visibility="gone"
+                tools:visibility="visible"
+                tools:text="Cambios sin publicar" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/catalogo_web_item_categoria"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/gris_texto_secundario"
+            android:textSize="13sp"
+            android:visibility="gone"
+            tools:visibility="visible"
+            app:layout_constraintTop_toBottomOf="@id/catalogo_web_item_estado_contenedor"
+            app:layout_constraintStart_toStartOf="parent"
+            tools:text="Categoría: Accesorios DEMO" />
+
+        <TextView
+            android:id="@+id/catalogo_web_item_marca"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/gris_texto_secundario"
+            android:textSize="13sp"
+            android:visibility="gone"
+            tools:visibility="visible"
+            app:layout_constraintTop_toBottomOf="@id/catalogo_web_item_categoria"
+            app:layout_constraintStart_toStartOf="parent"
+            tools:text="Marca: Marca DEMO" />
+
+        <LinearLayout
+            android:id="@+id/catalogo_web_item_footer_contenedor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="2dp"
+            app:layout_constraintTop_toBottomOf="@id/catalogo_web_item_marca"
+            app:layout_constraintStart_toStartOf="parent">
+
+            <TextView
+                android:id="@+id/catalogo_web_item_disponibilidad"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:textColor="@color/gris_texto_secundario"
+                android:textSize="13sp"
+                android:visibility="gone"
+                tools:visibility="visible"
+                tools:text="Disponibilidad: agotado" />
+
+            <TextView
+                android:id="@+id/catalogo_web_item_fotos"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/gris_texto_secundario"
+                android:textSize="13sp"
+                android:visibility="gone"
+                tools:visibility="visible"
+                tools:text="3 foto(s)" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/catalogo_web_item_error"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/rojo_texto"
+            android:textSize="13sp"
+            android:visibility="gone"
+            app:layout_constraintTop_toBottomOf="@id/catalogo_web_item_footer_contenedor"
+            app:layout_constraintStart_toStartOf="parent"
+            tools:text="Error: orden: debe ser numero" />
+
+        <LinearLayout
+            android:id="@+id/catalogo_web_item_acciones"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="end"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            app:layout_constraintTop_toBottomOf="@id/catalogo_web_item_error"
+            app:layout_constraintStart_toStartOf="parent">
+
+            <Button
+                android:id="@+id/catalogo_web_item_editar"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/catalogo_web_editar"
+                android:textColor="@color/rojo_texto" />
+
+            <Button
+                android:id="@+id/catalogo_web_item_despublicar"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/catalogo_web_despublicar"
+                android:textColor="@color/rojo_texto" />
+        </LinearLayout>
+
+        <!-- Mantenemos el TextView destacado invisible por retrocompatibilidad con Java,
+             pero mostramos el ImageView estrella para la UI visual. -->
+        <TextView
+            android:id="@+id/catalogo_web_item_destacado"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintEnd_toEndOf="parent" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</androidx.cardview.widget.CardView>

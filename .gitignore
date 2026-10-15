@@ -13,3 +13,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# APK/AAB firmados: no van al repositorio
+/app/release/
+*.apk

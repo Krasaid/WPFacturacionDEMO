@@ -3,10 +3,9 @@ package com.nexbytes.wpfacturaciondemo;
 import android.app.Application;
 import android.util.Log;
 
-import androidx.appcompat.app.AppCompatDelegate;
-
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
+import com.nexbytes.wpfacturaciondemo.util.Config;
 
 public class WPApplication extends Application {
 
@@ -15,7 +14,6 @@ public class WPApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         instance = this;
         inicializarFirebase();
     }
@@ -29,7 +27,7 @@ public class WPApplication extends Application {
             try {
                 // Primero intentamos con el google-services.json que YA EXISTE en la app
                 FirebaseApp.initializeApp(this);
-                Log.d("WP_APP", "Firebase inicializado via google-services.json automático");
+                if (Config.DEBUG) Log.d("WP_APP", "Firebase inicializado via google-services.json automático");
             } catch (Exception e) {
                 // Solo si falla (no debería, ya que el plugin de google-services inyecta los recursos)
                 // usamos las credenciales duras, pero con los valores correctos de producción.
@@ -40,9 +38,9 @@ public class WPApplication extends Application {
                             .setApiKey("AIzaSyBeAXQjgy5APCEylMWmxrTF08NkDqaXE3s")
                             .build();
                     FirebaseApp.initializeApp(this, options);
-                    Log.d("WP_APP", "Firebase inicializado con credenciales explícitas manuales");
+                    if (Config.DEBUG) Log.d("WP_APP", "Firebase inicializado con credenciales explícitas manuales");
                 } catch (Exception ignored) {
-                    Log.e("WP_APP", "Fallo total al inicializar Firebase");
+                    if (Config.DEBUG) Log.e("WP_APP", "Fallo total al inicializar Firebase");
                 }
             }
         }

@@ -16,13 +16,17 @@ public class ErroresFirestore {
                 case PERMISSION_DENIED:
                     return context.getString(R.string.error_sin_permisos);
                 case UNAVAILABLE:
+                    String tMsg = e.getMessage() != null ? e.getMessage() : "";
+                    if (tMsg.contains("transaction") || tMsg.contains("Transaction")) {
+                        return context.getString(R.string.error_sin_conexion_transaccion);
+                    }
                     return context.getString(R.string.error_sin_conexion);
                 case FAILED_PRECONDITION:
                     String msg = e.getMessage() != null ? e.getMessage() : "";
                     if (msg.contains("currently building")) {
                         return context.getString(R.string.error_indice_construyendo);
                     }
-                    Log.e("WP_FIRESTORE", "Falta un índice: " + msg);
+                    if (Config.DEBUG) Log.e("WP_FIRESTORE", "Falta un índice: " + msg);
                     return context.getString(R.string.error_configuracion);
                 case DEADLINE_EXCEEDED:
                     return context.getString(R.string.error_tiempo_agotado);

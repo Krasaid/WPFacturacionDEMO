@@ -9,6 +9,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.widget.PopupMenu;
+import androidx.cardview.widget.CardView;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -51,18 +52,39 @@ public class InventarioAdapter extends RecyclerView.Adapter<InventarioAdapter.Vi
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         ProductoInventario producto = productos.get(position);
         Context context = holder.itemView.getContext();
+        boolean agotado = producto.getStockAlmacen() <= 0;
+
+        ((CardView) holder.itemView).setCardBackgroundColor(ContextCompat.getColor(context,
+                agotado ? R.color.fondo_producto_agotado : R.color.superficie));
+        holder.txtNombre.setTextColor(ContextCompat.getColor(context,
+                agotado ? R.color.gris_texto_secundario : R.color.negro_texto));
 
         holder.txtNombre.setText(producto.getNombre());
         holder.txtPrecio.setText(context.getString(R.string.formato_total, producto.getPrecioBase()));
 
-        if (producto.getStockAlmacen() <= 0) {
+        if (agotado) {
             holder.txtStock.setText(R.string.agotado_en_bodega);
-            holder.txtStock.setTextColor(ContextCompat.getColor(context, R.color.rojo_wp));
+            holder.txtStock.setTextColor(ContextCompat.getColor(context, R.color.gris_texto_secundario));
         } else {
             holder.txtStock.setText(context.getString(R.string.formato_stock_almacen, producto.getStockAlmacen()));
             holder.txtStock.setTextColor(ContextCompat.getColor(context, R.color.gris_texto_secundario));
         }
 
+        double precioCompra = producto.getPrecioCompra();
+
+        if (precioCompra <= 0) {
+            holder.txtPrecio.setText(R.string.falta_precio_compra);
+            holder.txtPrecio.setTextColor(ContextCompat.getColor(context, R.color.naranja_advertencia));
+        } else {
+            double margen = producto.getPrecioBase() - precioCompra;
+            holder.txtPrecio.setText(context.getString(R.string.detalle_producto_inv,
+                    precioCompra, producto.getPrecioBase(), margen));
+            holder.txtPrecio.setTextColor(ContextCompat.getColor(context, R.color.gris_secundario));
+        }
+
+        if (agotado) {
+            holder.txtPrecio.setTextColor(ContextCompat.getColor(context, R.color.gris_texto_secundario));
+        }
         holder.btnMenu.setOnClickListener(v -> mostrarMenu(v, producto));
     }
 

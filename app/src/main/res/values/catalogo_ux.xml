@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="catalogo_ux_foto_min">96dp</dimen>
+    <dimen name="catalogo_ux_foto_max">144dp</dimen>
+    <dimen name="catalogo_ux_galeria_gap">12dp</dimen>
+    <dimen name="catalogo_ux_padding_horizontal">24dp</dimen>
+    <dimen name="catalogo_ux_ancho_formulario">720dp</dimen>
+    <dimen name="catalogo_ux_vista_foto_alto">360dp</dimen>
+    <style name="CatalogoUx.Seccion" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">24dp</item>
+        <item name="android:layout_marginBottom">12dp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textAppearance">@style/TextAppearance.Material3.TitleMedium</item>
+        <item name="android:accessibilityHeading">true</item>
+    </style>
+</resources>

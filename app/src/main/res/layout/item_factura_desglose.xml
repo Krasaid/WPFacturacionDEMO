@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -56,11 +57,36 @@
             android:layout_marginEnd="8dp" />
 
         <TextView
+            android:id="@+id/txt_anulada"
+            style="@style/WP.Texto.Etiqueta"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/anulada"
+            android:textColor="@color/blanco"
+            android:background="@drawable/bg_chip_anulada"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
+            android:layout_marginEnd="8dp"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/txt_total_desglose"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textStyle="bold"
-            android:textColor="@color/rojo_wp" />
+            android:textColor="@color/rojo_texto"
+            android:layout_marginEnd="8dp" />
+
+        <ImageButton
+            android:id="@+id/btn_imprimir_fila"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:src="@drawable/ic_print"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/imprimir_ticket"
+            app:tint="@color/rojo_texto" />
     </LinearLayout>
 
     <!-- Items: se despliega al tocar -->

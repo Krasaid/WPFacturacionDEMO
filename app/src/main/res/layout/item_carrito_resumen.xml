@@ -16,7 +16,7 @@
         android:id="@+id/txt_total_carrito"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="@color/black" />
+        android:textColor="@color/negro_texto" />
 
     <TextView
         android:id="@+id/txt_ganancia_empresa_carrito"

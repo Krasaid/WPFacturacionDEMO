@@ -30,7 +30,7 @@ public class EstadoListaHelper {
         this.recyclerView = recyclerView;
 
         if (progress == null || contenedorMensaje == null) {
-            Log.w("WP_ESTADO", "Falta <include layout=\"@layout/view_estado_lista\" /> en este layout");
+            if (Config.DEBUG) Log.w("WP_ESTADO", "Falta <include layout=\"@layout/view_estado_lista\" /> en este layout");
         }
     }
 

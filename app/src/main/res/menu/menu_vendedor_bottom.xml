@@ -5,7 +5,7 @@
         android:icon="@drawable/ic_vender"
         android:title="@string/vender" />
     <item
-        android:id="@+id/nav_mis_facturas"
+        android:id="@+id/nav_mi_historial"
         android:icon="@drawable/ic_factura"
-        android:title="@string/mis_facturas" />
+        android:title="@string/mis_ventas" />
 </menu>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="logo_login">80dp</dimen>
+    <dimen name="padding_pantalla">16dp</dimen>
+    <dimen name="ancho_max_formulario">400dp</dimen>
+</resources>

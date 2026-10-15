@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
@@ -21,8 +22,12 @@ import com.nexbytes.wpfacturaciondemo.AuthHelper;
 import com.nexbytes.wpfacturaciondemo.CambiarPinActivity;
 import com.nexbytes.wpfacturaciondemo.LoginActivity;
 import com.nexbytes.wpfacturaciondemo.R;
+import com.nexbytes.wpfacturaciondemo.SessionManager;
+import com.nexbytes.wpfacturaciondemo.corte.HistorialFragment;
+import com.nexbytes.wpfacturaciondemo.corte.ProductosVendidosFragment;
+import com.nexbytes.wpfacturaciondemo.corte.VentasPorVendedorFragment;
 import com.nexbytes.wpfacturaciondemo.util.ManejaBack;
-import com.nexbytes.wpfacturaciondemo.vendedor.MisFacturasFragment;
+import com.nexbytes.wpfacturaciondemo.vendedor.MiHistorialFragment;
 import com.nexbytes.wpfacturaciondemo.vendedor.VenderFragment;
 
 public class AdminHomeActivity extends AppCompatActivity
@@ -52,6 +57,8 @@ public class AdminHomeActivity extends AppCompatActivity
         if (savedInstanceState == null) {
             navView.setCheckedItem(R.id.nav_inventario);
             abrirFragment(new InventarioFragment(), "Inventario");
+        } else {
+            restaurarPantalla(getSupportFragmentManager());
         }
     }
 
@@ -61,14 +68,28 @@ public class AdminHomeActivity extends AppCompatActivity
 
         if (id == R.id.nav_inventario) {
             abrirFragment(new InventarioFragment(), getString(R.string.inventario));
+        } else if (id == R.id.nav_catalogo_web) {
+            SessionManager session = SessionManager.getInstance();
+            if (!session.haySesionActiva() || !"ADMIN".equals(session.getRol())) {
+                Toast.makeText(this, R.string.error_sin_permisos, Toast.LENGTH_SHORT).show();
+                drawerLayout.closeDrawers();
+                return false;
+            }
+            abrirFragment(new CatalogoPublicoFragment(), getString(R.string.catalogo_web_titulo));
         } else if (id == R.id.nav_carritos) {
             abrirFragment(new CarritosFragment(), getString(R.string.carritos));
         } else if (id == R.id.nav_vender_admin) {
             abrirFragment(new VenderFragment(), getString(R.string.vender));
         } else if (id == R.id.nav_mis_ventas_admin) {
-            abrirFragment(new MisFacturasFragment(), getString(R.string.mis_ventas));
+            abrirFragment(new MiHistorialFragment(), getString(R.string.mis_ventas));
         } else if (id == R.id.nav_corte_diario) {
             abrirFragment(new CorteDiarioFragment(), getString(R.string.corte_diario));
+        } else if (id == R.id.nav_historial) {
+            abrirFragment(new HistorialFragment(), getString(R.string.historial_ventas));
+        } else if (id == R.id.nav_ventas_vendedor) {
+            abrirFragment(new VentasPorVendedorFragment(), getString(R.string.ventas_por_vendedor));
+        } else if (id == R.id.nav_productos_vendidos) {
+            abrirFragment(new ProductosVendidosFragment(), getString(R.string.productos_mas_vendidos));
         } else if (id == R.id.nav_usuarios) {
             abrirFragment(new UsuariosFragment(), getString(R.string.usuarios));
         } else if (id == R.id.nav_config_recibo) {

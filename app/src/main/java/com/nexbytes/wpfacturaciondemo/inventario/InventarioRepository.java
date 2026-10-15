@@ -1,17 +1,22 @@
 package com.nexbytes.wpfacturaciondemo.inventario;
 
+import android.util.Log;
+
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.Source;
 import com.nexbytes.wpfacturaciondemo.WPApplication;
+import com.nexbytes.wpfacturaciondemo.util.Config;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class InventarioRepository {
 
@@ -51,31 +56,110 @@ public class InventarioRepository {
                 });
     }
 
-    public void crearProducto(String sku, String nombre, double precioBase, long stockInicial, long descuentoMax, SimpleCallback callback) {
+    public void crearProducto(String sku, String nombre, double precioCompra, double precioBase, long stockInicial, long descuentoMax, SimpleCallback callback) {
         Map<String, Object> producto = new HashMap<>();
         producto.put("nombre", nombre);
+        producto.put("precio_compra", precioCompra);
         producto.put("precio_base", precioBase);
         producto.put("activo", true);
         producto.put("stock_almacen", stockInicial);
         producto.put("descuento_max", descuentoMax);
 
-        getDb().collection("inventario_maestro").document(sku)
-                .set(producto)
+        FirebaseFirestore db = getDb();
+        DocumentReference ref = db.collection("inventario_maestro").document(sku);
+        db.runTransaction(transaction -> {
+                    DocumentSnapshot existente = transaction.get(ref);
+                    if (existente.exists()) {
+                        throw new FirebaseFirestoreException(
+                                "Ya existe un producto con el código " + sku + " ("
+                                        + existente.getString("nombre")
+                                        + "). Usa otro código o edita el existente.",
+                                FirebaseFirestoreException.Code.ALREADY_EXISTS);
+                    }
+                    transaction.set(ref, producto);
+                    return null;
+                })
                 .addOnSuccessListener(v -> callback.onExito())
                 .addOnFailureListener(e -> callback.onError(e.getMessage()));
     }
 
+    public void consultarProductosActivos(ProductosCallback callback) {
+        getDb().collection("inventario_maestro").whereEqualTo("activo", true)
+                .get(Source.SERVER)
+                .addOnSuccessListener(snapshot -> {
+                    List<ProductoInventario> productos = new ArrayList<>();
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                        productos.add(ProductoInventario.desde(doc));
+                    }
+                    callback.onCambio(productos);
+                })
+                .addOnFailureListener(callback::onError);
+    }
+
     /** Edita nombre/precio/descuentoMax. NO toca stock_almacen ni precio_base_congelado ya repartido en carritos. */
-    public void actualizarProducto(String sku, String nombre, double precioBase, long descuentoMax, SimpleCallback callback) {
+    public void actualizarProducto(String sku, String nombre, double precioCompra, double precioBase, long descuentoMax, SimpleCallback callback) {
         Map<String, Object> cambios = new HashMap<>();
         cambios.put("nombre", nombre);
+        cambios.put("precio_compra", precioCompra);
         cambios.put("precio_base", precioBase);
         cambios.put("descuento_max", descuentoMax);
 
         getDb().collection("inventario_maestro").document(sku)
                 .update(cambios)
-                .addOnSuccessListener(v -> callback.onExito())
+                .addOnSuccessListener(v -> {
+                    if (precioCompra > 0) {
+                        propagarCostoACarritos(sku, precioCompra, callback);
+                    } else {
+                        callback.onExito();
+                    }
+                })
                 .addOnFailureListener(e -> callback.onError(e.getMessage()));
+    }
+
+    /**
+     * Rellena el costo en el stock de los carritos que aún no lo tienen.
+     * No sobrescribe costos ya registrados: eso preservaría el histórico.
+     */
+    private void propagarCostoACarritos(String sku, double precioCompra, SimpleCallback callback) {
+        FirebaseFirestore db = getDb();
+
+        db.collection("carritos").get()
+                .addOnSuccessListener(carritos -> {
+                    List<DocumentSnapshot> lista = carritos.getDocuments();
+
+                    if (lista.isEmpty()) {
+                        callback.onExito();
+                        return;
+                    }
+
+                    AtomicInteger pendientes = new AtomicInteger(lista.size());
+                    AtomicInteger actualizados = new AtomicInteger(0);
+
+                    for (DocumentSnapshot carrito : lista) {
+                        DocumentReference refStock = db.collection("carritos")
+                                .document(carrito.getId())
+                                .collection("stock").document(sku);
+
+                        refStock.get().addOnCompleteListener(task -> {
+                            if (task.isSuccessful() && task.getResult().exists()) {
+                                Double actual = task.getResult().getDouble("precio_compra_congelado");
+
+                                if (actual == null || actual <= 0) {
+                                    refStock.update("precio_compra_congelado", precioCompra);
+                                    actualizados.incrementAndGet();
+                                }
+                            }
+
+                            if (pendientes.decrementAndGet() == 0) {
+                                if (Config.DEBUG) Log.d("WP_COSTO", "Costo propagado a " + actualizados.get() + " carrito(s)");
+                                callback.onExito();
+                            }
+                        });
+                    }
+                })
+                .addOnFailureListener(e ->
+                        // El producto sí se guardó; solo falló la propagación
+                        callback.onError("Producto guardado, pero no se pudo actualizar en los carritos"));
     }
 
     /** Baja lógica: no borra el doc para no romper el historial de ventas ni el stock ya repartido. */
@@ -127,6 +211,9 @@ public class InventarioRepository {
             Long cd = snapStockCarrito.getLong("cantidad_disponible");
             long cantidadActualCarrito = snapStockCarrito.exists() && cd != null ? cd : 0;
 
+            Double pc = snapMaestro.getDouble("precio_compra");
+            double precioCompra = pc != null ? pc : 0;
+
             // Descuento atómico del almacén central
             transaction.update(refMaestro, "stock_almacen", stockAlmacen - cantidad);
 
@@ -134,6 +221,7 @@ public class InventarioRepository {
             Map<String, Object> nuevoStock = new HashMap<>();
             nuevoStock.put("nombre_producto", nombreProducto);
             nuevoStock.put("precio_base_congelado", precioBase);
+            nuevoStock.put("precio_compra_congelado", precioCompra);
             nuevoStock.put("cantidad_disponible", cantidadActualCarrito + cantidad);
             nuevoStock.put("descuento_max", descuentoMax);
             transaction.set(refStockCarrito, nuevoStock);

@@ -13,10 +13,12 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.firebase.firestore.FirebaseFirestore;
 import com.nexbytes.wpfacturaciondemo.AuthHelper;
 import com.nexbytes.wpfacturaciondemo.CambiarPinActivity;
 import com.nexbytes.wpfacturaciondemo.LoginActivity;
 import com.nexbytes.wpfacturaciondemo.R;
+import com.nexbytes.wpfacturaciondemo.SessionManager;
 
 public class VendedorHomeActivity extends AppCompatActivity {
 
@@ -33,8 +35,8 @@ public class VendedorHomeActivity extends AppCompatActivity {
             int id = item.getItemId();
             if (id == R.id.nav_vender) {
                 abrirFragment(new VenderFragment(), getString(R.string.vender));
-            } else if (id == R.id.nav_mis_facturas) {
-                abrirFragment(new MisFacturasFragment(), getString(R.string.mis_facturas));
+            } else if (id == R.id.nav_mi_historial) {
+                abrirFragment(new MiHistorialFragment(), getString(R.string.mis_ventas));
             }
             return true;
         });
@@ -42,6 +44,43 @@ public class VendedorHomeActivity extends AppCompatActivity {
         if (savedInstanceState == null) {
             abrirFragment(new VenderFragment(), getString(R.string.vender));
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        verificarCarritoAsignado();
+    }
+
+    /** Si el admin reasignó el carrito, la sesión en memoria queda desactualizada. */
+    private void verificarCarritoAsignado() {
+        String uid = SessionManager.getInstance().getUid();
+        String carritoEnSesion = SessionManager.getInstance().getCarritoActivoId();
+        if (uid == null) return;
+
+        FirebaseFirestore.getInstance().collection("usuarios").document(uid).get()
+                .addOnSuccessListener(doc -> {
+                    if (!doc.exists() || isFinishing()) return;
+                    String carritoReal = doc.getString("carrito_activo_id");
+                    if (carritoReal != null && "null".equals(carritoReal.trim())) carritoReal = null;
+
+                    boolean cambio = carritoEnSesion == null
+                            ? carritoReal != null
+                            : !carritoEnSesion.equals(carritoReal);
+
+                    if (cambio) {
+                        mostrarCambioDeCarrito();
+                    }
+                });
+    }
+
+    private void mostrarCambioDeCarrito() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.carrito_cambiado_titulo)
+                .setMessage(R.string.carrito_cambiado_mensaje)
+                .setPositiveButton(R.string.cerrar_sesion, (d, w) -> cerrarSesion())
+                .setCancelable(false)
+                .show();
     }
 
     @Override

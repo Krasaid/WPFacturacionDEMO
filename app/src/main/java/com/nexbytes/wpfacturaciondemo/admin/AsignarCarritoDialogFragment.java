@@ -74,7 +74,9 @@ public class AsignarCarritoDialogFragment extends DialogFragment {
     }
 
     private void cargarCarritos(Spinner spinner) {
-        FirebaseFirestore.getInstance().collection("carritos").get()
+        FirebaseFirestore.getInstance().collection("carritos")
+                .whereEqualTo("estado", "OPERATIVO")
+                .get()
                 .addOnSuccessListener(snapshot -> {
                     if (!isAdded() || snapshot == null) return;
                     carritos.clear();
@@ -82,21 +84,26 @@ public class AsignarCarritoDialogFragment extends DialogFragment {
 
                     List<String> nombres = new ArrayList<>();
                     nombres.add(getString(R.string.sin_carrito)); // Posición 0
-                    
+
                     int seleccionPos = 0;
 
                     for (int i = 0; i < carritos.size(); i++) {
                         DocumentSnapshot doc = carritos.get(i);
                         String nombre = doc.getString("nombre");
-                        
+                        if (nombre == null) nombre = doc.getId();
+
                         if (doc.getId().equals(carritoActualId)) {
                             seleccionPos = i + 1; // +1 porque "Sin carrito" está en 0
-                            nombres.add((nombre != null ? nombre : doc.getId()) + " (actual)");
+                            nombres.add(nombre + " (actual)");
                         } else {
-                            String asignado = doc.getString("vendedor_asignado_id");
-                            nombres.add(asignado != null && !asignado.isEmpty()
-                                    ? (nombre != null ? nombre : doc.getId()) + " (ocupado)"
-                                    : (nombre != null ? nombre : doc.getId()));
+                            List<String> asignados = obtenerVendedoresAsignados(doc);
+                            int cantidad = asignados.size();
+                            if (cantidad <= 0) {
+                                nombres.add(nombre);
+                            } else {
+                                nombres.add(nombre + " (" + cantidad + " vendedor"
+                                        + (cantidad > 1 ? "es" : "") + ")");
+                            }
                         }
                     }
 
@@ -104,5 +111,35 @@ public class AsignarCarritoDialogFragment extends DialogFragment {
                             android.R.layout.simple_spinner_dropdown_item, nombres));
                     spinner.setSelection(seleccionPos);
                 });
+    }
+
+    private List<String> obtenerVendedoresAsignados(DocumentSnapshot doc) {
+        List<String> asignados = new ArrayList<>();
+        Object campo = doc.get("vendedores_asignados");
+
+        if (campo instanceof List) {
+            for (Object o : (List<?>) campo) {
+                if (o instanceof String) {
+                    String s = ((String) o).trim();
+                    if (!s.isEmpty() && !"null".equals(s)) {
+                        asignados.add(s);
+                    }
+                }
+            }
+        } else if (campo instanceof String) {
+            String uid = ((String) campo).trim();
+            if (!uid.isEmpty() && !"null".equals(uid)) {
+                asignados.add(uid);
+            }
+        } else {
+            String viejoUid = doc.getString("vendedor_asignado_id");
+            if (viejoUid != null) {
+                String uid = viejoUid.trim();
+                if (!uid.isEmpty() && !"null".equals(uid)) {
+                    asignados.add(uid);
+                }
+            }
+        }
+        return asignados;
     }
 }

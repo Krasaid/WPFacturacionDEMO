@@ -98,6 +98,29 @@ public class EditarUsuarioDialogFragment extends DialogFragment {
             carritoNuevoId = carritos.get(pos - 1).getId();
         }
 
+        boolean cambiaCarrito = carritoAnteriorId != null
+                && !carritoAnteriorId.equals(carritoNuevoId);
+
+        if (cambiaCarrito) {
+            confirmarCambioCarrito(uid, nombre, carritoNuevoId, btnGuardar, dialog);
+        } else {
+            ejecutarGuardado(uid, nombre, carritoNuevoId, btnGuardar, dialog);
+        }
+    }
+
+    private void confirmarCambioCarrito(String uid, String nombre, String carritoNuevoId,
+                                         Button btnGuardar, AlertDialog dialog) {
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.cambio_carrito_titulo)
+                .setMessage(R.string.aviso_cambio_carrito)
+                .setPositiveButton(R.string.confirmar, (d, w) ->
+                        ejecutarGuardado(uid, nombre, carritoNuevoId, btnGuardar, dialog))
+                .setNegativeButton(R.string.cancelar, null)
+                .show();
+    }
+
+    private void ejecutarGuardado(String uid, String nombre, String carritoNuevoId,
+                                  Button btnGuardar, AlertDialog dialog) {
         btnGuardar.setEnabled(false);
 
         repository.editarUsuario(uid, nombre, carritoNuevoId, carritoAnteriorId,
@@ -119,7 +142,9 @@ public class EditarUsuarioDialogFragment extends DialogFragment {
     }
 
     private void cargarCarritos(Spinner spinner, String uidActual) {
-        FirebaseFirestore.getInstance().collection("carritos").get()
+        FirebaseFirestore.getInstance().collection("carritos")
+                .whereEqualTo("estado", "OPERATIVO")
+                .get()
                 .addOnSuccessListener(snapshot -> {
                     if (!isAdded() || snapshot == null) return;
 
@@ -128,18 +153,27 @@ public class EditarUsuarioDialogFragment extends DialogFragment {
 
                     List<String> nombres = new ArrayList<>();
                     nombres.add(getString(R.string.sin_carrito)); // Posición 0
-                    
+
                     int posicionActual = 0;
 
                     for (int i = 0; i < carritos.size(); i++) {
                         DocumentSnapshot doc = carritos.get(i);
                         String nombre = doc.getString("nombre");
-                        String asignado = doc.getString("vendedor_asignado_id");
+                        if (nombre == null) nombre = doc.getId();
 
-                        if (asignado != null && !asignado.isEmpty() && !asignado.equals(uidActual)) {
-                            nombres.add((nombre != null ? nombre : doc.getId()) + " (ocupado)");
+                        List<String> asignados = obtenerVendedoresAsignados(doc);
+                        int cantidad = asignados.size();
+
+                        // No contar al usuario que estamos editando
+                        if (asignados.contains(uidActual)) {
+                            cantidad--;
+                        }
+
+                        if (cantidad <= 0) {
+                            nombres.add(nombre);
                         } else {
-                            nombres.add(nombre != null ? nombre : doc.getId());
+                            nombres.add(nombre + " (" + cantidad + " vendedor"
+                                    + (cantidad > 1 ? "es" : "") + ")");
                         }
 
                         if (doc.getId().equals(carritoAnteriorId)) {
@@ -151,5 +185,35 @@ public class EditarUsuarioDialogFragment extends DialogFragment {
                             android.R.layout.simple_spinner_dropdown_item, nombres));
                     spinner.setSelection(posicionActual);
                 });
+    }
+
+    private List<String> obtenerVendedoresAsignados(DocumentSnapshot doc) {
+        List<String> asignados = new ArrayList<>();
+        Object campo = doc.get("vendedores_asignados");
+
+        if (campo instanceof List) {
+            for (Object o : (List<?>) campo) {
+                if (o instanceof String) {
+                    String s = ((String) o).trim();
+                    if (!s.isEmpty() && !"null".equals(s)) {
+                        asignados.add(s);
+                    }
+                }
+            }
+        } else if (campo instanceof String) {
+            String uid = ((String) campo).trim();
+            if (!uid.isEmpty() && !"null".equals(uid)) {
+                asignados.add(uid);
+            }
+        } else {
+            String viejoUid = doc.getString("vendedor_asignado_id");
+            if (viejoUid != null) {
+                String uid = viejoUid.trim();
+                if (!uid.isEmpty() && !"null".equals(uid)) {
+                    asignados.add(uid);
+                }
+            }
+        }
+        return asignados;
     }
 }

@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.firebase.firestore.ListenerRegistration;
+import com.google.android.material.chip.ChipGroup;
 import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.inventario.InventarioRepository;
 import com.nexbytes.wpfacturaciondemo.inventario.ProductoInventario;
@@ -41,11 +42,16 @@ public class InventarioFragment extends Fragment implements InventarioAdapter.On
 
     private List<ProductoInventario> productosCompletos = new ArrayList<>();
     private String textoBusqueda = "";
+    private int filtroStock = R.id.filtro_stock_todos;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_inventario, container, false);
+        if (savedInstanceState != null) {
+            filtroStock = savedInstanceState.getInt("filtro_stock", R.id.filtro_stock_todos);
+            textoBusqueda = savedInstanceState.getString("busqueda_inventario", "");
+        }
 
         RecyclerView recyclerView = view.findViewById(R.id.recycler_inventario);
         recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
@@ -56,6 +62,7 @@ public class InventarioFragment extends Fragment implements InventarioAdapter.On
         txtContador = view.findViewById(R.id.txt_contador_productos);
 
         EditText editBuscar = view.findViewById(R.id.edit_buscar_producto);
+        editBuscar.setText(textoBusqueda);
         editBuscar.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
@@ -63,6 +70,14 @@ public class InventarioFragment extends Fragment implements InventarioAdapter.On
                 textoBusqueda = s.toString();
                 aplicarFiltro();
             }
+        });
+
+        ChipGroup filtros = view.findViewById(R.id.chips_stock_inventario);
+        filtros.check(filtroStock);
+        filtros.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.isEmpty()) return;
+            filtroStock = checkedIds.get(0);
+            aplicarFiltro();
         });
 
         view.findViewById(R.id.fab_agregar_producto).setOnClickListener(v ->
@@ -103,17 +118,15 @@ public class InventarioFragment extends Fragment implements InventarioAdapter.On
 
     private void aplicarFiltro() {
         String query = normalizar(textoBusqueda);
-        List<ProductoInventario> filtrados;
-
-        if (query.isEmpty()) {
-            filtrados = productosCompletos;
-        } else {
-            filtrados = new ArrayList<>();
-            for (ProductoInventario p : productosCompletos) {
-                if (normalizar(p.getNombre()).contains(query)
-                        || normalizar(p.getSku()).contains(query)) {
-                    filtrados.add(p);
-                }
+        List<ProductoInventario> filtrados = new ArrayList<>();
+        for (ProductoInventario p : productosCompletos) {
+            boolean coincideStock = filtroStock == R.id.filtro_stock_todos
+                    || (filtroStock == R.id.filtro_stock_disponibles && p.getStockAlmacen() > 0)
+                    || (filtroStock == R.id.filtro_stock_agotados && p.getStockAlmacen() <= 0);
+            if (coincideStock && (query.isEmpty()
+                    || normalizar(p.getNombre()).contains(query)
+                    || normalizar(p.getSku()).contains(query))) {
+                filtrados.add(p);
             }
         }
 
@@ -123,7 +136,10 @@ public class InventarioFragment extends Fragment implements InventarioAdapter.On
         if (productosCompletos.isEmpty()) {
             estado.mostrarVacio(R.string.sin_productos_inventario, R.drawable.ic_inventario);
         } else if (filtrados.isEmpty()) {
-            estado.mostrarVacio(R.string.sin_resultados_busqueda, R.drawable.ic_search);
+            int mensaje = !query.isEmpty() ? R.string.sin_resultados_filtro_inventario
+                    : filtroStock == R.id.filtro_stock_agotados
+                    ? R.string.sin_agotados_inventario : R.string.sin_disponibles_inventario;
+            estado.mostrarVacio(mensaje, R.drawable.ic_inventario);
         } else {
             estado.mostrarContenido();
         }
@@ -144,6 +160,13 @@ public class InventarioFragment extends Fragment implements InventarioAdapter.On
         } else {
             txtContador.setText(getString(R.string.mostrando_de_total, mostrados, total));
         }
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt("filtro_stock", filtroStock);
+        outState.putString("busqueda_inventario", textoBusqueda);
     }
 
     @Override

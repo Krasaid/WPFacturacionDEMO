@@ -45,9 +45,8 @@ public class FacturaAdapter extends RecyclerView.Adapter<FacturaAdapter.ViewHold
         holder.txtHora.setText(FechaUtils.formatearHora(venta.getTimestamp()));
         
         holder.txtEstadoImpresion.setVisibility(venta.isImpreso() ? View.GONE : View.VISIBLE);
-        
-        holder.txtProducto.setText(holder.itemView.getContext()
-                .getString(R.string.formato_producto_cantidad, venta.getNombreProducto(), venta.getCantidad()));
+
+        holder.txtProducto.setText(venta.getResumenProductos());
         holder.txtTotal.setText(holder.itemView.getContext()
                 .getString(R.string.formato_total, venta.getTotalTicket()));
         holder.itemView.setOnClickListener(v -> listener.onFacturaClick(venta));

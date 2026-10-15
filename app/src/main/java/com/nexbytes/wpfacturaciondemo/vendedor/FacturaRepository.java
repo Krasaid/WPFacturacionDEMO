@@ -9,6 +9,7 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
 import com.nexbytes.wpfacturaciondemo.WPApplication;
+import com.nexbytes.wpfacturaciondemo.util.Config;
 import com.nexbytes.wpfacturaciondemo.util.FechaUtils;
 
 import java.util.ArrayList;
@@ -56,7 +57,9 @@ public class FacturaRepository {
                 .addOnSuccessListener(snapshot -> {
                     List<Venta> facturas = new ArrayList<>();
                     for (DocumentSnapshot doc : snapshot.getDocuments()) {
-                        facturas.add(Venta.desde(doc));
+                        Venta v = Venta.desde(doc);
+                        if (v.isAnulada()) continue;
+                        facturas.add(v);
                     }
                     callback.onExito(facturas);
                 })
@@ -95,7 +98,7 @@ public class FacturaRepository {
                     callback.onExito(mapa);
                 })
                 .addOnFailureListener(e -> {
-                    Log.e("WP_DESGLOSE", "Error trayendo items (carritoId=" + carritoId + ")", e);
+                    if (Config.DEBUG) Log.e("WP_DESGLOSE", "Error trayendo items (carritoId=" + carritoId + ")", e);
                     callback.onError(e);
                 });
     }

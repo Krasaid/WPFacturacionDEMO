@@ -2,10 +2,26 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="blanco">#FFFFFFFF</color>
+    <color name="negro_texto">#212121</color>
     <color name="rojo_wp">#D32F2F</color>
-    <color name="gris_texto_secundario">#757575</color>
+    <color name="rojo_oscuro">#B71C1C</color>
+    <color name="gris_texto_secundario">#6B6B6B</color>
+    <color name="gris_secundario">#6B6B6B</color>
     <color name="gris_divisor">#E0E0E0</color>
-    <color name="naranja_advertencia">#E65100</color>
+    <color name="gris_linea">#E0E0E0</color>
+    <color name="naranja_advertencia">#B23C00</color>
     <color name="verde_ok">#2E7D32</color>
     <color name="verde_chip_bg">#E8F5E9</color>
+    <color name="fondo_producto_agotado">#F5F5F5</color>
+    <!-- Colores de pantalla; blanco/negro puros se reservan para impresión y marca. -->
+    <color name="fondo_app">#FFFFFF</color>
+    <color name="superficie">#FFFFFF</color>
+    <color name="rojo_texto">@color/rojo_wp</color>
+    <color name="primario_control">@color/rojo_wp</color>
+    <color name="sobre_primario">@color/white</color>
+    <color name="contenedor_primario">#FCE4E4</color>
+    <color name="sobre_contenedor_primario">#8E1B1B</color>
+    <color name="advertencia_chip_bg">#FFF3E0</color>
+    <color name="papel_recibo">#EFEFEF</color>
 </resources>

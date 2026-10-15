@@ -3,6 +3,15 @@ package com.nexbytes.wpfacturaciondemo.inventario;
 import com.google.firebase.firestore.DocumentSnapshot;
 
 public class ItemStockCarrito {
+    public static ItemStockCarrito desdeLocal(org.json.JSONObject row) {
+        ItemStockCarrito item = new ItemStockCarrito();
+        item.sku = row.optString("sku");
+        item.nombreProducto = row.optString("nombre_producto");
+        item.precioBaseCongelado = row.optDouble("precio_base_congelado");
+        item.cantidadDisponible = row.optLong("cantidad_disponible");
+        item.descuentoMax = row.optLong("descuento_max");
+        return item;
+    }
     private String sku;
     private String nombreProducto;
     private double precioBaseCongelado;
