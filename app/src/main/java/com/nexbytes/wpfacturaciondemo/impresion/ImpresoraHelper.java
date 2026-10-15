@@ -32,7 +32,8 @@ public class ImpresoraHelper {
     }
 
     private static final UUID UUID_SPP = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
-    private BluetoothSocket socket;
+    private static final int TAM_BLOQUE = 512;
+    private static final int PAUSA_BLOQUE_MS = 25;
 
     @SuppressLint("MissingPermission")
     public void imprimirTicket(Context context, String macImpresora, Venta venta, ConfiguracionRecibo config, ImpresionCallback callback) {
@@ -44,6 +45,9 @@ public class ImpresoraHelper {
         }
 
         new Thread(() -> {
+            BluetoothSocket socket = null;
+            boolean ticketListo = false;
+            boolean conectado = false;
             try {
                 BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
                 if (adapter == null) {
@@ -51,22 +55,35 @@ public class ImpresoraHelper {
                     return;
                 }
 
+                // Se arma antes de conectar: si falla, no se abre la conexion.
+                byte[] datos = construirTicket(venta, config);
+                ticketListo = true;
+
                 BluetoothDevice device = adapter.getRemoteDevice(macImpresora);
                 socket = device.createRfcommSocketToServiceRecord(UUID_SPP);
                 socket.connect();
+                conectado = true;
 
                 OutputStream salida = socket.getOutputStream();
-                salida.write(construirTicket(venta, config));
-                salida.flush();
-                Thread.sleep(500);
+                for (int i = 0; i < datos.length; i += TAM_BLOQUE) {
+                    salida.write(datos, i, Math.min(TAM_BLOQUE, datos.length - i));
+                    salida.flush();
+                    Thread.sleep(PAUSA_BLOQUE_MS);
+                }
+                // Bluetooth no confirma la impresion: se espera segun el tamano antes de cerrar.
+                Thread.sleep(Math.min(5000, 800 + datos.length / 4));
 
-                cerrarConexion();
                 postExito(callback);
 
             } catch (Exception e) {
                 if (Config.DEBUG) Log.e("WP_BT", "Fallo al imprimir", e);
-                cerrarConexion();
-                postError(callback, "No se pudo imprimir: " + e.getClass().getSimpleName());
+                postError(callback, appContext.getString((conectado || !ticketListo)
+                        ? R.string.impresion_interrumpida
+                        : R.string.impresora_no_encontrada));
+            } finally {
+                if (socket != null) {
+                    try { socket.close(); } catch (IOException ignored) { }
+                }
             }
         }).start();
     }
@@ -149,12 +166,6 @@ public class ImpresoraHelper {
 
     private void escribirLinea(ByteArrayOutputStream buffer, String texto) throws IOException {
         buffer.write((texto + "\n").getBytes(StandardCharsets.UTF_8));
-    }
-
-    private void cerrarConexion() {
-        try {
-            if (socket != null) socket.close();
-        } catch (IOException ignored) { }
     }
 
     private void postExito(ImpresionCallback callback) {

@@ -48,6 +48,7 @@ public class DetalleFacturaDialogFragment extends BottomSheetDialogFragment {
     private final ImpresoraHelper impresoraHelper = new ImpresoraHelper();
     private Venta ventaActual;
     private View rootView;
+    private boolean imprimiendo = false;
 
     private final ActivityResultLauncher<String> solicitarPermisoBluetooth =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), concedido -> {
@@ -111,16 +112,15 @@ public class DetalleFacturaDialogFragment extends BottomSheetDialogFragment {
     @Override
     public void onStart() {
         super.onStart();
+        if (getDialog() == null) return;
+        View bottomSheet = getDialog().findViewById(
+                com.google.android.material.R.id.design_bottom_sheet);
+        if (bottomSheet == null) return;
+        BottomSheetBehavior<View> behavior = BottomSheetBehavior.from(bottomSheet);
+        behavior.setSkipCollapsed(true);
+        behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
         if (getArguments() != null && getArguments().getBoolean(ARG_MODO_CONFIRMACION, false)) {
-            if (getDialog() != null) {
-                View bottomSheet = getDialog().findViewById(
-                        com.google.android.material.R.id.design_bottom_sheet);
-                if (bottomSheet != null) {
-                    BottomSheetBehavior<View> behavior = BottomSheetBehavior.from(bottomSheet);
-                    behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
-                    behavior.setDraggable(false);
-                }
-            }
+            behavior.setDraggable(false);
         }
     }
 
@@ -288,14 +288,22 @@ public class DetalleFacturaDialogFragment extends BottomSheetDialogFragment {
     }
 
     private void imprimir(String mac) {
-        if (!isAdded() || getContext() == null) return;
+        if (!isAdded() || getContext() == null || imprimiendo) return;
+        imprimiendo = true;
+
+        Button btn = rootView.findViewById(R.id.btn_imprimir_factura);
+        CharSequence textoOriginal = btn.getText();
+        boolean cancelableAntes = isCancelable();
+        btn.setEnabled(false);
+        btn.setText(R.string.imprimiendo);
+        setCancelable(false);
 
         Context appContext = requireContext().getApplicationContext();
-        Toast.makeText(appContext, R.string.imprimiendo, Toast.LENGTH_SHORT).show();
 
         impresoraHelper.imprimirTicket(appContext, mac, ventaActual, SessionManager.getInstance().getConfiguracionRecibo(), new ImpresoraHelper.ImpresionCallback() {
             @Override
             public void onExito() {
+                imprimiendo = false;
                 marcarComoImpreso(ventaActual.getId());
                 Toast.makeText(appContext, R.string.impresion_exitosa, Toast.LENGTH_SHORT).show();
                 if (isAdded()) dismiss();
@@ -303,10 +311,14 @@ public class DetalleFacturaDialogFragment extends BottomSheetDialogFragment {
 
             @Override
             public void onError(String mensaje) {
+                imprimiendo = false;
                 if (!isAdded() || getContext() == null) {
                     Toast.makeText(appContext, mensaje, Toast.LENGTH_LONG).show();
                     return;
                 }
+                btn.setEnabled(true);
+                btn.setText(textoOriginal);
+                setCancelable(cancelableAntes);
                 mostrarOpcionesFalloImpresion(mensaje, mac);
             }
         });
