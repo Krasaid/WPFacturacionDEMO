@@ -52,6 +52,7 @@
             android:textSize="15sp"
             android:layout_marginBottom="6dp" />
 
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recycler_stock_disponible"
             android:layout_width="match_parent"

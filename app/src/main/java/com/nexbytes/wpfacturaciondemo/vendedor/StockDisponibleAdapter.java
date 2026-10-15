@@ -33,6 +33,10 @@ public class StockDisponibleAdapter extends RecyclerView.Adapter<StockDisponible
         notifyDataSetChanged();
     }
 
+    public List<ItemStockCarrito> getItems() {
+        return items;
+    }
+
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
