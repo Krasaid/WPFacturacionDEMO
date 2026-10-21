@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 /** Agregaciones de los reportes de corte sin acceso a Firestore, para poder probarlas en JVM. */
 public final class AgregadorReportes {
@@ -107,5 +108,21 @@ public final class AgregadorReportes {
             pv.acumular(it.cantidad, it.subtotal, it.gananciaEmpresa, it.gananciaVendedor);
         }
         return new ArrayList<>(mapa.values());
+    }
+
+    /**
+     * Los primeros {@code limite} items (en el orden recibido) cuyo ticket no está anulado.
+     * Los items sin ticket conocido se conservan, igual que en {@link #productosVendidos}.
+     */
+    public static <T> List<T> primerosSinAnulados(List<T> items, Function<T, String> ticketDe,
+                                                  Set<String> ticketsAnulados, int limite) {
+        List<T> resultado = new ArrayList<>();
+        for (T item : items) {
+            if (resultado.size() >= limite) break;
+            String ticketId = ticketDe.apply(item);
+            if (ticketId != null && ticketsAnulados.contains(ticketId)) continue;
+            resultado.add(item);
+        }
+        return resultado;
     }
 }

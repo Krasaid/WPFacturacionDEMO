@@ -132,7 +132,45 @@ public class AgregadorReportesTest {
         assertEquals(1, porSku(r, "A").getUnidadesVendidas());
     }
 
+    // --- primerosSinAnulados (top ganancia extra) ---
+
+    @Test public void topDescartaItemsDeTicketsAnuladosYConservaElOrden() {
+        List<String[]> items = Arrays.asList(
+                fila("t1", "a"), fila("t2", "b"), fila("t3", "c"), fila("t1", "d"));
+
+        List<String[]> top = AgregadorReportes.primerosSinAnulados(items, f -> f[0], setDe("t2"), 10);
+
+        assertEquals(Arrays.asList("a", "c", "d"), nombres(top));
+    }
+
+    @Test public void topCuentaElLimiteSoloConItemsNoAnulados() {
+        List<String[]> items = Arrays.asList(
+                fila("anul", "a"), fila("t1", "b"), fila("anul", "c"), fila("t2", "d"), fila("t3", "e"));
+
+        List<String[]> top = AgregadorReportes.primerosSinAnulados(items, f -> f[0], setDe("anul"), 2);
+
+        assertEquals(Arrays.asList("b", "d"), nombres(top));
+    }
+
+    @Test public void topConservaItemsSinTicketYDevuelveVacioConLimiteCero() {
+        List<String[]> items = Arrays.asList(fila(null, "a"), fila("anul", "b"));
+
+        assertEquals(Collections.singletonList("a"),
+                nombres(AgregadorReportes.primerosSinAnulados(items, f -> f[0], setDe("anul"), 5)));
+        assertTrue(AgregadorReportes.primerosSinAnulados(items, f -> f[0], setDe(), 0).isEmpty());
+    }
+
     // --- ayudas ---
+
+    private static String[] fila(String ticketId, String nombre) {
+        return new String[] { ticketId, nombre };
+    }
+
+    private static List<String> nombres(List<String[]> filas) {
+        List<String> r = new java.util.ArrayList<>();
+        for (String[] f : filas) r.add(f[1]);
+        return r;
+    }
 
     private static VentaFila venta(String vendedorId, String nombre, boolean anulada,
                                    double total, double gEmpresa, double gVendedor) {

@@ -77,7 +77,7 @@ public class ProductosVendidosRepository {
 
     /** ticket_id del item; si falta, el id del ticket padre (ventas/{id}/items/{item}). */
     @Nullable
-    private String ticketDe(DocumentSnapshot item) {
+    static String ticketDe(DocumentSnapshot item) {
         String ticketId = item.getString("ticket_id");
         if (ticketId != null) return ticketId;
         DocumentReference ticket = item.getReference().getParent().getParent();
