@@ -101,8 +101,15 @@ Anote en cada prueba: ✅ / ❌ y, si falla, qué mensaje apareció.
 24. **Historial del carrito.** Botón **Historial del carrito**: todos los productos, cada fila con
     el nombre del producto, incluidos los retirados (prueba 22). Del más reciente al más
     antiguo.
-25. **Cuadre.** Para un producto, partiendo de 0: la suma de las cantidades con signo del
-    historial debe dar la `cantidad_disponible` actual del carrito.
+25. **Cuadre.** El historial solo registra lo que pasa desde que se instala la versión nueva. El
+    stock que ya había en los carritos no tiene movimientos anteriores, así que en esos
+    productos la suma no va a cuadrar.
+    - **Producto nuevo en el carrito:** usar uno que el carrito no tenga. Enviarlo, venderlo y
+      anular una de las ventas. La suma de las cantidades con signo del historial debe dar
+      **exacta** la `cantidad_disponible` actual del carrito.
+    - **Productos que ya estaban:** revisar que cada movimiento continúe donde terminó el
+      anterior: el "antes" de uno es el "después" del previo (leyendo de abajo hacia arriba,
+      del más antiguo al más reciente).
 
 ## G. Reportes (rama `fix/anuladas-en-reportes`)
 
