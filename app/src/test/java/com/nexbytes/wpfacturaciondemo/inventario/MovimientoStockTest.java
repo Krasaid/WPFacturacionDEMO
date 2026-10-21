@@ -25,6 +25,11 @@ public class MovimientoStockTest {
         assertNotEquals(MovimientoStock.idFusion("op1", "c1"), MovimientoStock.idFusion("op1", "c2"));
     }
 
+    @Test public void idDeBajaEsFijoPorOperacionYCarrito() {
+        assertEquals("op1_baja_c1", MovimientoStock.idBaja("op1", "c1"));
+        assertNotEquals(MovimientoStock.idBaja("op1", "c1"), MovimientoStock.idFusion("op1", "c1"));
+    }
+
     @Test public void retiroDeCeroUnidadesNoTieneSigno() {
         assertEquals(0, MovimientoStock.cantidadConSigno(MovimientoStock.RETIRO, 0));
     }

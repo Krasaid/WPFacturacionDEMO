@@ -301,7 +301,13 @@ public class InventarioFragment extends Fragment implements InventarioAdapter.On
                         repository.eliminarProducto(producto.getSku(), new InventarioRepository.SimpleCallback() {
                             @Override public void onExito() { }
                             @Override public void onError(String mensaje) {
-                                if (isAdded()) Toast.makeText(getContext(), mensaje, Toast.LENGTH_SHORT).show();
+                                // Puede decir dónde quedan unidades y qué hacer: va en un diálogo
+                                if (!isAdded()) return;
+                                new AlertDialog.Builder(requireContext())
+                                        .setTitle(R.string.baja_no_se_pudo)
+                                        .setMessage(mensaje)
+                                        .setPositiveButton(R.string.entendido, null)
+                                        .show();
                             }
                         }))
                 .setNegativeButton(R.string.cancelar, null)

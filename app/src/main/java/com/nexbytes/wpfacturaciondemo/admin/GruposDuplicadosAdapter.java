@@ -32,15 +32,23 @@ public class GruposDuplicadosAdapter extends RecyclerView.Adapter<GruposDuplicad
         void onEliminar(FichaDuplicado duplicado);
         /** Marcar el grupo como productos distintos para que no vuelva a aparecer. */
         void onNoSonElMismo(GrupoDuplicados grupo);
+        /** Deshacer "No son el mismo" (solo en el modo Descartados). */
+        void onVolverARevisar(GrupoDuplicados grupo);
     }
 
     private final AccionesListener listener;
     private List<GrupoDuplicados> grupos = new ArrayList<>();
     /** clave del grupo -> sku elegido para quedarse (por defecto, el sugerido). */
     private final Map<String, String> seQueda = new HashMap<>();
+    /** Grupos marcados como "no son el mismo": solo se muestran y se pueden volver a revisar. */
+    private boolean modoDescartados;
 
     public GruposDuplicadosAdapter(AccionesListener listener) {
         this.listener = listener;
+    }
+
+    public void setModoDescartados(boolean descartados) {
+        this.modoDescartados = descartados;
     }
 
     public void actualizar(List<GrupoDuplicados> nuevos) {
@@ -71,8 +79,8 @@ public class GruposDuplicadosAdapter extends RecyclerView.Adapter<GruposDuplicad
         GrupoDuplicados grupo = grupos.get(position);
         Context ctx = holder.itemView.getContext();
 
-        holder.txtTipo.setText(grupo.isPosible()
-                ? R.string.duplicado_grupo_posible : R.string.duplicado_grupo_mismo_nombre);
+        holder.txtTipo.setText(modoDescartados ? R.string.duplicado_grupo_descartado
+                : grupo.isPosible() ? R.string.duplicado_grupo_posible : R.string.duplicado_grupo_mismo_nombre);
 
         holder.contenedor.removeAllViews();
         LayoutInflater inflater = LayoutInflater.from(ctx);
@@ -90,9 +98,10 @@ public class GruposDuplicadosAdapter extends RecyclerView.Adapter<GruposDuplicad
 
             fila.findViewById(R.id.divisor_ficha).setVisibility(i == 0 ? View.GONE : View.VISIBLE);
             fila.findViewById(R.id.txt_sugerido).setVisibility(
-                    i == grupo.getIndiceSugerido() ? View.VISIBLE : View.GONE);
+                    !modoDescartados && i == grupo.getIndiceSugerido() ? View.VISIBLE : View.GONE);
 
             RadioButton radio = fila.findViewById(R.id.radio_se_queda);
+            radio.setVisibility(modoDescartados ? View.GONE : View.VISIBLE);
             radio.setChecked(p.getSku().equals(elegido));
             radio.setOnClickListener(v -> {
                 seQueda.put(grupo.getClave(), p.getSku());
@@ -122,7 +131,7 @@ public class GruposDuplicadosAdapter extends RecyclerView.Adapter<GruposDuplicad
             // Las acciones van en los productos que NO se quedan
             boolean esElQueSeQueda = p.getSku().equals(elegido);
             fila.findViewById(R.id.acciones_ficha).setVisibility(
-                    esElQueSeQueda || destino == null ? View.GONE : View.VISIBLE);
+                    modoDescartados || esElQueSeQueda || destino == null ? View.GONE : View.VISIBLE);
             fila.findViewById(R.id.btn_fusionar).setOnClickListener(v -> listener.onFusionar(destino, ficha));
 
             // Con unidades se ve apagado; al tocarlo se explica que hay que fusionar
@@ -133,7 +142,12 @@ public class GruposDuplicadosAdapter extends RecyclerView.Adapter<GruposDuplicad
             holder.contenedor.addView(fila);
         }
 
-        holder.btnNoSonElMismo.setOnClickListener(v -> listener.onNoSonElMismo(grupo));
+        holder.btnNoSonElMismo.setText(modoDescartados
+                ? R.string.duplicado_volver_a_revisar : R.string.duplicado_no_son_el_mismo);
+        holder.btnNoSonElMismo.setOnClickListener(v -> {
+            if (modoDescartados) listener.onVolverARevisar(grupo);
+            else listener.onNoSonElMismo(grupo);
+        });
     }
 
     private static String textoCarritos(Context ctx, FichaDuplicado ficha) {
@@ -156,7 +170,7 @@ public class GruposDuplicadosAdapter extends RecyclerView.Adapter<GruposDuplicad
     static class ViewHolder extends RecyclerView.ViewHolder {
         final TextView txtTipo;
         final LinearLayout contenedor;
-        final View btnNoSonElMismo;
+        final com.google.android.material.button.MaterialButton btnNoSonElMismo;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);

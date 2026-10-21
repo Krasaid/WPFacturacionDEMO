@@ -15,6 +15,31 @@
         app:navigationIcon="@drawable/ic_chevron_left"
         app:title="@string/revisar_duplicados" />
 
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/chips_modo_duplicados"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        app:selectionRequired="true"
+        app:singleSelection="true">
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/modo_para_revisar"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:checked="true"
+            android:text="@string/duplicados_para_revisar" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/modo_descartados"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/duplicados_descartados" />
+    </com.google.android.material.chip.ChipGroup>
+
     <TextView
         android:id="@+id/txt_resumen_duplicados"
         android:layout_width="match_parent"

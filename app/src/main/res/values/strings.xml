@@ -583,4 +583,17 @@
     <string name="reactivar_titulo">Reactivar producto</string>
     <string name="reactivar_mensaje">%1$s vuelve al inventario con %2$d en bodega. No recupera las unidades que pasaron a otro producto al fusionarlo.</string>
     <string name="producto_reactivado">%1$s está activo de nuevo</string>
+
+    <!-- Baja de productos y grupos descartados -->
+    <string name="baja_unidades_bodega">%1$d en bodega</string>
+    <string name="baja_unidades_carrito">%1$d en %2$s</string>
+    <string name="baja_con_unidades">No se puede dar de baja %1$s: tiene %2$s.\n\nPrimero esas unidades tienen que salir: pásalas a otro producto con Fusionar (Inventario → Revisar duplicados) o véndelas. Retirarlas de un carrito no basta, porque vuelven a la bodega.</string>
+    <string name="baja_no_se_pudo">No se pudo dar de baja</string>
+    <string name="duplicados_para_revisar">Para revisar</string>
+    <string name="duplicados_descartados">Descartados</string>
+    <string name="duplicado_grupo_descartado">Marcados como productos distintos</string>
+    <string name="duplicado_volver_a_revisar">Volver a revisar</string>
+    <string name="duplicado_volver_ok">El grupo vuelve a la revisión</string>
+    <string name="sin_descartados">No hay grupos descartados</string>
+    <string name="duplicados_resumen_descartados">Grupos descartados: %1$d.</string>
 </resources>

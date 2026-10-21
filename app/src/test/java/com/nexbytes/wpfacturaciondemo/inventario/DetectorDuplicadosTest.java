@@ -121,6 +121,34 @@ public class DetectorDuplicadosTest {
         assertTrue(agrupar(p("a", ""), p("b", null)).isEmpty());
     }
 
+    // --- agruparDescartados ---
+
+    @Test public void descartadosUneLosProductosMarcadosEntreSi() {
+        List<Grupo<P>> grupos = descartados(
+                p("a", "Mouse", "b"), p("b", "mouse", "a"), p("c", "Teclado"));
+
+        assertEquals(1, grupos.size());
+        assertEquals(Arrays.asList("a", "b"), ids(grupos.get(0)));
+    }
+
+    @Test public void descartadosFuncionaConLaMarcaEnUnSoloSentido() {
+        List<Grupo<P>> grupos = descartados(p("a", "Mouse"), p("b", "mouse", "a"));
+
+        assertEquals(1, grupos.size());
+    }
+
+    @Test public void descartadosDeTresQuedanEnUnSoloGrupo() {
+        List<Grupo<P>> grupos = descartados(
+                p("a", "Mouse", "b", "c"), p("b", "mouse", "a", "c"), p("c", "Mouses", "a", "b"));
+
+        assertEquals(1, grupos.size());
+        assertEquals(Arrays.asList("a", "b", "c"), ids(grupos.get(0)));
+    }
+
+    @Test public void descartadosIgnoraMarcasHaciaProductosQueNoEstan() {
+        assertTrue(descartados(p("a", "Mouse", "inactivo")).isEmpty());
+    }
+
     // --- indiceQueSeQueda ---
 
     @Test public void seQuedaElDeMasVentas() {
@@ -155,6 +183,10 @@ public class DetectorDuplicadosTest {
 
     private static List<Grupo<P>> agrupar(P... productos) {
         return DetectorDuplicados.agrupar(Arrays.asList(productos), x -> x.id, x -> x.nombre, x -> x.noDuplicadoDe);
+    }
+
+    private static List<Grupo<P>> descartados(P... productos) {
+        return DetectorDuplicados.agruparDescartados(Arrays.asList(productos), x -> x.id, x -> x.noDuplicadoDe);
     }
 
     private static List<String> ids(Grupo<P> grupo) {

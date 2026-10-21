@@ -147,6 +147,40 @@ public final class DetectorDuplicados {
     }
 
     /**
+     * Grupos marcados como "no son el mismo": productos unidos por sus marcas no_duplicado_de
+     * (en cualquiera de los dos sentidos). Las marcas hacia ids que no están en la lista (por
+     * ejemplo, productos inactivos) se ignoran.
+     */
+    public static <T> List<Grupo<T>> agruparDescartados(List<T> productos,
+                                                        Function<T, String> id,
+                                                        Function<T, Collection<String>> noDuplicadoDe) {
+        int n = productos.size();
+        Map<String, Integer> indicePorId = new LinkedHashMap<>();
+        for (int i = 0; i < n; i++) indicePorId.put(id.apply(productos.get(i)), i);
+
+        int[] padre = new int[n];
+        for (int i = 0; i < n; i++) padre[i] = i;
+        for (int i = 0; i < n; i++) {
+            Collection<String> marcados = noDuplicadoDe.apply(productos.get(i));
+            if (marcados == null) continue;
+            for (String otro : marcados) {
+                Integer j = indicePorId.get(otro);
+                if (j != null && j != i) unir(padre, i, j);
+            }
+        }
+
+        Map<Integer, List<T>> componentes = new LinkedHashMap<>();
+        for (int i = 0; i < n; i++) {
+            componentes.computeIfAbsent(raizDe(padre, i), k -> new ArrayList<>()).add(productos.get(i));
+        }
+        List<Grupo<T>> grupos = new ArrayList<>();
+        for (List<T> miembros : componentes.values()) {
+            if (miembros.size() >= 2) grupos.add(new Grupo<>(Collections.unmodifiableList(miembros), false));
+        }
+        return grupos;
+    }
+
+    /**
      * Índice del producto sugerido para quedarse: el de más ventas; si empatan, el de más stock
      * total (bodega + carritos); si siguen empatados, el primero.
      */

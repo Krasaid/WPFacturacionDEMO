@@ -202,11 +202,69 @@ public class InventarioRepository {
                         callback.onError("Producto guardado, pero no se pudo actualizar en los carritos"));
     }
 
-    /** Baja lógica: no borra el doc para no romper el historial de ventas ni el stock ya repartido. */
+    /**
+     * Baja lógica: activo false y eliminado_el; nunca borra el documento (las ventas lo siguen
+     * nombrando). Solo con 0 en bodega y 0 en todos los carritos, comprobado dentro de la
+     * transacción, para que ningún producto quede inactivo con unidades. Los documentos de stock
+     * que quedaron en 0 se borran de cada carrito con un movimiento RETIRO de 0 unidades.
+     * El id de operación (eliminacion_id) evita que un reintento del SDK falle o repita.
+     */
     public void eliminarProducto(String sku, SimpleCallback callback) {
-        getDb().collection("inventario_maestro").document(sku)
-                .update("activo", false)
-                .addOnSuccessListener(v -> callback.onExito())
+        FirebaseFirestore db = getDb();
+        DocumentReference refProducto = db.collection("inventario_maestro").document(sku);
+        String operacionId = db.collection("inventario_maestro").document().getId();
+
+        db.collection("carritos").get(Source.SERVER)
+                .addOnSuccessListener(carritos -> db.runTransaction(transaction -> {
+                    DocumentSnapshot producto = transaction.get(refProducto);
+                    if (operacionId.equals(producto.getString("eliminacion_id"))) return null;
+                    if (!producto.exists()) {
+                        throw new FirebaseFirestoreException(texto(R.string.fusion_no_encontrado, sku),
+                                FirebaseFirestoreException.Code.INVALID_ARGUMENT);
+                    }
+                    String nombre = producto.getString("nombre") != null ? producto.getString("nombre") : sku;
+                    if (!Boolean.TRUE.equals(producto.getBoolean("activo"))) {
+                        throw new FirebaseFirestoreException(texto(R.string.fusion_producto_inactivo, nombre),
+                                FirebaseFirestoreException.Code.INVALID_ARGUMENT);
+                    }
+
+                    // Dónde quedan unidades; y en qué carritos hay un doc en 0 para limpiar
+                    List<String> ubicaciones = new ArrayList<>();
+                    Long sa = producto.getLong("stock_almacen");
+                    if (sa != null && sa > 0) ubicaciones.add(texto(R.string.baja_unidades_bodega, sa));
+                    List<DocumentSnapshot> carritosEnCero = new ArrayList<>();
+                    for (DocumentSnapshot carrito : carritos.getDocuments()) {
+                        DocumentSnapshot stock = transaction.get(carrito.getReference().collection("stock").document(sku));
+                        if (!stock.exists()) continue;
+                        Long cd = stock.getLong("cantidad_disponible");
+                        if (cd != null && cd > 0) {
+                            String nombreCarrito = carrito.getString("nombre") != null ? carrito.getString("nombre") : carrito.getId();
+                            ubicaciones.add(texto(R.string.baja_unidades_carrito, cd, nombreCarrito));
+                        } else {
+                            carritosEnCero.add(carrito);
+                        }
+                    }
+                    if (!ubicaciones.isEmpty()) {
+                        throw new FirebaseFirestoreException(
+                                texto(R.string.baja_con_unidades, nombre, String.join(", ", ubicaciones)),
+                                FirebaseFirestoreException.Code.INVALID_ARGUMENT);
+                    }
+
+                    for (DocumentSnapshot carrito : carritosEnCero) {
+                        transaction.delete(carrito.getReference().collection("stock").document(sku));
+                        transaction.set(MovimientosRepository.ref(db, carrito.getId(),
+                                        MovimientoStock.idBaja(operacionId, carrito.getId())),
+                                MovimientosRepository.datos(MovimientoStock.RETIRO, sku, nombre, 0, 0, 0, null));
+                    }
+
+                    Map<String, Object> cambios = new HashMap<>();
+                    cambios.put("activo", false);
+                    cambios.put("eliminado_el", FieldValue.serverTimestamp());
+                    cambios.put("eliminacion_id", operacionId);
+                    transaction.update(refProducto, cambios);
+                    return null;
+                }).addOnSuccessListener(v -> callback.onExito())
+                  .addOnFailureListener(e -> callback.onError(e.getMessage())))
                 .addOnFailureListener(e -> callback.onError(e.getMessage()));
     }
 

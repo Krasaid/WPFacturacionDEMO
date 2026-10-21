@@ -38,6 +38,7 @@ public class RevisarDuplicadosActivity extends AppCompatActivity implements Grup
     private final DuplicadosRepository repository = new DuplicadosRepository();
     private final FusionRepository fusionRepository = new FusionRepository();
     private AlertDialog dialogoProgreso;
+    private boolean modoDescartados;
     private GruposDuplicadosAdapter adapter;
     private EstadoListaHelper estado;
     private TextView txtResumen;
@@ -58,6 +59,14 @@ public class RevisarDuplicadosActivity extends AppCompatActivity implements Grup
 
         estado = new EstadoListaHelper(findViewById(R.id.revisar_duplicados_raiz), recycler);
         txtResumen = findViewById(R.id.txt_resumen_duplicados);
+
+        com.google.android.material.chip.ChipGroup modos = findViewById(R.id.chips_modo_duplicados);
+        modos.setOnCheckedStateChangeListener((group, ids) -> {
+            if (ids.isEmpty()) return;
+            modoDescartados = ids.get(0) == R.id.modo_descartados;
+            adapter.setModoDescartados(modoDescartados);
+            cargar();
+        });
 
         cargar();
     }
@@ -91,7 +100,11 @@ public class RevisarDuplicadosActivity extends AppCompatActivity implements Grup
                         @Override public void onError(String mensaje) {
                             if (isFinishing() || isDestroyed()) return;
                             ocultarProgreso();
-                            Toast.makeText(RevisarDuplicadosActivity.this, mensaje, Toast.LENGTH_LONG).show();
+                            new AlertDialog.Builder(RevisarDuplicadosActivity.this)
+                                    .setTitle(R.string.baja_no_se_pudo)
+                                    .setMessage(mensaje)
+                                    .setPositiveButton(R.string.entendido, null)
+                                    .show();
                         }
                     });
                 })
@@ -124,6 +137,23 @@ public class RevisarDuplicadosActivity extends AppCompatActivity implements Grup
                         }))
                 .setNegativeButton(R.string.cancelar, null)
                 .show();
+    }
+
+    @Override
+    public void onVolverARevisar(GrupoDuplicados grupo) {
+        List<String> ids = new ArrayList<>();
+        for (FichaDuplicado f : grupo.getFichas()) ids.add(f.getProducto().getSku());
+        repository.volverARevisar(ids, new DuplicadosRepository.SimpleCallback() {
+            @Override public void onExito() {
+                if (isFinishing() || isDestroyed()) return;
+                Toast.makeText(RevisarDuplicadosActivity.this, R.string.duplicado_volver_ok, Toast.LENGTH_SHORT).show();
+                cargar();
+            }
+            @Override public void onError(String mensaje) {
+                if (isFinishing() || isDestroyed()) return;
+                Toast.makeText(RevisarDuplicadosActivity.this, mensaje, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     // --- Fusionar ---
@@ -315,16 +345,19 @@ public class RevisarDuplicadosActivity extends AppCompatActivity implements Grup
         estado.mostrarCargando();
         txtResumen.setVisibility(View.GONE);
 
-        repository.cargarRevision(new DuplicadosRepository.RevisionCallback() {
+        boolean descartados = modoDescartados;
+        repository.cargarRevision(descartados, new DuplicadosRepository.RevisionCallback() {
             @Override
             public void onExito(List<GrupoDuplicados> grupos) {
-                if (isFinishing() || isDestroyed()) return;
+                if (isFinishing() || isDestroyed() || descartados != modoDescartados) return;
                 adapter.actualizar(grupos);
                 if (grupos.isEmpty()) {
-                    estado.mostrarVacio(R.string.sin_duplicados, R.drawable.ic_inventario);
+                    estado.mostrarVacio(descartados ? R.string.sin_descartados : R.string.sin_duplicados,
+                            R.drawable.ic_inventario);
                     return;
                 }
-                txtResumen.setText(getString(R.string.duplicados_resumen, grupos.size()));
+                txtResumen.setText(getString(descartados ? R.string.duplicados_resumen_descartados
+                        : R.string.duplicados_resumen, grupos.size()));
                 txtResumen.setVisibility(View.VISIBLE);
                 estado.mostrarContenido();
             }

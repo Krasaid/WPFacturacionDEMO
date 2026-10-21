@@ -104,6 +104,11 @@ public class MovimientoStock {
         return operacionId + "_fusion_" + carritoId;
     }
 
+    /** Id fijo del RETIRO de 0 unidades que deja la baja de un producto en un carrito. */
+    public static String idBaja(String operacionId, String carritoId) {
+        return operacionId + "_baja_" + carritoId;
+    }
+
     /** Id fijo del movimiento de una anulación (una venta solo se anula una vez). */
     public static String idAnulacion(String ventaId, int indice) {
         return ventaId + "_anulacion_" + String.format(Locale.US, "%03d", indice);

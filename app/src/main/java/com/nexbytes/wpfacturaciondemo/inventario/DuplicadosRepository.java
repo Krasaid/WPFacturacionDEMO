@@ -6,14 +6,11 @@ import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.firestore.AggregateQuerySnapshot;
 import com.google.firebase.firestore.AggregateSource;
-import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldPath;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.WriteBatch;
-import com.nexbytes.wpfacturaciondemo.R;
 import com.google.firebase.firestore.QuerySnapshot;
 import com.google.firebase.firestore.Source;
 import com.nexbytes.wpfacturaciondemo.WPApplication;
@@ -46,54 +43,12 @@ public class DuplicadosRepository {
         void onError(String mensaje);
     }
 
-    /**
-     * Da de baja un duplicado sin unidades: activo false y eliminado_el. No borra el documento.
-     * La transacción comprueba que siga con 0 en bodega y 0 en todos los carritos; si tiene
-     * unidades, hay que fusionarlo para no perderlas. El id de operación evita repetir en un reintento.
-     */
+    /** Da de baja un duplicado sin unidades: la misma regla que "Eliminar" del inventario. */
     public void eliminarDuplicado(String sku, SimpleCallback callback) {
-        FirebaseFirestore db = getDb();
-        DocumentReference refProducto = db.collection("inventario_maestro").document(sku);
-        String operacionId = db.collection("inventario_maestro").document().getId();
-
-        db.collection("carritos").get(Source.SERVER)
-                .addOnSuccessListener(carritos -> db.runTransaction(transaction -> {
-                    DocumentSnapshot producto = transaction.get(refProducto);
-                    if (operacionId.equals(producto.getString("eliminacion_id"))) return null;
-                    if (!producto.exists()) {
-                        throw new FirebaseFirestoreException(texto(R.string.fusion_no_encontrado, sku),
-                                FirebaseFirestoreException.Code.INVALID_ARGUMENT);
-                    }
-                    String nombre = producto.getString("nombre") != null ? producto.getString("nombre") : sku;
-                    if (!Boolean.TRUE.equals(producto.getBoolean("activo"))) {
-                        throw new FirebaseFirestoreException(texto(R.string.fusion_producto_inactivo, nombre),
-                                FirebaseFirestoreException.Code.INVALID_ARGUMENT);
-                    }
-                    Long sa = producto.getLong("stock_almacen");
-                    if (sa != null && sa > 0) {
-                        throw new FirebaseFirestoreException(texto(R.string.eliminar_tiene_unidades_bodega, nombre, sa),
-                                FirebaseFirestoreException.Code.INVALID_ARGUMENT);
-                    }
-                    for (DocumentSnapshot carrito : carritos.getDocuments()) {
-                        DocumentSnapshot stock = transaction.get(carrito.getReference().collection("stock").document(sku));
-                        Long cd = stock.getLong("cantidad_disponible");
-                        if (stock.exists() && cd != null && cd > 0) {
-                            String nombreCarrito = carrito.getString("nombre") != null ? carrito.getString("nombre") : carrito.getId();
-                            throw new FirebaseFirestoreException(
-                                    texto(R.string.eliminar_tiene_unidades_carrito, nombre, cd, nombreCarrito),
-                                    FirebaseFirestoreException.Code.INVALID_ARGUMENT);
-                        }
-                    }
-
-                    Map<String, Object> cambios = new HashMap<>();
-                    cambios.put("activo", false);
-                    cambios.put("eliminado_el", FieldValue.serverTimestamp());
-                    cambios.put("eliminacion_id", operacionId);
-                    transaction.update(refProducto, cambios);
-                    return null;
-                }).addOnSuccessListener(v -> callback.onExito())
-                  .addOnFailureListener(e -> callback.onError(e.getMessage())))
-                .addOnFailureListener(e -> callback.onError(e.getMessage()));
+        new InventarioRepository().eliminarProducto(sku, new InventarioRepository.SimpleCallback() {
+            @Override public void onExito() { callback.onExito(); }
+            @Override public void onError(String mensaje) { callback.onError(mensaje); }
+        });
     }
 
     /**
@@ -114,6 +69,21 @@ public class DuplicadosRepository {
                 .addOnFailureListener(e -> callback.onError(e.getMessage()));
     }
 
+    /** Deshace "No son el mismo": quita los ids del grupo de no_duplicado_de en cada producto. */
+    public void volverARevisar(List<String> ids, SimpleCallback callback) {
+        FirebaseFirestore db = getDb();
+        WriteBatch batch = db.batch();
+        for (String id : ids) {
+            List<String> otros = new ArrayList<>(ids);
+            otros.remove(id);
+            batch.update(db.collection("inventario_maestro").document(id),
+                    "no_duplicado_de", FieldValue.arrayRemove(otros.toArray()));
+        }
+        batch.commit()
+                .addOnSuccessListener(v -> callback.onExito())
+                .addOnFailureListener(e -> callback.onError(e.getMessage()));
+    }
+
     public interface RevisionCallback {
         void onExito(List<GrupoDuplicados> grupos);
         void onError(Exception e);
@@ -122,8 +92,11 @@ public class DuplicadosRepository {
     /**
      * Agrupa los productos activos por nombre comparable (sin los pares marcados como
      * "no son el mismo") y completa cada uno con sus unidades por carrito, ventas y catálogo.
+     *
+     * @param descartados true: en lugar de los posibles duplicados, los grupos marcados como
+     *                    "no son el mismo" (para poder deshacer la marca)
      */
-    public void cargarRevision(RevisionCallback callback) {
+    public void cargarRevision(boolean descartados, RevisionCallback callback) {
         FirebaseFirestore db = getDb();
         Task<QuerySnapshot> tareaProductos = db.collection("inventario_maestro")
                 .whereEqualTo("activo", true).get(Source.SERVER);
@@ -141,9 +114,11 @@ public class DuplicadosRepository {
                             a.getNombre() != null ? a.getNombre() : "",
                             b.getNombre() != null ? b.getNombre() : ""));
 
-                    List<DetectorDuplicados.Grupo<ProductoInventario>> grupos = DetectorDuplicados.agrupar(
-                            productos, ProductoInventario::getSku, ProductoInventario::getNombre,
-                            ProductoInventario::getNoDuplicadoDe);
+                    List<DetectorDuplicados.Grupo<ProductoInventario>> grupos = descartados
+                            ? DetectorDuplicados.agruparDescartados(productos, ProductoInventario::getSku,
+                                    ProductoInventario::getNoDuplicadoDe)
+                            : DetectorDuplicados.agrupar(productos, ProductoInventario::getSku,
+                                    ProductoInventario::getNombre, ProductoInventario::getNoDuplicadoDe);
 
                     if (grupos.isEmpty()) {
                         callback.onExito(new ArrayList<>());
@@ -244,8 +219,4 @@ public class DuplicadosRepository {
         });
     }
 
-    private static String texto(int resId, Object... args) {
-        WPApplication app = WPApplication.getInstance();
-        return app != null ? app.getString(resId, args) : "";
-    }
 }
