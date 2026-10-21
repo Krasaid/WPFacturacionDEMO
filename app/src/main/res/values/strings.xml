@@ -603,4 +603,15 @@
     <string name="parecidos_confirmar_distinto">Se creará “%1$s” con el código %2$s como un producto nuevo y la revisión de duplicados no lo juntará con los parecidos. Los productos existentes no cambian.</string>
     <string name="parecidos_crear">Crear producto</string>
     <string name="parecidos_stock_agregado">Se agregaron %1$d unidades a %2$s</string>
+
+    <!-- Alta de producto: parecidos dados de baja -->
+    <string name="parecidos_de_baja_titulo">Productos dados de baja con nombre parecido</string>
+    <string name="parecidos_detalle_eliminado">Código: %1$s · Eliminado</string>
+    <string name="parecidos_detalle_fusionado">Código: %1$s · Fusionado con %2$s (%3$s)</string>
+    <string name="parecidos_detalle_fusionado_de_baja">Código: %1$s · Fusionado con el código %2$s, que también está dado de baja</string>
+    <string name="reactivar_y_agregar">Reactivar y agregar stock</string>
+    <string name="reactivar_y_agregar_titulo">Reactivar %1$s y agregar stock</string>
+    <string name="agregar_stock_a_destino">Agregar stock a %1$s</string>
+    <string name="parecidos_reactivado">%1$s está activo de nuevo, con %2$d unidades más en bodega</string>
+    <string name="reactivar_fusionado">%1$s se fusionó con otro producto: agrégale el stock a ese.</string>
 </resources>

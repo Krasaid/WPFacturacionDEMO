@@ -110,8 +110,11 @@ Al crear un producto, la app lee los productos activos (como antes) y los compar
 |---|---|
 | Agregar stock a este producto | `inventario_maestro/{existente}` `update` de `stock_almacen` con `increment` (el mismo "Agregar stock a bodega" del inventario). No se crea nada. |
 | Es un producto distinto | `create` del producto nuevo (como antes) y después un lote: `no_duplicado_de` con `arrayUnion` en el nuevo (ids de los parecidos) y en cada parecido (id del nuevo) |
+| Reactivar y agregar stock (parecido **eliminado**) | transacción: `activo: true`, borra `eliminado_el`, `reactivado_el`, `reactivacion_id` y `stock_almacen` + la cantidad. No se permite si el producto fue fusionado |
+| Agregar stock a {el que se quedó} (parecido **fusionado**) | el mismo `increment` de `stock_almacen`, sobre el producto activo al final de la cadena de `fusionado_en` |
 
-Todo lo hace el admin y ya está permitido.
+También lee `inventario_maestro` con `activo == false` (los dados de baja) para mostrarlos en
+"Productos dados de baja con nombre parecido". Todo lo hace el admin y ya está permitido.
 
 ---
 

@@ -16,6 +16,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AlertDialog;
 
 import com.nexbytes.wpfacturaciondemo.R;
+import com.google.android.material.button.MaterialButton;
+import com.nexbytes.wpfacturaciondemo.inventario.CadenaFusion;
 import com.nexbytes.wpfacturaciondemo.inventario.DetectorDuplicados;
 import com.nexbytes.wpfacturaciondemo.inventario.DuplicadosRepository;
 import com.nexbytes.wpfacturaciondemo.inventario.InventarioRepository;
@@ -23,7 +25,9 @@ import com.nexbytes.wpfacturaciondemo.inventario.ProductoInventario;
 import com.nexbytes.wpfacturaciondemo.util.Config;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class AgregarProductoActivity extends AppCompatActivity {
 
@@ -215,27 +219,42 @@ public class AgregarProductoActivity extends AppCompatActivity {
     private void verificarNombreDuplicado(String nombre, String sku, long stockInicial,
                                            Runnable crear, Runnable siCancela,
                                            InventarioRepository.SimpleCallback callback) {
-        repository.consultarProductosActivos(new InventarioRepository.ProductosCallback() {
-            @Override public void onCambio(List<ProductoInventario> productos) {
-                if (isFinishing() || isDestroyed()) return;
-                List<ProductoInventario> parecidos = DetectorDuplicados.parecidos(
-                        nombre, productos, ProductoInventario::getNombre);
-                if (parecidos.isEmpty()) {
-                    crear.run();
-                } else {
-                    mostrarParecidos(nombre, sku, stockInicial, parecidos, crear, siCancela);
-                }
-            }
-
+        InventarioRepository.ProductosCallback siFalla = new InventarioRepository.ProductosCallback() {
+            @Override public void onCambio(List<ProductoInventario> productos) { }
             @Override public void onError(Exception e) {
                 if (isFinishing() || isDestroyed()) return;
                 callback.onError(getString(R.string.error_verificar_nombre_producto));
             }
+        };
+        repository.consultarProductosActivos(new InventarioRepository.ProductosCallback() {
+            @Override public void onCambio(List<ProductoInventario> activos) {
+                if (isFinishing() || isDestroyed()) return;
+                // También los dados de baja: si es uno de ellos, conviene reactivarlo o usar el que se quedó
+                repository.consultarProductosInactivos(new InventarioRepository.ProductosCallback() {
+                    @Override public void onCambio(List<ProductoInventario> inactivos) {
+                        if (isFinishing() || isDestroyed()) return;
+                        List<ProductoInventario> parecidos = DetectorDuplicados.parecidos(
+                                nombre, activos, ProductoInventario::getNombre);
+                        List<ProductoInventario> parecidosDeBaja = DetectorDuplicados.parecidos(
+                                nombre, inactivos, ProductoInventario::getNombre);
+                        if (parecidos.isEmpty() && parecidosDeBaja.isEmpty()) {
+                            crear.run();
+                        } else {
+                            mostrarParecidos(nombre, sku, stockInicial, parecidos, parecidosDeBaja,
+                                    activos, inactivos, crear, siCancela);
+                        }
+                    }
+                    @Override public void onError(Exception e) { siFalla.onError(e); }
+                });
+            }
+            @Override public void onError(Exception e) { siFalla.onError(e); }
         });
     }
 
     private void mostrarParecidos(String nombre, String sku, long stockInicial,
-                                  List<ProductoInventario> parecidos, Runnable crear, Runnable siCancela) {
+                                  List<ProductoInventario> parecidos, List<ProductoInventario> parecidosDeBaja,
+                                  List<ProductoInventario> activos, List<ProductoInventario> inactivos,
+                                  Runnable crear, Runnable siCancela) {
         View vista = LayoutInflater.from(this).inflate(R.layout.dialog_productos_parecidos, null);
         ((TextView) vista.findViewById(R.id.txt_mensaje_parecidos))
                 .setText(getString(R.string.parecidos_mensaje, nombre));
@@ -245,7 +264,7 @@ public class AgregarProductoActivity extends AppCompatActivity {
                 .setTitle(R.string.parecidos_titulo)
                 .setView(vista)
                 .setNegativeButton(R.string.parecidos_es_distinto,
-                        (d, w) -> confirmarDistinto(nombre, sku, parecidos, crear, siCancela))
+                        (d, w) -> confirmarDistinto(nombre, sku, unir(parecidos, parecidosDeBaja), crear, siCancela))
                 .setNeutralButton(R.string.cancelar, (d, w) -> siCancela.run())
                 .setOnCancelListener(d -> siCancela.run())
                 .create();
@@ -267,7 +286,84 @@ public class AgregarProductoActivity extends AppCompatActivity {
             });
             contenedor.addView(fila);
         }
+
+        if (!parecidosDeBaja.isEmpty()) {
+            agregarSeccionDeBaja(contenedor, dialogo, stockInicial, parecidosDeBaja, activos, inactivos, siCancela);
+        }
         dialogo.show();
+    }
+
+    /**
+     * "Productos dados de baja con nombre parecido": un eliminado se puede reactivar con stock;
+     * de un fusionado se ofrece el producto activo con el que quedó (siguiendo la cadena).
+     */
+    private void agregarSeccionDeBaja(LinearLayout contenedor, AlertDialog dialogo, long stockInicial,
+                                      List<ProductoInventario> parecidosDeBaja,
+                                      List<ProductoInventario> activos, List<ProductoInventario> inactivos,
+                                      Runnable siCancela) {
+        Map<String, ProductoInventario> activosPorId = new HashMap<>();
+        for (ProductoInventario p : activos) activosPorId.put(p.getSku(), p);
+        Map<String, String> fusionadoEn = new HashMap<>();
+        for (ProductoInventario p : inactivos) {
+            if (p.getFusionadoEn() != null) fusionadoEn.put(p.getSku(), p.getFusionadoEn());
+        }
+
+        TextView titulo = (TextView) LayoutInflater.from(this)
+                .inflate(R.layout.item_titulo_seccion_parecidos, contenedor, false);
+        titulo.setText(R.string.parecidos_de_baja_titulo);
+        contenedor.addView(titulo);
+
+        for (ProductoInventario p : parecidosDeBaja) {
+            View fila = LayoutInflater.from(this).inflate(R.layout.item_producto_parecido, contenedor, false);
+            ((TextView) fila.findViewById(R.id.txt_nombre_parecido)).setText(p.getNombre());
+            TextView detalle = fila.findViewById(R.id.txt_detalle_parecido);
+            MaterialButton boton = fila.findViewById(R.id.btn_agregar_stock_parecido);
+
+            if (p.getFusionadoEn() == null) {
+                detalle.setText(getString(R.string.parecidos_detalle_eliminado, p.getSku()));
+                boton.setText(R.string.reactivar_y_agregar);
+                boton.setOnClickListener(v -> {
+                    dialogo.dismiss();
+                    DialogoStockBodega.mostrar(this, getString(R.string.reactivar_y_agregar_titulo, p.getNombre()),
+                            stockInicial,
+                            (cantidad, cb) -> repository.reactivarYAgregarStock(p.getSku(), cantidad, cb),
+                            cantidad -> {
+                                Toast.makeText(this, getString(R.string.parecidos_reactivado, p.getNombre(), cantidad),
+                                        Toast.LENGTH_LONG).show();
+                                finish();
+                            },
+                            siCancela);
+                });
+            } else {
+                String destinoId = CadenaFusion.destino(p.getSku(), fusionadoEn::get);
+                ProductoInventario destino = activosPorId.get(destinoId);
+                if (destino == null) {
+                    detalle.setText(getString(R.string.parecidos_detalle_fusionado_de_baja, p.getSku(), destinoId));
+                    boton.setVisibility(View.GONE);
+                } else {
+                    detalle.setText(getString(R.string.parecidos_detalle_fusionado, p.getSku(),
+                            destino.getNombre(), destino.getSku()));
+                    boton.setText(getString(R.string.agregar_stock_a_destino, destino.getNombre()));
+                    boton.setOnClickListener(v -> {
+                        dialogo.dismiss();
+                        DialogoStockBodega.mostrar(this, destino, stockInicial,
+                                cantidad -> {
+                                    Toast.makeText(this, getString(R.string.parecidos_stock_agregado, cantidad,
+                                            destino.getNombre()), Toast.LENGTH_LONG).show();
+                                    finish();
+                                },
+                                siCancela);
+                    });
+                }
+            }
+            contenedor.addView(fila);
+        }
+    }
+
+    private static List<ProductoInventario> unir(List<ProductoInventario> a, List<ProductoInventario> b) {
+        List<ProductoInventario> r = new ArrayList<>(a);
+        r.addAll(b);
+        return r;
     }
 
     /** "Es un producto distinto": se confirma, se crea y se marca como distinto de los parecidos. */

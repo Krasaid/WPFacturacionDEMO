@@ -78,6 +78,56 @@ public class InventarioRepository {
                 });
     }
 
+    /** Productos dados de baja (fusionados o eliminados), una sola lectura del servidor. */
+    public void consultarProductosInactivos(ProductosCallback callback) {
+        getDb().collection("inventario_maestro").whereEqualTo("activo", false)
+                .get(Source.SERVER)
+                .addOnSuccessListener(snapshot -> {
+                    List<ProductoInventario> productos = new ArrayList<>();
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                        productos.add(ProductoInventario.desde(doc));
+                    }
+                    callback.onCambio(productos);
+                })
+                .addOnFailureListener(callback::onError);
+    }
+
+    /**
+     * Reactiva un producto eliminado (igual que Reactivar) y suma unidades a su bodega, en una sola
+     * transacción. No se usa con productos fusionados: su stock pasó al que se quedó. El id de
+     * operación (reactivacion_id) evita sumar dos veces en un reintento del SDK.
+     */
+    public void reactivarYAgregarStock(String sku, long cantidad, SimpleCallback callback) {
+        FirebaseFirestore db = getDb();
+        DocumentReference ref = db.collection("inventario_maestro").document(sku);
+        String operacionId = db.collection("inventario_maestro").document().getId();
+
+        db.runTransaction(transaction -> {
+            DocumentSnapshot producto = transaction.get(ref);
+            if (operacionId.equals(producto.getString("reactivacion_id"))) return null;
+            if (!producto.exists()) {
+                throw new FirebaseFirestoreException(texto(R.string.fusion_no_encontrado, sku),
+                        FirebaseFirestoreException.Code.INVALID_ARGUMENT);
+            }
+            String nombre = producto.getString("nombre") != null ? producto.getString("nombre") : sku;
+            if (producto.getString("fusionado_en") != null) {
+                throw new FirebaseFirestoreException(texto(R.string.reactivar_fusionado, nombre),
+                        FirebaseFirestoreException.Code.INVALID_ARGUMENT);
+            }
+            Long sa = producto.getLong("stock_almacen");
+
+            Map<String, Object> cambios = new HashMap<>();
+            cambios.put("activo", true);
+            cambios.put("eliminado_el", FieldValue.delete());
+            cambios.put("reactivado_el", FieldValue.serverTimestamp());
+            cambios.put("reactivacion_id", operacionId);
+            cambios.put("stock_almacen", (sa != null ? sa : 0) + cantidad);
+            transaction.update(ref, cambios);
+            return null;
+        }).addOnSuccessListener(v -> callback.onExito())
+          .addOnFailureListener(e -> callback.onError(e.getMessage()));
+    }
+
     /**
      * Vuelve a activar un producto fusionado o eliminado. No devuelve stock: queda con el
      * stock_almacen que tenga (0 si fue fusionado). Quita las marcas de baja para que los reportes
