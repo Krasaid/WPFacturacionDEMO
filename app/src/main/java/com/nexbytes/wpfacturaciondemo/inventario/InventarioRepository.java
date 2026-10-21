@@ -2,6 +2,8 @@ package com.nexbytes.wpfacturaciondemo.inventario;
 
 import android.util.Log;
 
+import androidx.annotation.Nullable;
+
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
@@ -179,12 +181,39 @@ public class InventarioRepository {
                 .addOnFailureListener(e -> callback.onError(e.getMessage()));
     }
 
+    public interface EnvioCallback {
+        void onExito();
+        /**
+         * El carrito ya tiene el producto a otro precio base. No se envió nada: preguntar al admin
+         * y volver a llamar con actualizarPrecio = true (precio del inventario) o false (el del carrito).
+         */
+        void onPrecioDistinto(double precioCarrito, double precioInventario);
+        void onError(String mensaje);
+    }
+
+    /** Lanzada dentro de la transacción para cortarla sin escribir; el SDK no la reintenta. */
+    private static final class PrecioDistintoException extends RuntimeException {
+        final double precioCarrito;
+        final double precioInventario;
+
+        PrecioDistintoException(double precioCarrito, double precioInventario) {
+            super("Precio del carrito distinto al del inventario");
+            this.precioCarrito = precioCarrito;
+            this.precioInventario = precioInventario;
+        }
+    }
+
     /**
      * Mueve stock del almacén a un carrito, de forma atómica, y deja el movimiento ENVIO.
      * El id del movimiento se genera antes: si un reintento del SDK lo encuentra ya escrito,
      * el envío anterior sí se aplicó y no se suma otra vez.
+     *
+     * @param actualizarPrecio si el carrito ya tiene el producto a otro precio base: true lo cambia al
+     *                         del inventario, false conserva el del carrito, null no envía y llama a
+     *                         {@link EnvioCallback#onPrecioDistinto} para preguntar.
      */
-    public void transferirStockACarrito(String sku, String carritoId, long cantidad, SimpleCallback callback) {
+    public void transferirStockACarrito(String sku, String carritoId, long cantidad,
+                                        @Nullable Boolean actualizarPrecio, EnvioCallback callback) {
         FirebaseFirestore db = getDb();
         DocumentReference refMaestro = db.collection("inventario_maestro").document(sku);
         DocumentReference refStockCarrito = db.collection("carritos").document(carritoId)
@@ -208,13 +237,12 @@ public class InventarioRepository {
             Long sa = snapMaestro.getLong("stock_almacen");
             long stockAlmacen = sa != null ? sa : 0;
 
+            // OUT_OF_RANGE no lo reintenta el SDK (ABORTED sí, 5 veces)
             if (stockAlmacen < cantidad) {
                 throw new FirebaseFirestoreException("Stock insuficiente en el almacén",
-                        FirebaseFirestoreException.Code.ABORTED);
+                        FirebaseFirestoreException.Code.OUT_OF_RANGE);
             }
 
-            Double pb = snapMaestro.getDouble("precio_base");
-            double precioBase = pb != null ? pb : 0;
             String nombreProducto = snapMaestro.getString("nombre");
 
             Long dm = snapMaestro.getLong("descuento_max");
@@ -223,28 +251,59 @@ public class InventarioRepository {
             Long cd = snapStockCarrito.getLong("cantidad_disponible");
             long cantidadActualCarrito = snapStockCarrito.exists() && cd != null ? cd : 0;
 
-            Double pc = snapMaestro.getDouble("precio_compra");
-            double precioCompra = pc != null ? pc : 0;
+            // El precio congelado del carrito solo cambia si el admin lo decide
+            double baseCarrito = valor(snapStockCarrito.getDouble("precio_base_congelado"));
+            double baseMaestro = valor(snapMaestro.getDouble("precio_base"));
+            PreciosEnvio.Resultado precios = PreciosEnvio.resolver(snapStockCarrito.exists(),
+                    baseCarrito, valor(snapStockCarrito.getDouble("precio_compra_congelado")),
+                    baseMaestro, valor(snapMaestro.getDouble("precio_compra")),
+                    actualizarPrecio);
+            if (precios.requiereDecision()) {
+                throw new PrecioDistintoException(baseCarrito, baseMaestro);
+            }
 
             // Descuento atómico del almacén central
             transaction.update(refMaestro, "stock_almacen", stockAlmacen - cantidad);
 
-            // Suma (o crea) el stock del carrito, con el precio congelado al momento de la transferencia
+            // Suma (o crea) el stock del carrito
             Map<String, Object> nuevoStock = new HashMap<>();
             nuevoStock.put("nombre_producto", nombreProducto);
-            nuevoStock.put("precio_base_congelado", precioBase);
-            nuevoStock.put("precio_compra_congelado", precioCompra);
+            nuevoStock.put("precio_base_congelado", precios.getPrecioBase());
+            nuevoStock.put("precio_compra_congelado", precios.getPrecioCompra());
             nuevoStock.put("cantidad_disponible", cantidadActualCarrito + cantidad);
             nuevoStock.put("descuento_max", descuentoMax);
             transaction.set(refStockCarrito, nuevoStock);
 
-            transaction.set(refMovimiento, MovimientosRepository.datos(MovimientoStock.ENVIO, sku, nombreProducto,
-                    cantidad, cantidadActualCarrito, cantidadActualCarrito + cantidad, null));
+            Map<String, Object> movimiento = MovimientosRepository.datos(MovimientoStock.ENVIO, sku, nombreProducto,
+                    cantidad, cantidadActualCarrito, cantidadActualCarrito + cantidad, null);
+            movimiento.put("precio_cambiado", precios.isPrecioCambiado());
+            if (precios.isPrecioCambiado()) {
+                movimiento.put("precio_anterior", baseCarrito);
+                movimiento.put("precio_nuevo", precios.getPrecioBase());
+            }
+            transaction.set(refMovimiento, movimiento);
 
             return null;
         }).addOnSuccessListener(v -> callback.onExito())
-          .addOnFailureListener(e -> callback.onError(e.getMessage()));
+          .addOnFailureListener(e -> {
+              PrecioDistintoException precio = precioDistintoEn(e);
+              if (precio != null) {
+                  callback.onPrecioDistinto(precio.precioCarrito, precio.precioInventario);
+              } else {
+                  callback.onError(e.getMessage());
+              }
+          });
     }
+
+    @Nullable
+    private static PrecioDistintoException precioDistintoEn(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof PrecioDistintoException) return (PrecioDistintoException) t;
+        }
+        return null;
+    }
+
+    private static double valor(Double d) { return d != null ? d : 0; }
 
     /**
      * Retira el stock de un carrito, devuelve las unidades al almacén central y deja el movimiento

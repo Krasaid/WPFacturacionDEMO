@@ -110,8 +110,12 @@ public class MovimientosRepository {
                 doc.getString("nombre"),
                 doc.getString("ref"),
                 ts != null ? ts.toDate() : null,
-                Boolean.TRUE.equals(doc.getBoolean("al_almacen")));
+                Boolean.TRUE.equals(doc.getBoolean("al_almacen")),
+                Boolean.TRUE.equals(doc.getBoolean("precio_cambiado")),
+                decimal(doc.getDouble("precio_anterior")),
+                decimal(doc.getDouble("precio_nuevo")));
     }
 
     private static long largo(Long valor) { return valor != null ? valor : 0; }
+    private static double decimal(Double valor) { return valor != null ? valor : 0; }
 }

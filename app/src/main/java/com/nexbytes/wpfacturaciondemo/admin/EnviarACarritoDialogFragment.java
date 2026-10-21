@@ -12,6 +12,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.DialogFragment;
 
@@ -88,25 +89,37 @@ public class EnviarACarritoDialogFragment extends DialogFragment {
                 String nombreCarritoDoc = carritos.get(pos).getString("nombre");
                 String nombreCarrito = nombreCarritoDoc != null ? nombreCarritoDoc : carritoId;
 
-                repository.transferirStockACarrito(sku, carritoId, cantidad,
-                        new InventarioRepository.SimpleCallback() {
-                            @Override public void onExito() {
-                                if (!isAdded()) return;
-                                Toast.makeText(getContext(),
-                                        getString(R.string.enviado_a_carrito, cantidad, nombreCarrito),
-                                        Toast.LENGTH_LONG).show();
-                                dialog.dismiss();
-                            }
-                            @Override public void onError(String mensaje) {
-                                if (!isAdded()) return;
-                                btnEnviar.setEnabled(true);
-                                Toast.makeText(getContext(), mensaje, Toast.LENGTH_LONG).show();
-                            }
-                        });
+                enviar(dialog, btnEnviar, sku, carritoId, nombreCarrito, cantidad, null);
             });
         });
 
         return dialog;
+    }
+
+    /** actualizarPrecio null: primer intento; si el carrito tiene otro precio, se pregunta y se reintenta. */
+    private void enviar(AlertDialog dialog, Button btnEnviar, String sku, String carritoId,
+                        String nombreCarrito, long cantidad, @Nullable Boolean actualizarPrecio) {
+        repository.transferirStockACarrito(sku, carritoId, cantidad, actualizarPrecio,
+                new InventarioRepository.EnvioCallback() {
+                    @Override public void onExito() {
+                        if (!isAdded()) return;
+                        Toast.makeText(getContext(),
+                                getString(R.string.enviado_a_carrito, cantidad, nombreCarrito),
+                                Toast.LENGTH_LONG).show();
+                        dialog.dismiss();
+                    }
+                    @Override public void onPrecioDistinto(double precioCarrito, double precioInventario) {
+                        if (!isAdded()) return;
+                        PreguntaPrecioEnvio.mostrar(requireContext(), precioCarrito, precioInventario,
+                                actualizar -> enviar(dialog, btnEnviar, sku, carritoId, nombreCarrito, cantidad, actualizar),
+                                () -> btnEnviar.setEnabled(true));
+                    }
+                    @Override public void onError(String mensaje) {
+                        if (!isAdded()) return;
+                        btnEnviar.setEnabled(true);
+                        Toast.makeText(getContext(), mensaje, Toast.LENGTH_LONG).show();
+                    }
+                });
     }
 
     private void cargarCarritos(Spinner spinner, String sku) {

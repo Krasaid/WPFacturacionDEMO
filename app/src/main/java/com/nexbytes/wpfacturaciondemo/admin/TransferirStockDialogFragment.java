@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.Toast;
@@ -64,43 +65,62 @@ public class TransferirStockDialogFragment extends DialogFragment {
                     spinnerProducto.setAdapter(adapter);
                 });
 
-        return new AlertDialog.Builder(getContext())
+        AlertDialog dialog = new AlertDialog.Builder(getContext())
                 .setTitle(R.string.transferir_stock)
                 .setView(view)
-                .setPositiveButton(R.string.transferir, (dialog, which) -> {
-                    int posSeleccionada = spinnerProducto.getSelectedItemPosition();
-                    if (posSeleccionada < 0 || posSeleccionada >= productosDisponibles.size()) return;
-
-                    ProductoInventario producto = productosDisponibles.get(posSeleccionada);
-                    long cantidad = parseLongSeguro(editCantidad.getText().toString());
-
-                    if (cantidad <= 0) {
-                        Toast.makeText(getContext(), R.string.cantidad_invalida, Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    if (cantidad > producto.getStockAlmacen()) {
-                        Toast.makeText(getContext(), R.string.stock_insuficiente, Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-
-                    if (carritoId != null) {
-                        repository.transferirStockACarrito(producto.getSku(), carritoId, cantidad,
-                                new InventarioRepository.SimpleCallback() {
-                                    @Override public void onExito() {
-                                        if (getContext() != null) {
-                                            Toast.makeText(getContext(), R.string.stock_transferido, Toast.LENGTH_SHORT).show();
-                                        }
-                                    }
-                                    @Override public void onError(String mensaje) {
-                                        if (getContext() != null) {
-                                            Toast.makeText(getContext(), mensaje, Toast.LENGTH_SHORT).show();
-                                        }
-                                    }
-                                });
-                    }
-                })
+                .setPositiveButton(R.string.transferir, null)
                 .setNegativeButton(R.string.cancelar, null)
                 .create();
+
+        // El diálogo se cierra solo al terminar: si el carrito tiene otro precio hay que preguntar antes
+        dialog.setOnShowListener(d -> {
+            Button btnTransferir = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            btnTransferir.setOnClickListener(v -> {
+                int posSeleccionada = spinnerProducto.getSelectedItemPosition();
+                if (posSeleccionada < 0 || posSeleccionada >= productosDisponibles.size()) return;
+
+                ProductoInventario producto = productosDisponibles.get(posSeleccionada);
+                long cantidad = parseLongSeguro(editCantidad.getText().toString());
+
+                if (cantidad <= 0) {
+                    Toast.makeText(getContext(), R.string.cantidad_invalida, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (cantidad > producto.getStockAlmacen()) {
+                    Toast.makeText(getContext(), R.string.stock_insuficiente, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (carritoId == null) return;
+
+                btnTransferir.setEnabled(false);
+                transferir(dialog, btnTransferir, producto.getSku(), carritoId, cantidad, null);
+            });
+        });
+        return dialog;
+    }
+
+    /** actualizarPrecio null: primer intento; si el carrito tiene otro precio, se pregunta y se reintenta. */
+    private void transferir(AlertDialog dialog, Button btnTransferir, String sku, String carritoId,
+                            long cantidad, @Nullable Boolean actualizarPrecio) {
+        repository.transferirStockACarrito(sku, carritoId, cantidad, actualizarPrecio,
+                new InventarioRepository.EnvioCallback() {
+                    @Override public void onExito() {
+                        if (!isAdded()) return;
+                        Toast.makeText(getContext(), R.string.stock_transferido, Toast.LENGTH_SHORT).show();
+                        dialog.dismiss();
+                    }
+                    @Override public void onPrecioDistinto(double precioCarrito, double precioInventario) {
+                        if (!isAdded()) return;
+                        PreguntaPrecioEnvio.mostrar(requireContext(), precioCarrito, precioInventario,
+                                actualizar -> transferir(dialog, btnTransferir, sku, carritoId, cantidad, actualizar),
+                                () -> btnTransferir.setEnabled(true));
+                    }
+                    @Override public void onError(String mensaje) {
+                        if (!isAdded()) return;
+                        btnTransferir.setEnabled(true);
+                        Toast.makeText(getContext(), mensaje, Toast.LENGTH_LONG).show();
+                    }
+                });
     }
 
     private long parseLongSeguro(String texto) {

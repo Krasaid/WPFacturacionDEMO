@@ -141,6 +141,23 @@ Qué controla cada condición:
 
 ---
 
+## Fase 3: el precio del carrito no cambia sin aviso (sin reglas nuevas)
+
+Al enviar stock a un carrito que ya tiene el producto con otro `precio_base_congelado`, la
+transacción se corta sin escribir nada y la app pregunta al admin:
+
+- **Actualizar**: `precio_base_congelado` y `precio_compra_congelado` pasan a los del inventario.
+- **Mantener**: se suman las unidades y el carrito conserva los dos precios.
+
+Si los precios base son iguales, no pregunta y conserva el costo del carrito (solo lo rellena
+si falta), igual que `actualizarProducto`.
+
+El movimiento `ENVIO` lleva `precio_cambiado` (true/false) y, si cambió, `precio_anterior` y
+`precio_nuevo`. La regla de movimientos de la fase 2 no limita los campos, así que no hace
+falta cambiarla. El documento de stock que escribe el admin tiene los mismos campos de siempre.
+
+---
+
 ## Orden de despliegue
 
 1. Pegar en la consola las reglas nuevas de las fases 1 y 2.

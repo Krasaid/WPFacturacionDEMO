@@ -157,3 +157,7 @@ en el inventario y después envió más unidades, todas las unidades del carrito
 también) pasan al precio nuevo. Para confirmarlo, compare `precio_base_congelado` del carrito
 con `precio_base` del maestro y con `precio_base_unitario` de los `items` de ventas
 anteriores: si cambió justo después de un envío, es esto.
+
+Desde la versión con el blindaje de ventas, si el carrito ya tiene el producto a otro precio,
+el envío pregunta al administrador si actualiza el precio del carrito o lo conserva, y el
+historial del carrito marca los envíos que cambiaron el precio.

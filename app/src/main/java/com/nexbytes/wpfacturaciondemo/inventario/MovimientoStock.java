@@ -27,10 +27,14 @@ public class MovimientoStock {
     private final String ref;
     private final Date fecha;
     private final boolean alAlmacen;
+    private final boolean precioCambiado;
+    private final double precioAnterior;
+    private final double precioNuevo;
 
     public MovimientoStock(String tipo, String productoId, String nombreProducto, long cantidad,
                            long antes, long despues, String uid, String nombre, @Nullable String ref,
-                           @Nullable Date fecha, boolean alAlmacen) {
+                           @Nullable Date fecha, boolean alAlmacen,
+                           boolean precioCambiado, double precioAnterior, double precioNuevo) {
         this.tipo = tipo;
         this.productoId = productoId;
         this.nombreProducto = nombreProducto;
@@ -42,6 +46,9 @@ public class MovimientoStock {
         this.ref = ref;
         this.fecha = fecha;
         this.alAlmacen = alAlmacen;
+        this.precioCambiado = precioCambiado;
+        this.precioAnterior = precioAnterior;
+        this.precioNuevo = precioNuevo;
     }
 
     public String getTipo() { return tipo; }
@@ -56,6 +63,10 @@ public class MovimientoStock {
     @Nullable public Date getFecha() { return fecha; }
     /** Anulación de un producto ya retirado: antes/después son del almacén, no del carrito. */
     public boolean isAlAlmacen() { return alAlmacen; }
+    /** Envío en el que el admin cambió el precio base congelado del carrito al del inventario. */
+    public boolean isPrecioCambiado() { return precioCambiado; }
+    public double getPrecioAnterior() { return precioAnterior; }
+    public double getPrecioNuevo() { return precioNuevo; }
 
     /** Cantidad con signo según su efecto en el carrito: VENTA y RETIRO restan, el resto suma. */
     public static long cantidadConSigno(String tipo, long cantidad) {
