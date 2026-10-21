@@ -69,6 +69,21 @@ public final class ReglasFusion {
                                                    double baseMaestroSeQueda, double compraMaestroSeQueda,
                                                    @Nullable Eleccion eleccion) {
         if (!existeSeQueda) {
+            // Se crea el doc del que se queda. Si su precio de inventario no es el que tienen hoy
+            // las unidades del duplicado en este carrito, el admin elige:
+            // DUPLICADO = mantener el precio actual del carrito, SE_QUEDA = precio del inventario.
+            boolean distintoAlInventario = !PreciosEnvio.mismoPrecio(baseMaestroSeQueda, baseDuplicado);
+            if (distintoAlInventario && cantDuplicado > 0) {
+                if (eleccion != null && eleccion.lado == Lado.DUPLICADO
+                        && PreciosEnvio.mismoPrecio(eleccion.precioMostrado, baseDuplicado)) {
+                    double compra = compraDuplicado > 0 ? compraDuplicado : compraMaestroSeQueda;
+                    return new ResultadoCarrito(false, true, baseDuplicado, compra, 0, cantDuplicado);
+                }
+                if (eleccion == null || eleccion.lado != Lado.SE_QUEDA
+                        || !PreciosEnvio.mismoPrecio(eleccion.precioMostrado, baseMaestroSeQueda)) {
+                    return new ResultadoCarrito(true, true, baseMaestroSeQueda, compraMaestroSeQueda, 0, cantDuplicado);
+                }
+            }
             double compra = compraMaestroSeQueda > 0 ? compraMaestroSeQueda : compraDuplicado;
             return new ResultadoCarrito(false, true, baseMaestroSeQueda, compra, 0, cantDuplicado);
         }

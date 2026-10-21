@@ -13,8 +13,10 @@ public class ReglasFusionTest {
 
     private static final double DELTA = 0.0001;
 
-    @Test public void siElQueSeQuedaNoEstaEnElCarritoSeCreaConSusPreciosDelInventario() {
-        ResultadoCarrito r = ReglasFusion.resolverCarrito(false, 0, 0, 0, 4, 10, 6, 12, 7, null);
+    // --- el que se queda no está en el carrito ---
+
+    @Test public void siNoEstaYElPrecioEsIgualSeCreaSinPreguntar() {
+        ResultadoCarrito r = ReglasFusion.resolverCarrito(false, 0, 0, 0, 4, 12, 6, 12, 7, null);
 
         assertFalse(r.requiereEleccion());
         assertTrue(r.isCreaDocumento());
@@ -24,11 +26,51 @@ public class ReglasFusionTest {
         assertEquals(4, r.getDespues());
     }
 
-    @Test public void alCrearSinCostoEnElInventarioUsaElCostoDelDuplicado() {
-        ResultadoCarrito r = ReglasFusion.resolverCarrito(false, 0, 0, 0, 4, 10, 6, 12, 0, null);
+    @Test public void siNoEstaConPrecioIgualYSinCostoEnElInventarioUsaElCostoDelDuplicado() {
+        ResultadoCarrito r = ReglasFusion.resolverCarrito(false, 0, 0, 0, 4, 12, 6, 12, 0, null);
 
         assertEquals(6, r.getPrecioCompra(), DELTA);
     }
+
+    @Test public void siNoEstaYElPrecioDelInventarioEsDistintoPideEleccion() {
+        ResultadoCarrito r = ReglasFusion.resolverCarrito(false, 0, 0, 0, 4, 10, 6, 12, 7, null);
+
+        assertTrue(r.requiereEleccion());
+        assertTrue(r.isCreaDocumento());
+    }
+
+    @Test public void siNoEstaYMantieneElPrecioDelCarritoConservaBaseYCostoDelCarrito() {
+        ResultadoCarrito r = ReglasFusion.resolverCarrito(false, 0, 0, 0, 4, 10, 6, 12, 7, Eleccion.duplicado(10));
+
+        assertFalse(r.requiereEleccion());
+        assertTrue(r.isCreaDocumento());
+        assertEquals(10, r.getPrecioBase(), DELTA);
+        assertEquals(6, r.getPrecioCompra(), DELTA);
+        assertEquals(4, r.getDespues());
+    }
+
+    @Test public void siNoEstaYEligeElPrecioDelInventarioTomaBaseYCostoDelInventario() {
+        ResultadoCarrito r = ReglasFusion.resolverCarrito(false, 0, 0, 0, 4, 10, 6, 12, 7, Eleccion.seQueda(12));
+
+        assertFalse(r.requiereEleccion());
+        assertEquals(12, r.getPrecioBase(), DELTA);
+        assertEquals(7, r.getPrecioCompra(), DELTA);
+    }
+
+    @Test public void siNoEstaYElInventarioCambioDesdeQueSePreguntoVuelveAPreguntar() {
+        // Se mostró $12 del inventario, pero ahora está a $13
+        assertTrue(ReglasFusion.resolverCarrito(false, 0, 0, 0, 4, 10, 6, 13, 7, Eleccion.seQueda(12))
+                .requiereEleccion());
+    }
+
+    @Test public void siNoEstaYElDuplicadoNoTieneUnidadesNoPregunta() {
+        ResultadoCarrito r = ReglasFusion.resolverCarrito(false, 0, 0, 0, 0, 10, 6, 12, 7, null);
+
+        assertFalse(r.requiereEleccion());
+        assertEquals(12, r.getPrecioBase(), DELTA);
+    }
+
+    // --- los dos están en el carrito ---
 
     @Test public void mismoPrecioSumaUnidadesSinPreguntar() {
         ResultadoCarrito r = ReglasFusion.resolverCarrito(true, 3, 10, 6, 4, 10, 5, 12, 7, null);

@@ -99,6 +99,25 @@ public class RevisarDuplicadosActivity extends AppCompatActivity implements Grup
         ProductoInventario seQueda = plan.getSeQueda();
         ProductoInventario duplicado = plan.getDuplicado();
 
+        if (!c.isExisteSeQueda()) {
+            // El que se queda no está en este carrito: precio actual del carrito o el de su inventario
+            new AlertDialog.Builder(this)
+                    .setTitle(getString(R.string.fusion_precio_titulo, c.getNombre()))
+                    .setMessage(getString(R.string.fusion_precio_mensaje_nuevo,
+                            nombre(duplicado), c.getBaseDuplicado(), nombre(seQueda), seQueda.getPrecioBase()))
+                    .setPositiveButton(getString(R.string.fusion_precio_actual_carrito, c.getBaseDuplicado()), (d, w) -> {
+                        elecciones.put(c.getCarritoId(), ReglasFusion.Eleccion.duplicado(c.getBaseDuplicado()));
+                        preguntarPrecios(plan, elecciones);
+                    })
+                    .setNegativeButton(getString(R.string.fusion_precio_inventario, seQueda.getPrecioBase()), (d, w) -> {
+                        elecciones.put(c.getCarritoId(), ReglasFusion.Eleccion.seQueda(seQueda.getPrecioBase()));
+                        preguntarPrecios(plan, elecciones);
+                    })
+                    .setNeutralButton(R.string.cancelar, null)
+                    .show();
+            return;
+        }
+
         new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.fusion_precio_titulo, c.getNombre()))
                 .setMessage(getString(R.string.fusion_precio_mensaje,
@@ -143,7 +162,7 @@ public class RevisarDuplicadosActivity extends AppCompatActivity implements Grup
             sb.append("\n");
             if (r.isCreaDocumento()) {
                 sb.append(getString(R.string.fusion_resumen_carrito_nuevo, c.getNombre(),
-                        c.getCantDuplicado(), r.getPrecioBase(), c.getBaseDuplicado()));
+                        c.getCantDuplicado(), r.getPrecioBase()));
             } else {
                 sb.append(getString(R.string.fusion_resumen_carrito, c.getNombre(), c.getCantDuplicado(),
                         r.getAntes(), r.getDespues(), r.getPrecioBase()));

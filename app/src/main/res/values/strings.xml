@@ -543,7 +543,10 @@
     <string name="fusion_resumen_bodega">• Bodega: pasan %1$d unidades (%2$d → %3$d).</string>
     <string name="fusion_resumen_bodega_vacia">• Bodega: el duplicado no tiene unidades.</string>
     <string name="fusion_resumen_carrito">• %1$s: pasan %2$d unidades (%3$d → %4$d), a $%5$.2f.</string>
-    <string name="fusion_resumen_carrito_nuevo">• %1$s: pasan %2$d unidades a $%3$.2f, el precio del inventario del que se queda (el duplicado estaba a $%4$.2f).</string>
+    <string name="fusion_resumen_carrito_nuevo">• %1$s: pasan %2$d unidades (el que se queda no estaba en este carrito), a $%3$.2f.</string>
+    <string name="fusion_precio_mensaje_nuevo">En este carrito, %1$s está a $%2$.2f. %3$s no está en el carrito y su precio de inventario es $%4$.2f. ¿Con qué precio quedan las unidades?</string>
+    <string name="fusion_precio_actual_carrito">$%1$.2f (precio actual en el carrito)</string>
+    <string name="fusion_precio_inventario">$%1$.2f (precio del inventario del que se queda)</string>
     <string name="fusion_resumen_inactivo">• %1$s (%2$s) queda inactivo, con 0 en bodega y fuera de los carritos. No se borra.</string>
     <string name="fusion_resumen_catalogo">• Se despublica del catálogo web (sus fotos se conservan).</string>
     <string name="fusion_resumen_ventas">• Sus ventas anteriores se conservan con su código.</string>

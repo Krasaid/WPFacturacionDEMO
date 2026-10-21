@@ -62,6 +62,16 @@ carrito, `crearTicket` lee `inventario_maestro/{id}` para saber si fue fusionado
   `isAdmin()`. `uid` y `timestamp` se escriben igual que en los demás movimientos.
 - `catalogo_publico`: el admin ya despublica desde el panel del catálogo.
 
+### Precios en cada carrito
+
+- Los dos están en el carrito con unidades del duplicado y distinto `precio_base_congelado`:
+  el admin elige el precio del que se queda o el del duplicado (con su costo).
+- El que se queda **no** está en el carrito y su `precio_base` de inventario es distinto del
+  precio congelado del duplicado: el admin elige "precio actual en el carrito" (se conservan
+  `precio_base_congelado` y `precio_compra_congelado` del duplicado) o "precio del inventario
+  del que se queda".
+- Precios iguales, o el duplicado sin unidades en ese carrito: no se pregunta.
+
 ### Reintentos y cambios a mitad de camino
 
 - El id de operación se genera antes de la transacción y se guarda en `fusion_id` del
