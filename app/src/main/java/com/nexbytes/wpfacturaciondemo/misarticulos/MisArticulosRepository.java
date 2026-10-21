@@ -42,6 +42,11 @@ public class MisArticulosRepository {
     /** Por consulta de items. Si se llega, el resultado puede estar incompleto y no se guarda. */
     private static final int LIMITE_ITEMS = 5000;
 
+    /** Productos fusionados (sku -> fusionado_en): cambian poco, se guardan en memoria un rato. */
+    private static final long VIGENCIA_FUSIONES_MS = 5 * 60 * 1000;
+    private static Map<String, String> fusionesEnMemoria;
+    private static long fusionesLeidasEn;
+
     /** Lecturas y escrituras de la caché, fuera del hilo principal. */
     private static final ExecutorService DISCO = Executors.newSingleThreadExecutor();
 
@@ -104,7 +109,7 @@ public class MisArticulosRepository {
         }
 
         // Productos fusionados: se unen al que se quedó al combinar (inventario_maestro es legible)
-        Task<QuerySnapshot> tFusionados = db.collection("inventario_maestro").whereEqualTo("activo", false).get();
+        Task<Map<String, String>> tFusionados = fusiones(db);
 
         List<Task<QuerySnapshot>> tItems = new ArrayList<>();
         for (PlanConsulta.Rango r : rangos) {
@@ -146,12 +151,7 @@ public class MisArticulosRepository {
                 for (DocumentSnapshot v : tAnuladas.getResult().getDocuments()) anuladas.add(v.getId());
             }
             // Sin la lista de fusionados se muestra igual, sin unificarlos
-            Map<String, String> fusionadoEn = new HashMap<>();
-            if (tFusionados.isSuccessful()) {
-                for (DocumentSnapshot p : tFusionados.getResult().getDocuments()) {
-                    if (p.getString("fusionado_en") != null) fusionadoEn.put(p.getId(), p.getString("fusionado_en"));
-                }
-            }
+            Map<String, String> fusionadoEn = tFusionados.isSuccessful() ? tFusionados.getResult() : new HashMap<>();
 
             boolean completo = true;
             Map<String, ResumenArticulos.Dia> nuevos = new HashMap<>();
@@ -176,6 +176,30 @@ public class MisArticulosRepository {
             todos.addAll(nuevos.values());
             callback.onExito(ResumenArticulos.combinar(todos, fusionadoEn::get), completo);
         });
+    }
+
+    /**
+     * sku -> fusionado_en de los productos dados de baja. Se lee una vez y se reutiliza unos
+     * minutos (entre Hoy, Mes y los cambios de fecha), para no pagar esas lecturas en cada apertura.
+     */
+    private static Task<Map<String, String>> fusiones(FirebaseFirestore db) {
+        synchronized (MisArticulosRepository.class) {
+            if (fusionesEnMemoria != null && System.currentTimeMillis() - fusionesLeidasEn < VIGENCIA_FUSIONES_MS) {
+                return Tasks.forResult(fusionesEnMemoria);
+            }
+        }
+        return db.collection("inventario_maestro").whereEqualTo("activo", false).get()
+                .continueWith(t -> {
+                    Map<String, String> mapa = new HashMap<>();
+                    for (DocumentSnapshot p : t.getResult().getDocuments()) {
+                        if (p.getString("fusionado_en") != null) mapa.put(p.getId(), p.getString("fusionado_en"));
+                    }
+                    synchronized (MisArticulosRepository.class) {
+                        fusionesEnMemoria = mapa;
+                        fusionesLeidasEn = System.currentTimeMillis();
+                    }
+                    return mapa;
+                });
     }
 
     private static ResumenArticulos.Item itemDesde(DocumentSnapshot doc) {
