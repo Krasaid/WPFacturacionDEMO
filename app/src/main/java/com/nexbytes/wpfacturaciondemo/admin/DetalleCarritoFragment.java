@@ -54,6 +54,11 @@ public class DetalleCarritoFragment extends Fragment implements StockCarritoAdap
         StockCarritoAdapter adapter = new StockCarritoAdapter(new ArrayList<>(), this);
         recyclerView.setAdapter(adapter);
 
+        String nombreCarrito = getArguments() != null ? getArguments().getString(ARG_NOMBRE) : null;
+        view.findViewById(R.id.btn_historial_carrito).setOnClickListener(v ->
+                HistorialMovimientosDialogFragment.delCarrito(carritoId, nombreCarrito)
+                        .show(getChildFragmentManager(), "historial_carrito"));
+
         FloatingActionButton fab = view.findViewById(R.id.fab_transferir_stock);
         fab.setOnClickListener(v -> TransferirStockDialogFragment.newInstance(carritoId)
                 .show(getChildFragmentManager(), "transferir_stock"));
@@ -109,7 +114,7 @@ public class DetalleCarritoFragment extends Fragment implements StockCarritoAdap
     @Override
     public void onVerHistorial(ItemStockCarrito item) {
         if (!isAdded()) return;
-        HistorialMovimientosDialogFragment.newInstance(carritoId, item.getSku(), item.getNombreProducto())
+        HistorialMovimientosDialogFragment.delProducto(carritoId, item.getSku(), item.getNombreProducto())
                 .show(getChildFragmentManager(), "historial_movimientos");
     }
 

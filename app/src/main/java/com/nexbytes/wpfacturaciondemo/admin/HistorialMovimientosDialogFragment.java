@@ -20,7 +20,10 @@ import com.nexbytes.wpfacturaciondemo.util.EstadoListaHelper;
 
 import java.util.List;
 
-/** Movimientos de stock de un producto en un carrito, del más reciente al más antiguo. */
+/**
+ * Movimientos de stock de un carrito, del más reciente al más antiguo: de un producto o de todo
+ * el carrito (este último incluye productos ya retirados, que no aparecen en la lista de stock).
+ */
 public class HistorialMovimientosDialogFragment extends DialogFragment {
 
     private static final String ARG_CARRITO_ID = "carrito_id";
@@ -29,7 +32,16 @@ public class HistorialMovimientosDialogFragment extends DialogFragment {
 
     private final MovimientosRepository repository = new MovimientosRepository();
 
-    public static HistorialMovimientosDialogFragment newInstance(String carritoId, String sku, String nombre) {
+    /** Todos los productos del carrito. */
+    public static HistorialMovimientosDialogFragment delCarrito(String carritoId, @Nullable String nombreCarrito) {
+        return crear(carritoId, null, nombreCarrito);
+    }
+
+    public static HistorialMovimientosDialogFragment delProducto(String carritoId, String sku, String nombreProducto) {
+        return crear(carritoId, sku, nombreProducto);
+    }
+
+    private static HistorialMovimientosDialogFragment crear(String carritoId, @Nullable String sku, @Nullable String nombre) {
         HistorialMovimientosDialogFragment f = new HistorialMovimientosDialogFragment();
         Bundle args = new Bundle();
         args.putString(ARG_CARRITO_ID, carritoId);
@@ -50,28 +62,34 @@ public class HistorialMovimientosDialogFragment extends DialogFragment {
         View view = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_historial_movimientos, null);
         RecyclerView recycler = view.findViewById(R.id.recycler_movimientos);
         recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
-        MovimientoAdapter adapter = new MovimientoAdapter();
+        boolean todoElCarrito = sku == null;
+        MovimientoAdapter adapter = new MovimientoAdapter(todoElCarrito);
         recycler.setAdapter(adapter);
         EstadoListaHelper estado = new EstadoListaHelper(view, recycler);
 
         cargar(carritoId, sku, adapter, estado);
 
+        String titulo = todoElCarrito
+                ? getString(R.string.historial_carrito_titulo, nombre != null ? nombre : carritoId)
+                : getString(R.string.historial_movimientos_titulo, nombre != null ? nombre : sku);
+
         return new AlertDialog.Builder(requireContext())
-                .setTitle(getString(R.string.historial_movimientos_titulo, nombre != null ? nombre : sku))
+                .setTitle(titulo)
                 .setView(view)
                 .setPositiveButton(R.string.cerrar, null)
                 .create();
     }
 
-    private void cargar(String carritoId, String sku, MovimientoAdapter adapter, EstadoListaHelper estado) {
+    private void cargar(String carritoId, @Nullable String sku, MovimientoAdapter adapter, EstadoListaHelper estado) {
         estado.mostrarCargando();
-        repository.consultarPorProducto(carritoId, sku, new MovimientosRepository.MovimientosCallback() {
+        MovimientosRepository.MovimientosCallback callback = new MovimientosRepository.MovimientosCallback() {
             @Override
             public void onExito(List<MovimientoStock> movimientos) {
                 if (!isAdded()) return;
                 adapter.actualizar(movimientos);
                 if (movimientos.isEmpty()) {
-                    estado.mostrarVacio(R.string.sin_movimientos, R.drawable.ic_historial);
+                    estado.mostrarVacio(sku == null ? R.string.sin_movimientos_carrito : R.string.sin_movimientos,
+                            R.drawable.ic_historial);
                 } else {
                     estado.mostrarContenido();
                 }
@@ -83,6 +101,12 @@ public class HistorialMovimientosDialogFragment extends DialogFragment {
                 estado.mostrarError(ErroresFirestore.traducir(requireContext(), e),
                         () -> cargar(carritoId, sku, adapter, estado));
             }
-        });
+        };
+
+        if (sku == null) {
+            repository.consultarPorCarrito(carritoId, callback);
+        } else {
+            repository.consultarPorProducto(carritoId, sku, callback);
+        }
     }
 }

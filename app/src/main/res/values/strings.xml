@@ -485,6 +485,9 @@
     <!-- Historial de movimientos de stock -->
     <string name="historial_movimientos">Historial</string>
     <string name="historial_movimientos_titulo">Historial: %1$s</string>
+    <string name="historial_del_carrito">Historial del carrito</string>
+    <string name="historial_carrito_titulo">Historial del carrito: %1$s</string>
+    <string name="sin_movimientos_carrito">Sin movimientos registrados en este carrito</string>
     <string name="sin_movimientos">Sin movimientos registrados para este producto</string>
     <string name="cerrar">Cerrar</string>
     <string name="movimiento_venta">Venta</string>

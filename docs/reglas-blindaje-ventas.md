@@ -114,22 +114,30 @@ sus reglas):
     match /carritos/{carritoId}/movimientos/{movId} {
       allow read: if isAdmin();
       allow create: if puedeVender()
+        && (isAdmin() || getUserData().carrito_activo_id == carritoId)
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.timestamp == request.time;
+        && request.resource.data.timestamp == request.time
+        && request.resource.data.tipo in ['VENTA', 'ANULACION', 'ENVIO', 'RETIRO', 'FUSION'];
       allow update, delete: if false;
     }
 ```
 
-### Verifique antes de desplegar
+Qué controla cada condición:
 
-1. **`puedeVender()` debe ser verdadero también para el ADMIN.** El admin crea movimientos
-   al enviar, retirar y anular. Si `puedeVender()` es solo para vendedores, cambie la condición
-   a `(isAdmin() || puedeVender())`. Si no, cada envío y retiro fallará con
-   `PERMISSION_DENIED`.
-2. Si `puedeVender()` recibe el carrito como parámetro en sus reglas, páselo:
-   `puedeVender(carritoId)`.
-3. El índice compuesto `movimientos (producto_id ASC, timestamp DESC)` ya está en
-   `firestore.indexes.json`. Sin él, la pantalla "Historial" muestra un error de configuración.
+- `puedeVender()`: incluye al ADMIN (confirmado), que crea movimientos al enviar, retirar y anular.
+- `isAdmin() || carrito_activo_id == carritoId`: un vendedor solo escribe en el historial de
+  **su** carrito actual. La app lo cumple: el vendedor vende en su carrito activo y solo puede
+  anular ventas de ese carrito.
+- `uid` y `timestamp`: el movimiento dice quién lo hizo y la hora la pone el servidor.
+- `tipo`: solo tipos conocidos. `FUSION` queda permitido en la regla, pero la app todavía no
+  escribe movimientos de ese tipo.
+
+### Índices
+
+- Historial de un producto: `movimientos (producto_id ASC, timestamp DESC)`, ya en
+  `firestore.indexes.json`. Sin él, "Historial" de un producto muestra un error de configuración.
+- "Historial del carrito" (todos los productos) ordena solo por `timestamp`: lo resuelve el
+  índice automático de un campo, no necesita índice compuesto.
 
 ---
 

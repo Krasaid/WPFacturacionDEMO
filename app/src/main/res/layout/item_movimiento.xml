@@ -8,6 +8,15 @@
     android:paddingEnd="20dp"
     android:paddingBottom="10dp">
 
+    <TextView
+        android:id="@+id/txt_producto_movimiento"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/rojo_texto"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

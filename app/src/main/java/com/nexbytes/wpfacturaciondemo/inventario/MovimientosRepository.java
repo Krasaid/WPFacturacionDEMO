@@ -81,6 +81,22 @@ public class MovimientosRepository {
                 .addOnFailureListener(callback::onError);
     }
 
+    /** Todos los movimientos del carrito (cualquier producto, también los ya retirados), del más reciente al más antiguo. */
+    public void consultarPorCarrito(String carritoId, MovimientosCallback callback) {
+        getDb().collection("carritos").document(carritoId).collection("movimientos")
+                .orderBy("timestamp", Query.Direction.DESCENDING)
+                .limit(LIMITE)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    List<MovimientoStock> lista = new ArrayList<>();
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                        lista.add(desde(doc));
+                    }
+                    callback.onExito(lista);
+                })
+                .addOnFailureListener(callback::onError);
+    }
+
     private static MovimientoStock desde(DocumentSnapshot doc) {
         Timestamp ts = doc.getTimestamp("timestamp");
         return new MovimientoStock(

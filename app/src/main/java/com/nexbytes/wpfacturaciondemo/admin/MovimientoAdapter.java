@@ -20,6 +20,12 @@ import java.util.List;
 public class MovimientoAdapter extends RecyclerView.Adapter<MovimientoAdapter.ViewHolder> {
 
     private List<MovimientoStock> items = new ArrayList<>();
+    /** En el historial de todo el carrito cada fila lleva el nombre del producto. */
+    private final boolean mostrarProducto;
+
+    public MovimientoAdapter(boolean mostrarProducto) {
+        this.mostrarProducto = mostrarProducto;
+    }
 
     public void actualizar(List<MovimientoStock> nuevos) {
         this.items = nuevos;
@@ -39,6 +45,12 @@ public class MovimientoAdapter extends RecyclerView.Adapter<MovimientoAdapter.Vi
         MovimientoStock m = items.get(position);
         Context ctx = holder.itemView.getContext();
 
+        if (mostrarProducto) {
+            holder.txtProducto.setVisibility(View.VISIBLE);
+            holder.txtProducto.setText(m.getNombreProducto() != null ? m.getNombreProducto() : m.getProductoId());
+        } else {
+            holder.txtProducto.setVisibility(View.GONE);
+        }
         holder.txtTipo.setText(etiquetaTipo(m.getTipo()));
 
         long conSigno = MovimientoStock.cantidadConSigno(m.getTipo(), m.getCantidad());
@@ -73,10 +85,11 @@ public class MovimientoAdapter extends RecyclerView.Adapter<MovimientoAdapter.Vi
     public int getItemCount() { return items.size(); }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
-        final TextView txtTipo, txtCantidad, txtAntesDespues, txtQuien, txtRef;
+        final TextView txtProducto, txtTipo, txtCantidad, txtAntesDespues, txtQuien, txtRef;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
+            txtProducto = itemView.findViewById(R.id.txt_producto_movimiento);
             txtTipo = itemView.findViewById(R.id.txt_tipo_movimiento);
             txtCantidad = itemView.findViewById(R.id.txt_cantidad_movimiento);
             txtAntesDespues = itemView.findViewById(R.id.txt_antes_despues_movimiento);
