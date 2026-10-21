@@ -16,6 +16,7 @@
     <color name="fondo_producto_agotado">#F5F5F5</color>
     <!-- Colores de pantalla; blanco/negro puros se reservan para impresión y marca. -->
     <color name="fondo_app">#FFFFFF</color>
+    <color name="fondo_no_cuadra">#FFEBEE</color>
     <color name="superficie">#FFFFFF</color>
     <color name="rojo_texto">@color/rojo_wp</color>
     <color name="primario_control">@color/rojo_wp</color>

@@ -31,6 +31,8 @@ import java.util.Locale;
 public class MisArticulosFragment extends Fragment {
 
     private enum Periodo { DIA, MES, ANIO }
+    /** Solo en Día: lista de más vendidos o corte de artículos del carrito. */
+    private enum Vista { MAS_VENDIDOS, CORTE }
 
     private static final Locale ES_SV = Locale.forLanguageTag("es-SV");
     private static final DateTimeFormatter FORMATO_DIA = DateTimeFormatter.ofPattern("d 'de' MMMM, yyyy", ES_SV);
@@ -40,6 +42,9 @@ public class MisArticulosFragment extends Fragment {
 
     private MisArticulosRepository repository;
     private Periodo periodo = Periodo.DIA;
+    private Vista vista = Vista.MAS_VENDIDOS;
+    /** Último período cargado (para cambiar de vista en Día sin volver a consultar). */
+    private ResumenArticulos.Periodo ultimoPeriodo;
     private LocalDate fecha = LocalDate.now(MisArticulosRepository.ZONA);
     /** Cada carga tiene un número; si llega la respuesta de una carga vieja, se ignora. */
     private int cargaActual;
@@ -47,9 +52,11 @@ public class MisArticulosFragment extends Fragment {
     private RecyclerView recycler;
     private ArticulosAdapter adapterArticulos;
     private MesesArticulosAdapter adapterMeses;
+    private CorteAdapter adapterCorte;
+    private View chipsVista;
     private EstadoListaHelper estado;
     private View resumen;
-    private TextView txtPeriodo, txtTotalArticulos, txtDetalle, txtAvisoIncompleto, txtTituloLista;
+    private TextView txtPeriodo, txtTotalArticulos, txtDetalle, txtAvisoIncompleto, txtTituloLista, txtNotaCorte;
 
     @Nullable
     @Override
@@ -61,6 +68,7 @@ public class MisArticulosFragment extends Fragment {
         recycler.setLayoutManager(new LinearLayoutManager(getContext()));
         adapterArticulos = new ArticulosAdapter();
         adapterMeses = new MesesArticulosAdapter();
+        adapterCorte = new CorteAdapter();
         recycler.setAdapter(adapterArticulos);
 
         estado = new EstadoListaHelper(view, recycler);
@@ -70,6 +78,18 @@ public class MisArticulosFragment extends Fragment {
         txtDetalle = view.findViewById(R.id.txt_detalle_articulos);
         txtAvisoIncompleto = view.findViewById(R.id.txt_aviso_incompleto);
         txtTituloLista = view.findViewById(R.id.txt_titulo_lista_articulos);
+        txtNotaCorte = view.findViewById(R.id.txt_nota_corte);
+
+        ChipGroup chipsVistaGrupo = view.findViewById(R.id.chips_vista_articulos);
+        chipsVista = chipsVistaGrupo;
+        chipsVistaGrupo.setOnCheckedStateChangeListener((group, ids) -> {
+            if (ids.isEmpty()) return;
+            vista = ids.get(0) == R.id.chip_vista_corte ? Vista.CORTE : Vista.MAS_VENDIDOS;
+            // Si la carga del día sigue en curso, ella muestra la vista elegida al terminar
+            if (periodo != Periodo.DIA || ultimoPeriodo == null) return;
+            if (vista == Vista.CORTE) cargarCorte(++cargaActual);
+            else mostrarMasVendidos();
+        });
 
         ChipGroup chips = view.findViewById(R.id.chips_periodo_articulos);
         chips.setOnCheckedStateChangeListener((group, ids) -> {
@@ -94,6 +114,11 @@ public class MisArticulosFragment extends Fragment {
         int carga = ++cargaActual;
         estado.mostrarCargando();
         resumen.setVisibility(View.GONE);
+        txtNotaCorte.setVisibility(View.GONE);
+        ultimoPeriodo = null;
+        // En Día se elige entre más vendidos y corte; en Mes y Año hay un solo título
+        chipsVista.setVisibility(periodo == Periodo.DIA ? View.VISIBLE : View.GONE);
+        txtTituloLista.setVisibility(periodo == Periodo.DIA ? View.GONE : View.VISIBLE);
 
         if (periodo == Periodo.ANIO) {
             txtTituloLista.setText(R.string.por_mes);
@@ -115,7 +140,7 @@ public class MisArticulosFragment extends Fragment {
         repository.cargarPeriodo(desde, hasta, new MisArticulosRepository.PeriodoCallback() {
             @Override public void onExito(ResumenArticulos.Periodo p, boolean completo) {
                 if (!vigente(carga)) return;
-                mostrarPeriodo(p, completo);
+                mostrarPeriodo(p, completo, carga);
             }
             @Override public void onError(Exception e) { mostrarError(carga, e); }
         });
@@ -125,16 +150,71 @@ public class MisArticulosFragment extends Fragment {
         return isAdded() && carga == cargaActual;
     }
 
-    private void mostrarPeriodo(ResumenArticulos.Periodo p, boolean completo) {
+    private void mostrarPeriodo(ResumenArticulos.Periodo p, boolean completo, int carga) {
+        ultimoPeriodo = p;
         resumen.setVisibility(View.VISIBLE);
         txtTotalArticulos.setText(String.valueOf(p.getArticulos()));
         txtDetalle.setText(getString(R.string.resumen_articulos_periodo,
                 p.getTickets(), p.getProductosDistintos(), p.getTotal(), p.getGanancia()));
         txtAvisoIncompleto.setVisibility(completo ? View.GONE : View.VISIBLE);
 
-        adapterArticulos.actualizar(p.getProductos());
-        if (p.getProductos().isEmpty()) {
+        if (periodo == Periodo.DIA && vista == Vista.CORTE) {
+            cargarCorte(carga);
+        } else {
+            mostrarMasVendidos();
+        }
+    }
+
+    private void mostrarMasVendidos() {
+        txtNotaCorte.setVisibility(View.GONE);
+        recycler.setAdapter(adapterArticulos);
+        adapterArticulos.actualizar(ultimoPeriodo.getProductos());
+        if (ultimoPeriodo.getProductos().isEmpty()) {
             estado.mostrarVacio(R.string.sin_articulos_periodo, R.drawable.ic_inventario);
+        } else {
+            estado.mostrarContenido();
+        }
+    }
+
+    /** Corte del día del carrito actual; lo vendido de días sin movimientos sale del período ya cargado. */
+    private void cargarCorte(int carga) {
+        estado.mostrarCargando();
+        txtNotaCorte.setVisibility(View.GONE);
+        repository.cargarCorte(fecha, ultimoPeriodo.getProductos(), new MisArticulosRepository.CorteCallback() {
+            @Override public void onExito(CorteArticulos.Corte corte) {
+                if (!vigente(carga)) return;
+                mostrarCorte(corte);
+            }
+            @Override public void onSinCarrito() {
+                if (!vigente(carga)) return;
+                recycler.setAdapter(adapterCorte);
+                estado.mostrarVacio(R.string.corte_sin_carrito, R.drawable.ic_carrito);
+            }
+            @Override public void onError(Exception e) { mostrarError(carga, e); }
+        });
+    }
+
+    private void mostrarCorte(CorteArticulos.Corte corte) {
+        recycler.setAdapter(adapterCorte);
+        adapterCorte.actualizar(corte);
+
+        txtNotaCorte.setVisibility(View.VISIBLE);
+        int noCuadran = corte.getFilasQueNoCuadran();
+        if (corte.isSinMovimientos()) {
+            txtNotaCorte.setText(R.string.corte_nota_sin_movimientos);
+            txtNotaCorte.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.gris_texto_secundario));
+        } else if (noCuadran > 0) {
+            txtNotaCorte.setText(getString(R.string.corte_nota_totales, corte.getVendido(), corte.getQueda())
+                    + "\n" + getString(R.string.corte_nota_no_cuadran, noCuadran));
+            txtNotaCorte.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.rojo_texto));
+        } else {
+            txtNotaCorte.setText(getString(R.string.corte_nota_totales, corte.getVendido(), corte.getQueda()));
+            txtNotaCorte.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.gris_texto_secundario));
+        }
+
+        if (corte.getFilas().isEmpty()) {
+            txtNotaCorte.setVisibility(View.GONE);
+            estado.mostrarVacio(R.string.corte_vacio, R.drawable.ic_inventario);
         } else {
             estado.mostrarContenido();
         }

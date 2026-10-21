@@ -51,3 +51,24 @@ La lista de items de Hoy y Mes usa el índice que ya existe (`vendedor_id` + `fe
 `filesDir/mis_articulos/{uid}.json`: resumen por producto de cada **día cerrado** y totales de
 cada **mes cerrado**. No sale del teléfono y no necesita reglas. Hoy y el mes en curso siempre
 se piden al servidor.
+
+---
+
+## Fase 3: corte de artículos del día
+
+### Regla (cambia el bloque de movimientos)
+
+En `match /carritos/{carritoId}/movimientos/{movId}`, reemplazar `allow read: if isAdmin();` por:
+
+```
+      allow read: if isAdmin()
+        || (isVendedor() && getUserData().carrito_activo_id == carritoId);
+```
+
+El vendedor solo lee los movimientos de su carrito actual. `create`, `update` y `delete` no cambian.
+
+### Consulta e índice
+
+`carritos/{carritoActivo}/movimientos` con `timestamp` en el día (El Salvador), ordenado por
+`timestamp`, y si es hoy `carritos/{carritoActivo}/stock`. El rango y el orden son sobre el mismo
+campo, así que lo resuelve el índice automático de un campo: **no hace falta índice compuesto**.

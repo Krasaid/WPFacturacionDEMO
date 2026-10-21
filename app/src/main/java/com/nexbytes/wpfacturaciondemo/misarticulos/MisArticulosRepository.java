@@ -214,6 +214,66 @@ public class MisArticulosRepository {
                 num(doc.get("subtotal")), num(doc.get("ganancia_vendedor")));
     }
 
+    // ------------------------------------------------------------------ Corte de artículos del día
+
+    public interface CorteCallback {
+        void onExito(CorteArticulos.Corte corte);
+        /** El vendedor no tiene carrito asignado: no hay corte que mostrar. */
+        void onSinCarrito();
+        void onError(Exception e);
+    }
+
+    /**
+     * Corte de artículos de un día en el carrito actual del vendedor: movimientos de ese día y, si
+     * es hoy, el stock actual. Si el día tiene ventas pero ningún movimiento (antes de la versión
+     * con historial), solo lo vendido (de las ventas del vendedor) y lo que queda.
+     *
+     * @param vendidosDelDia productos vendidos por el vendedor ese día (de cargarPeriodo)
+     */
+    public void cargarCorte(LocalDate dia, List<ResumenArticulos.Producto> vendidosDelDia, CorteCallback callback) {
+        String uid = SessionManager.getInstance().getUid();
+        String carritoId = SessionManager.getInstance().getCarritoActivoId();
+        if (carritoId == null || carritoId.isEmpty()) {
+            callback.onSinCarrito();
+            return;
+        }
+        boolean esHoy = dia.equals(LocalDate.now(ZONA));
+        FirebaseFirestore db = getDb();
+        DocumentReference carrito = db.collection("carritos").document(carritoId);
+
+        Task<QuerySnapshot> tMovimientos = carrito.collection("movimientos")
+                .whereGreaterThanOrEqualTo("timestamp", inicioDe(dia))
+                .whereLessThan("timestamp", inicioDe(dia.plusDays(1)))
+                .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.ASCENDING)
+                .get(Source.SERVER);
+        Task<QuerySnapshot> tStock = esHoy ? carrito.collection("stock").get(Source.SERVER) : Tasks.forResult(null);
+
+        Tasks.whenAllSuccess(tMovimientos, tStock).addOnSuccessListener(ignorado -> {
+            Map<String, CorteArticulos.Stock> stock = null;
+            if (esHoy) {
+                stock = new HashMap<>();
+                for (DocumentSnapshot s : tStock.getResult().getDocuments()) {
+                    Long cd = s.getLong("cantidad_disponible");
+                    stock.put(s.getId(), new CorteArticulos.Stock(s.getString("nombre_producto"), cd != null ? cd : 0));
+                }
+            }
+
+            List<CorteArticulos.Movimiento> movimientos = new ArrayList<>();
+            for (DocumentSnapshot m : tMovimientos.getResult().getDocuments()) {
+                movimientos.add(new CorteArticulos.Movimiento(m.getString("tipo"), m.getString("producto_id"),
+                        m.getString("nombre_producto"), largo(m.get("cantidad")), largo(m.get("antes")),
+                        largo(m.get("despues")), m.getString("uid"), Boolean.TRUE.equals(m.getBoolean("al_almacen")),
+                        m.getString("producto_origen"), m.getString("nombre_origen")));
+            }
+
+            if (movimientos.isEmpty() && !vendidosDelDia.isEmpty()) {
+                callback.onExito(CorteArticulos.sinMovimientos(vendidosDelDia, stock));
+            } else {
+                callback.onExito(CorteArticulos.calcular(movimientos, stock, uid));
+            }
+        }).addOnFailureListener(callback::onError);
+    }
+
     // ------------------------------------------------------------------ Año
 
     /** Totales por mes del año; sin lista de productos ni descarga de items. */

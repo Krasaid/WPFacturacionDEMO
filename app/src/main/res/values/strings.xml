@@ -635,4 +635,17 @@
         <item quantity="one">%d unidad</item>
         <item quantity="other">%d unidades</item>
     </plurals>
+
+    <!-- Corte de artículos del día -->
+    <string name="corte_articulos">Corte del día</string>
+    <string name="corte_desglose">Inicio %1$d · Recibido %2$d · Vendido %3$d · Devuelto %4$d · Retirado %5$d · Queda %6$d</string>
+    <string name="corte_por_vendedor">Vendido por ti %1$d · Vendido por otros %2$d</string>
+    <string name="corte_no_cuadra">No cuadra: las cuentas dan %1$d y quedan %2$d. Avisa al administrador.</string>
+    <string name="corte_sin_desglose">Vendido %1$d · Queda %2$d</string>
+    <string name="corte_sin_desglose_sin_queda">Vendido %1$d</string>
+    <string name="corte_nota_totales">Vendido %1$d · Queda %2$d en el carrito</string>
+    <string name="corte_nota_no_cuadran">%1$d productos no cuadran: avisa al administrador.</string>
+    <string name="corte_nota_sin_movimientos">Desglose disponible desde la nueva versión. Aquí solo se ve lo vendido y lo que queda.</string>
+    <string name="corte_sin_carrito">No tienes un carrito asignado.</string>
+    <string name="corte_vacio">Sin artículos en el carrito este día</string>
 </resources>
