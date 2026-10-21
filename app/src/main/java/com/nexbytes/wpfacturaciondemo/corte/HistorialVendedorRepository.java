@@ -7,9 +7,7 @@ import com.nexbytes.wpfacturaciondemo.vendedor.Venta;
 
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public class HistorialVendedorRepository {
 
@@ -25,28 +23,16 @@ public class HistorialVendedorRepository {
                 .limit(2000)
                 .get()
                 .addOnSuccessListener(snapshot -> {
-                    Map<String, ResumenVendedor> mapa = new HashMap<>();
-                    double totalGeneral = 0;
-
+                    List<AgregadorReportes.VentaFila> filas = new ArrayList<>();
                     for (DocumentSnapshot doc : snapshot.getDocuments()) {
                         Venta v = Venta.desde(doc);
-                        String uid = v.getVendedorId();
-                        if (uid == null) continue;
-
-                        ResumenVendedor rv = mapa.get(uid);
-                        if (rv == null) {
-                            rv = new ResumenVendedor(uid, v.getVendedorNombre());
-                            mapa.put(uid, rv);
-                        }
-                        rv.acumular(v);
-                        totalGeneral += v.getTotalTicket();
+                        filas.add(new AgregadorReportes.VentaFila(v.getVendedorId(), v.getVendedorNombre(),
+                                v.isAnulada(), v.getTotalTicket(),
+                                v.getGananciaEmpresaTotal(), v.getGananciaVendedorTotal()));
                     }
 
-                    List<ResumenVendedor> lista = new ArrayList<>(mapa.values());
-                    // Mayor venta primero
-                    lista.sort((a, b) -> Double.compare(b.getTotalVendido(), a.getTotalVendido()));
-
-                    callback.onExito(lista, totalGeneral);
+                    AgregadorReportes.PorVendedor resultado = AgregadorReportes.porVendedor(filas);
+                    callback.onExito(resultado.getVendedores(), resultado.getTotalGeneral());
                 })
                 .addOnFailureListener(callback::onError);
     }

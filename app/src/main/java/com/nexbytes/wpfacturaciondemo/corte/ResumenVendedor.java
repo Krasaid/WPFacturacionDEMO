@@ -16,9 +16,13 @@ public class ResumenVendedor {
     }
 
     public void acumular(Venta v) {
-        this.totalVendido += v.getTotalTicket();
-        this.gananciaEmpresa += v.getGananciaEmpresaTotal();
-        this.gananciaVendedor += v.getGananciaVendedorTotal();
+        acumular(v.getTotalTicket(), v.getGananciaEmpresaTotal(), v.getGananciaVendedorTotal());
+    }
+
+    public void acumular(double total, double gananciaEmpresa, double gananciaVendedor) {
+        this.totalVendido += total;
+        this.gananciaEmpresa += gananciaEmpresa;
+        this.gananciaVendedor += gananciaVendedor;
         this.cantidadVentas++;
     }
 

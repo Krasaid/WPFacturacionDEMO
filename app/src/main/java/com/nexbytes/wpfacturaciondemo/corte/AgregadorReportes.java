@@ -1,0 +1,111 @@
+package com.nexbytes.wpfacturaciondemo.corte;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Agregaciones de los reportes de corte sin acceso a Firestore, para poder probarlas en JVM. */
+public final class AgregadorReportes {
+
+    private AgregadorReportes() { }
+
+    /** Datos de un ticket (documento de ventas) que el reporte por vendedor necesita. */
+    public static final class VentaFila {
+        final String vendedorId;
+        final String vendedorNombre;
+        final boolean anulada;
+        final double total;
+        final double gananciaEmpresa;
+        final double gananciaVendedor;
+
+        public VentaFila(String vendedorId, String vendedorNombre, boolean anulada,
+                         double total, double gananciaEmpresa, double gananciaVendedor) {
+            this.vendedorId = vendedorId;
+            this.vendedorNombre = vendedorNombre;
+            this.anulada = anulada;
+            this.total = total;
+            this.gananciaEmpresa = gananciaEmpresa;
+            this.gananciaVendedor = gananciaVendedor;
+        }
+    }
+
+    public static final class PorVendedor {
+        private final List<ResumenVendedor> vendedores;
+        private final double totalGeneral;
+
+        PorVendedor(List<ResumenVendedor> vendedores, double totalGeneral) {
+            this.vendedores = vendedores;
+            this.totalGeneral = totalGeneral;
+        }
+
+        public List<ResumenVendedor> getVendedores() { return vendedores; }
+        public double getTotalGeneral() { return totalGeneral; }
+    }
+
+    /** Ventas por vendedor, mayor venta primero. Las ventas anuladas no se acumulan en ningún total. */
+    public static PorVendedor porVendedor(List<VentaFila> ventas) {
+        Map<String, ResumenVendedor> mapa = new HashMap<>();
+        double totalGeneral = 0;
+
+        for (VentaFila v : ventas) {
+            if (v.anulada || v.vendedorId == null) continue;
+
+            ResumenVendedor rv = mapa.get(v.vendedorId);
+            if (rv == null) {
+                rv = new ResumenVendedor(v.vendedorId, v.vendedorNombre);
+                mapa.put(v.vendedorId, rv);
+            }
+            rv.acumular(v.total, v.gananciaEmpresa, v.gananciaVendedor);
+            totalGeneral += v.total;
+        }
+
+        List<ResumenVendedor> lista = new ArrayList<>(mapa.values());
+        lista.sort((a, b) -> Double.compare(b.getTotalVendido(), a.getTotalVendido()));
+        return new PorVendedor(lista, totalGeneral);
+    }
+
+    /** Datos de un item de venta (ventas/{id}/items) que el reporte de productos necesita. */
+    public static final class ItemFila {
+        final String ticketId;
+        final String sku;
+        final String nombre;
+        final int cantidad;
+        final double subtotal;
+        final double gananciaEmpresa;
+        final double gananciaVendedor;
+
+        public ItemFila(String ticketId, String sku, String nombre, int cantidad,
+                        double subtotal, double gananciaEmpresa, double gananciaVendedor) {
+            this.ticketId = ticketId;
+            this.sku = sku;
+            this.nombre = nombre;
+            this.cantidad = cantidad;
+            this.subtotal = subtotal;
+            this.gananciaEmpresa = gananciaEmpresa;
+            this.gananciaVendedor = gananciaVendedor;
+        }
+    }
+
+    /**
+     * Productos vendidos por SKU, sin orden. Los items no llevan el campo anulada, así que se omiten
+     * los que pertenecen a un ticket de {@code ticketsAnulados}.
+     */
+    public static List<ProductoVendido> productosVendidos(List<ItemFila> items, Set<String> ticketsAnulados) {
+        Map<String, ProductoVendido> mapa = new HashMap<>();
+
+        for (ItemFila it : items) {
+            if (it.sku == null) continue;
+            if (it.ticketId != null && ticketsAnulados.contains(it.ticketId)) continue;
+
+            ProductoVendido pv = mapa.get(it.sku);
+            if (pv == null) {
+                pv = new ProductoVendido(it.sku, it.nombre);
+                mapa.put(it.sku, pv);
+            }
+            pv.acumular(it.cantidad, it.subtotal, it.gananciaEmpresa, it.gananciaVendedor);
+        }
+        return new ArrayList<>(mapa.values());
+    }
+}
