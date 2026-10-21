@@ -7,6 +7,7 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
+import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.SessionManager;
 import com.nexbytes.wpfacturaciondemo.WPApplication;
 import com.nexbytes.wpfacturaciondemo.util.Config;
@@ -28,35 +29,70 @@ public class VentasRepository {
 
     public interface VentaCallback {
         void onExito(String ticketId);
-        void onError(String mensaje);
+        /** errorDeRed: la venta pudo haberse guardado; reintentar con el mismo id es seguro. */
+        void onError(String mensaje, boolean errorDeRed);
     }
 
-    public void crearTicket(List<ItemTicket> items, VentaCallback callback) {
+    /** Id para una venta nueva. El cliente lo reutiliza en cada reintento de la misma venta. */
+    public String nuevoIdVenta() {
+        return getDb().collection("ventas").document().getId();
+    }
+
+    /**
+     * Idempotente por ventaId: si ventas/{ventaId} ya existe y es de este vendedor, no escribe
+     * nada y devuelve éxito. Así ni el reintento del usuario ni el del SDK descuentan dos veces.
+     */
+    public void crearTicket(String ventaId, List<ItemTicket> items, VentaCallback callback) {
         SessionManager session = SessionManager.getInstance();
         String carritoId = session.getCarritoActivoId();
 
         if (carritoId == null) {
-            callback.onError("No hay un carrito activo.");
+            callback.onError("No hay un carrito activo.", false);
             return;
         }
 
-        DocumentReference refVenta = getDb().collection("ventas").document();
-        List<DocumentReference> refsStock = new ArrayList<>();
+        DocumentReference refVenta = getDb().collection("ventas").document(ventaId);
 
+        // El stock se valida y descuenta por producto, aunque el ticket traiga dos líneas del mismo
+        Map<String, Long> cantidadPorProducto = ReglasVenta.sumarPorProducto(items,
+                ItemTicket::getProductoId, ItemTicket::getCantidad);
+        Map<String, String> nombrePorProducto = new HashMap<>();
         for (ItemTicket item : items) {
-            refsStock.add(getDb().collection("carritos").document(carritoId)
-                    .collection("stock").document(item.getProductoId()));
+            nombrePorProducto.put(item.getProductoId(), item.getNombreProducto());
         }
 
         getDb().runTransaction(transaction -> {
+            // Primero la venta: si un intento anterior ya se guardó, no se repite nada
+            DocumentSnapshot snapVenta = transaction.get(refVenta);
+            if (snapVenta.exists()) {
+                if (session.getUid() != null && session.getUid().equals(snapVenta.getString("vendedor_id"))) {
+                    if (Config.DEBUG) Log.d("WP_VENTA", "Venta " + ventaId + " ya guardada; reintento sin cambios");
+                    return null;
+                }
+                throw new FirebaseFirestoreException("El id de venta ya está en uso.",
+                        FirebaseFirestoreException.Code.PERMISSION_DENIED);
+            }
+
             Map<String, DocumentSnapshot> snapshots = new HashMap<>();
-            for (DocumentReference ref : refsStock) {
-                DocumentSnapshot snap = transaction.get(ref);
+            for (String sku : cantidadPorProducto.keySet()) {
+                DocumentSnapshot snap = transaction.get(refStockPara(carritoId, sku));
                 if (!snap.exists()) {
                     throw new FirebaseFirestoreException("Producto no existe en el carrito.",
                             FirebaseFirestoreException.Code.NOT_FOUND);
                 }
-                snapshots.put(ref.getId(), snap);
+                snapshots.put(sku, snap);
+            }
+
+            // OUT_OF_RANGE e INVALID_ARGUMENT no los reintenta el SDK (ABORTED sí, 5 veces)
+            Map<String, Long> disponiblePorProducto = new HashMap<>();
+            for (Map.Entry<String, Long> entrada : cantidadPorProducto.entrySet()) {
+                Long cd = snapshots.get(entrada.getKey()).getLong("cantidad_disponible");
+                long disponible = cd != null ? cd : 0;
+                if (disponible < entrada.getValue()) {
+                    throw new FirebaseFirestoreException("Stock insuficiente de " + nombrePorProducto.get(entrada.getKey()),
+                            FirebaseFirestoreException.Code.OUT_OF_RANGE);
+                }
+                disponiblePorProducto.put(entrada.getKey(), disponible);
             }
 
             double totalTicket = 0;
@@ -69,12 +105,6 @@ public class VentasRepository {
 
             for (ItemTicket item : items) {
                 DocumentSnapshot snap = snapshots.get(item.getProductoId());
-                long disponible = snap.getLong("cantidad_disponible") != null ? snap.getLong("cantidad_disponible") : 0;
-
-                if (disponible < item.getCantidad()) {
-                    throw new FirebaseFirestoreException("Stock insuficiente de " + item.getNombreProducto(),
-                            FirebaseFirestoreException.Code.ABORTED);
-                }
 
                 double precioBaseUnitario = snap.getDouble("precio_base_congelado") != null ? snap.getDouble("precio_base_congelado") : 0;
 
@@ -83,7 +113,7 @@ public class VentasRepository {
 
                 if (precioFinalUnitario < precioBaseUnitario) {
                     throw new FirebaseFirestoreException("Precio inválido para " + item.getNombreProducto(),
-                            FirebaseFirestoreException.Code.ABORTED);
+                            FirebaseFirestoreException.Code.INVALID_ARGUMENT);
                 }
 
                 double subtotal = Math.round(item.getCantidad() * precioFinalUnitario * 100.0) / 100.0;
@@ -128,8 +158,11 @@ public class VentasRepository {
                 mapItem.put("costo_total", costoLinea);
                 mapItem.put("ganancia_neta_empresa", gananciaNetaLinea);
                 itemsVenta.add(mapItem);
+            }
 
-                transaction.update(refStockPara(carritoId, item.getProductoId()), "cantidad_disponible", disponible - item.getCantidad());
+            for (Map.Entry<String, Long> entrada : cantidadPorProducto.entrySet()) {
+                transaction.update(refStockPara(carritoId, entrada.getKey()), "cantidad_disponible",
+                        disponiblePorProducto.get(entrada.getKey()) - entrada.getValue());
             }
 
             Map<String, Object> venta = new HashMap<>();
@@ -150,21 +183,24 @@ public class VentasRepository {
             venta.put("anulada", false);
             transaction.set(refVenta, venta);
 
-            for (Map<String, Object> itemVenta : itemsVenta) {
+            for (int i = 0; i < itemsVenta.size(); i++) {
+                Map<String, Object> itemVenta = itemsVenta.get(i);
                 itemVenta.put("ticket_id", refVenta.getId());
                 itemVenta.put("vendedor_id", session.getUid());
                 itemVenta.put("vendedor_nombre", session.getNombre());
                 itemVenta.put("carrito_id", carritoId);
                 itemVenta.put("fecha", FechaUtils.fechaHoyISO());
-                DocumentReference refItem = refVenta.collection("items").document();
+                DocumentReference refItem = refVenta.collection("items").document(ReglasVenta.idItem(i));
                 transaction.set(refItem, itemVenta);
             }
 
             return null;
         }).addOnSuccessListener(v -> callback.onExito(refVenta.getId()))
           .addOnFailureListener(e -> {
-              if (Config.DEBUG) Log.e("WP_VENTA", "Fallo al crear ticket", e);
-              callback.onError(e.getMessage());
+              if (Config.DEBUG) Log.e("WP_VENTA", "Fallo al crear ticket " + ventaId, e);
+              boolean errorDeRed = e instanceof FirebaseFirestoreException
+                      && esErrorDeRed(((FirebaseFirestoreException) e).getCode());
+              callback.onError(e.getMessage(), errorDeRed);
           });
     }
 
@@ -180,6 +216,12 @@ public class VentasRepository {
         // Los items se leen fuera de la transacción (subcolección)
         refVenta.collection("items").get()
                 .addOnSuccessListener(itemsSnap -> {
+
+                    // Dos líneas del mismo producto devuelven la suma, no solo la última
+                    Map<String, Long> devolverPorProducto = ReglasVenta.sumarPorProducto(
+                            itemsSnap.getDocuments(),
+                            itemDoc -> itemDoc.getString("producto_id"),
+                            itemDoc -> itemDoc.getLong("cantidad") != null ? itemDoc.getLong("cantidad") : 0);
 
                     db.runTransaction(transaction -> {
                         DocumentSnapshot snapVenta = transaction.get(refVenta);
@@ -215,32 +257,47 @@ public class VentasRepository {
 
                         String carritoId = carritoVenta;
 
-                        // Leer todo el stock antes de escribir
+                        // Leer todo antes de escribir: stock del carrito y, si el producto ya
+                        // fue retirado (solo admin), el inventario maestro que recibe las unidades
                         Map<String, DocumentSnapshot> stockActual = new HashMap<>();
-                        for (DocumentSnapshot itemDoc : itemsSnap.getDocuments()) {
-                            String sku = itemDoc.getString("producto_id");
-                            if (sku == null) continue;
-                            DocumentReference refStock = db.collection("carritos").document(carritoId)
-                                    .collection("stock").document(sku);
-                            stockActual.put(sku, transaction.get(refStock));
+                        Map<String, DocumentSnapshot> maestroActual = new HashMap<>();
+                        for (String sku : devolverPorProducto.keySet()) {
+                            DocumentSnapshot snapStock = transaction.get(refStockPara(carritoId, sku));
+                            if (snapStock.exists()) {
+                                stockActual.put(sku, snapStock);
+                                continue;
+                            }
+                            if (!esAdmin) {
+                                throw new FirebaseFirestoreException(
+                                        texto(R.string.anular_producto_retirado),
+                                        FirebaseFirestoreException.Code.PERMISSION_DENIED);
+                            }
+                            DocumentSnapshot snapMaestro = transaction.get(
+                                    db.collection("inventario_maestro").document(sku));
+                            if (!snapMaestro.exists()) {
+                                throw new FirebaseFirestoreException(
+                                        texto(R.string.anular_producto_sin_inventario, sku),
+                                        FirebaseFirestoreException.Code.NOT_FOUND);
+                            }
+                            maestroActual.put(sku, snapMaestro);
                         }
 
-                        // Devolver las unidades al carrito
-                        for (DocumentSnapshot itemDoc : itemsSnap.getDocuments()) {
-                            String sku = itemDoc.getString("producto_id");
-                            if (sku == null) continue;
+                        // Devolver las unidades: al carrito, o al almacén si ya no está en el carrito
+                        for (Map.Entry<String, Long> entrada : devolverPorProducto.entrySet()) {
+                            String sku = entrada.getKey();
+                            long cantidad = entrada.getValue();
 
                             DocumentSnapshot snapStock = stockActual.get(sku);
-                            if (snapStock == null || !snapStock.exists()) continue;
-
-                            long actual = snapStock.getLong("cantidad_disponible") != null
-                                    ? snapStock.getLong("cantidad_disponible") : 0;
-                            long cantidad = itemDoc.getLong("cantidad") != null
-                                    ? itemDoc.getLong("cantidad") : 0;
-
-                            DocumentReference refStock = db.collection("carritos").document(carritoId)
-                                    .collection("stock").document(sku);
-                            transaction.update(refStock, "cantidad_disponible", actual + cantidad);
+                            if (snapStock != null) {
+                                Long cd = snapStock.getLong("cantidad_disponible");
+                                long actual = cd != null ? cd : 0;
+                                transaction.update(refStockPara(carritoId, sku), "cantidad_disponible", actual + cantidad);
+                            } else {
+                                DocumentSnapshot snapMaestro = maestroActual.get(sku);
+                                Long sa = snapMaestro.getLong("stock_almacen");
+                                long almacen = sa != null ? sa : 0;
+                                transaction.update(snapMaestro.getReference(), "stock_almacen", almacen + cantidad);
+                            }
                         }
 
                         Map<String, Object> cambios = new HashMap<>();
@@ -258,5 +315,19 @@ public class VentasRepository {
     private DocumentReference refStockPara(String carritoId, String sku) {
         return getDb().collection("carritos").document(carritoId)
                 .collection("stock").document(sku);
+    }
+
+    /**
+     * Errores en los que el servidor pudo haber guardado la venta aunque el teléfono no recibió
+     * la confirmación. Reintentar con el mismo id de venta es seguro.
+     */
+    private static boolean esErrorDeRed(FirebaseFirestoreException.Code codigo) {
+        return codigo == FirebaseFirestoreException.Code.UNAVAILABLE
+                || codigo == FirebaseFirestoreException.Code.DEADLINE_EXCEEDED;
+    }
+
+    private static String texto(int resId, Object... args) {
+        WPApplication app = WPApplication.getInstance();
+        return app != null ? app.getString(resId, args) : "";
     }
 }

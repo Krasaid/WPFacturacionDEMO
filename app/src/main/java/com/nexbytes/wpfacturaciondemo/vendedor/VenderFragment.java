@@ -44,6 +44,11 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
     private ListenerRegistration listenerStock;
     private final VentasRepository ventasRepository = new VentasRepository();
 
+    /** Id de la venta en curso: se reutiliza en cada reintento para que no se cobre dos veces. */
+    private String ventaPendienteId;
+    /** Mientras es true, Cobrar está bloqueado y el ticket no se puede modificar. */
+    private boolean procesando;
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
@@ -141,6 +146,7 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
 
     private void agregarAlTicket(ItemStockCarrito stock) {
         if (getContext() == null || stock.getCantidadDisponible() <= 0) return;
+        if (bloqueadoPorVenta()) return;
 
         View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.dialog_restock, null);
         EditText editCantidad = dialogView.findViewById(R.id.edit_cantidad_restock);
@@ -163,6 +169,7 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
                 .setMessage(getString(R.string.formato_stock_disponible, stock.getCantidadDisponible()))
                 .setView(dialogView)
                 .setPositiveButton(R.string.agregar, (dialog, which) -> {
+                    if (bloqueadoPorVenta()) return;
                     long cantidadNueva = parseLongSeguro(editCantidad.getText().toString());
 
                     if (cantidadNueva <= 0) {
@@ -179,6 +186,7 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
                     for (int i = 0; i < ticketActual.size(); i++) {
                         ItemTicket item = ticketActual.get(i);
                         if (item.getProductoId().equals(stock.getSku())) {
+                            if (item.getCantidad() != cantidadNueva) ventaPendienteId = null;
                             item.setCantidad((int) cantidadNueva);
                             if (stock.getDescuentoMax() > 0) {
                                 item.setDescuentoAplicado((int) stock.getDescuentoMax());
@@ -197,6 +205,7 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
                         }
                         ticketActual.add(nuevoItem);
                         adapter.notifyItemInserted(ticketActual.size() - 1);
+                        ventaPendienteId = null;
                     }
                     actualizarEstadoBotonCobrar();
                 })
@@ -205,14 +214,25 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
     }
 
     private void eliminarDelTicketPorSku(String sku) {
+        if (bloqueadoPorVenta()) return;
         for (int i = 0; i < ticketActual.size(); i++) {
             if (ticketActual.get(i).getProductoId().equals(sku)) {
                 ticketActual.remove(i);
                 adapter.notifyItemRemoved(i);
+                ventaPendienteId = null;
                 actualizarEstadoBotonCobrar();
                 break;
             }
         }
+    }
+
+    /** True (y avisa) si hay una venta en curso: el ticket no se toca hasta que termine. */
+    private boolean bloqueadoPorVenta() {
+        if (!procesando) return false;
+        if (getContext() != null) {
+            Toast.makeText(getContext(), R.string.venta_en_proceso_espera, Toast.LENGTH_SHORT).show();
+        }
+        return true;
     }
 
     private long parseLongSeguro(String texto) {
@@ -244,6 +264,7 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
     @Override
     public void onEditarPrecio(ItemTicket item) {
         if (getContext() == null) return;
+        if (bloqueadoPorVenta()) return;
 
         View vista = LayoutInflater.from(requireContext())
                 .inflate(R.layout.dialog_editar_precio, null);
@@ -271,6 +292,10 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
         dialog.setOnShowListener(d -> {
             Button btnGuardar = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
             btnGuardar.setOnClickListener(v -> {
+                if (bloqueadoPorVenta()) {
+                    dialog.dismiss();
+                    return;
+                }
                 double precio;
                 try {
                     precio = Double.parseDouble(editPrecio.getText().toString());
@@ -287,6 +312,7 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
                     return;
                 }
 
+                if (precio != item.getPrecioVentaUnitario()) ventaPendienteId = null;
                 item.setPrecioVentaUnitario(precio);
                 item.setPrecioValido(true);
 
@@ -315,30 +341,43 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
             total += item.getSubtotal();
         }
 
-        boolean puedeCobrar = !ticketActual.isEmpty() && todosValidos;
-        btnCobrar.setEnabled(puedeCobrar);
+        ReglasVenta.EstadoCobro estado = ReglasVenta.estadoCobro(ticketActual.isEmpty(), todosValidos, procesando);
+        btnCobrar.setEnabled(estado.habilitado());
 
-        if (ticketActual.isEmpty()) {
-            btnCobrar.setText(R.string.cobrar);
-        } else if (!todosValidos) {
-            btnCobrar.setText(R.string.corrige_precios_invalidos);
-        } else {
-            btnCobrar.setText(getString(R.string.cobrar_monto, total));
+        switch (estado) {
+            case PROCESANDO:
+                btnCobrar.setText(R.string.procesando_venta);
+                break;
+            case VACIO:
+                btnCobrar.setText(R.string.cobrar);
+                break;
+            case PRECIOS_INVALIDOS:
+                btnCobrar.setText(R.string.corrige_precios_invalidos);
+                break;
+            default:
+                btnCobrar.setText(getString(R.string.cobrar_monto, total));
+                break;
         }
     }
 
     private void confirmarVenta() {
-        if (ticketActual.isEmpty()) return;
+        if (ticketActual.isEmpty() || procesando) return;
 
-        btnCobrar.setEnabled(false);
-        Toast.makeText(getContext(), "Procesando venta...", Toast.LENGTH_SHORT).show();
+        // Mismo id en cada reintento: si el intento anterior sí se guardó, no se descuenta otra vez
+        if (ventaPendienteId == null) {
+            ventaPendienteId = ventasRepository.nuevoIdVenta();
+        }
+        procesando = true;
+        actualizarEstadoBotonCobrar();
 
-        ventasRepository.crearTicket(ticketActual, new VentasRepository.VentaCallback() {
+        ventasRepository.crearTicket(ventaPendienteId, new ArrayList<>(ticketActual), new VentasRepository.VentaCallback() {
             @Override
             public void onExito(String ticketId) {
+                procesando = false;
+                ventaPendienteId = null;
+                ticketActual.clear();
                 if (!isAdded()) return;
                 Toast.makeText(getContext(), R.string.venta_registrada_titulo, Toast.LENGTH_SHORT).show();
-                ticketActual.clear();
                 adapter.notifyDataSetChanged();
                 actualizarEstadoBotonCobrar();
 
@@ -347,10 +386,21 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
             }
 
             @Override
-            public void onError(String mensaje) {
+            public void onError(String mensaje, boolean errorDeRed) {
+                // ventaPendienteId se conserva: el reintento con el mismo ticket es seguro
+                procesando = false;
                 if (!isAdded()) return;
-                btnCobrar.setEnabled(true);
-                Toast.makeText(getContext(), "Error: " + mensaje, Toast.LENGTH_LONG).show();
+                actualizarEstadoBotonCobrar();
+
+                if (errorDeRed) {
+                    new AlertDialog.Builder(requireContext())
+                            .setTitle(R.string.venta_sin_confirmar_titulo)
+                            .setMessage(R.string.venta_sin_confirmar_mensaje)
+                            .setPositiveButton(R.string.entendido, null)
+                            .show();
+                } else {
+                    Toast.makeText(getContext(), getString(R.string.error_venta, mensaje), Toast.LENGTH_LONG).show();
+                }
             }
         });
     }

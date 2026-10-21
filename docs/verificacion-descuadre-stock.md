@@ -131,8 +131,10 @@ ticket de 4 se cobró dos veces, el stock queda en 10 − 1 − 4 − 4 = **1**.
 ### Patrón B (items repetidos dentro de un ticket): no anular
 
 **No anule** ese ticket para corregirlo: el cliente sí pagó la venta y anularla borraría una
-venta real de los reportes. Además, anular devuelve solo la cantidad de **una** de las líneas
-repetidas, así que no arregla el descuadre.
+venta real de los reportes. Además, en la versión actual de la app anular devuelve solo la
+cantidad de **una** de las líneas repetidas, así que no arregla el descuadre. (Desde la
+versión con el blindaje de ventas, anular devuelve la suma de todas las líneas, pero
+igual borraría la venta real.)
 
 La corrección es un ajuste de stock: el administrador envía al carrito las unidades que
 faltan desde el inventario. Anote el ID de la venta y la cantidad para que el reporte de
@@ -140,10 +142,11 @@ ventas también se corrija (los items repetidos inflan **Productos vendidos**).
 
 ### Si el stock fue retirado del carrito
 
-Si el administrador usó **Retirar** sobre ese producto y después se anula una venta, las
-unidades de la venta anulada **no vuelven a ningún lado**: el documento de stock ya no existe
-y la anulación lo salta sin aviso. Revise esto antes de anular ventas de productos que ya
-se retiraron.
+Si el administrador usó **Retirar** sobre ese producto y después se anula una venta, en la
+versión actual de la app las unidades de la venta anulada **no vuelven a ningún lado**: el
+documento de stock ya no existe y la anulación lo salta sin aviso. Revise esto antes de anular
+ventas de productos que ya se retiraron. Desde la versión con el blindaje de ventas, el
+vendedor no puede anular en ese caso y el administrador devuelve las unidades al almacén.
 
 ## 8. Precios que "cambian solos"
 
