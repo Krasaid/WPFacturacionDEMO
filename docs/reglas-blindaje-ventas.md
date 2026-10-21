@@ -174,13 +174,92 @@ documento de stock que escribe el admin tiene los mismos campos de siempre.
 
 ---
 
+## Fase 4: el vendedor solo puede cambiar `cantidad_disponible` (propuesta)
+
+> Esta es la única fase que **modifica una regla existente**, en lugar de agregar un bloque. Va
+> contra la regla general del proyecto, así que aplíquela solo si usted lo decide, y al final,
+> después de probar la app nueva.
+
+### Por qué
+
+Hoy el vendedor puede actualizar cualquier campo de `carritos/{suCarrito}/stock/{sku}`. Una
+app modificada, o un error futuro, podría cambiar `precio_base_congelado` y vender por debajo
+del precio base. La venta lo valida en el cliente, pero no en el servidor.
+
+### Verificación en el código (hecha)
+
+Las únicas escrituras del vendedor en el stock del carrito son dos, y las dos cambian solo
+`cantidad_disponible`:
+
+| Dónde | Qué escribe |
+|---|---|
+| `VentasRepository.crearTicket` | `transaction.update(stock, "cantidad_disponible", despues)` |
+| `VentasRepository.anularVenta` | `transaction.update(stock, "cantidad_disponible", actual + cantidad)` |
+
+Las demás escrituras al stock del carrito son del admin y no las afecta esta regla:
+
+- `transferirStockACarrito`: `set` del documento completo;
+- `retirarStockDeCarrito`: `delete`;
+- `propagarCostoACarritos`: `update` de `precio_compra_congelado`.
+
+La versión anterior de la app (la que está hoy en los teléfonos) escribe lo mismo en venta y
+anulación, así que la regla tampoco rompe a quien no haya actualizado.
+
+### Qué podría romperla
+
+1. **Que la regla nueva conviva con la vieja.** En Firestore, varias reglas `allow update` se
+   combinan con OR: si la regla actual del vendedor sigue ahí, la nueva no restringe nada. Hay
+   que **reemplazar** la condición del vendedor, no agregar otra.
+2. **Que la regla actual mezcle admin y vendedor en una sola expresión.** En ese caso, conserve
+   la rama del admin tal cual (`isAdmin() || ...`). El admin escribe precios al enviar stock.
+3. **Un admin con carrito que vende o anula** pasa por `isAdmin()`, no por la rama del
+   vendedor. No le afecta.
+4. **Cambios futuros.** Si algún día la venta escribe otro campo del stock (por ejemplo un
+   `ultima_venta`), hay que agregarlo a `hasOnly([...])`.
+
+### Regla propuesta
+
+Dentro de `match /carritos/{carritoId}/stock/{itemId}`, reemplace **solo la condición de
+`update` del vendedor**. Mantenga su condición actual de vendedor (la que hoy limita al
+vendedor a su carrito) y agréguele las líneas marcadas:
+
+```
+      allow update: if isAdmin()
+        || (<condición actual del vendedor>
+            // Fase 4: el vendedor solo mueve unidades, nunca precios ni otros campos
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cantidad_disponible'])
+            && request.resource.data.cantidad_disponible is int
+            && request.resource.data.cantidad_disponible >= 0);
+```
+
+`is int` y `>= 0` son opcionales, pero la app ya los cumple (escribe enteros y nunca deja el
+stock negativo) y cierran la puerta a un stock negativo escrito a mano.
+
+### Cómo probarla antes de publicar
+
+En la consola, **Reglas → Área de pruebas**, con un usuario vendedor sobre
+`carritos/{suCarrito}/stock/{sku}`:
+
+- `update` que cambia solo `cantidad_disponible` de 10 a 9 → **permitido**;
+- `update` que cambia `precio_base_congelado` → **denegado**;
+- `update` que deja `cantidad_disponible` en -1 → **denegado**.
+
+Después, en el teléfono: vender, anular y enviar stock como admin (ver la lista de pruebas).
+
+---
+
 ## Orden de despliegue
 
-1. Pegar en la consola las reglas nuevas de las fases 1 y 2.
-2. Desplegar los índices: `firebase deploy --only firestore:indexes`.
-3. Instalar la app nueva y probar.
-4. Al final, después de probar, la regla de la fase 4.
+1. Pegar en la consola las reglas nuevas de las fases 1 y 2 (bloques nuevos, sin tocar los
+   existentes).
+2. Desplegar los índices: `firebase deploy --only firestore:indexes`. Espere a que el índice de
+   `movimientos` diga "Habilitado" en la consola.
+3. Instalar la app nueva y hacer la lista de pruebas en el teléfono.
+4. Al final, después de probar, reemplazar la condición del vendedor con la regla de la fase 4,
+   probarla en el Área de pruebas y repetir vender y anular en el teléfono.
 
 La regla de la fase 1 **debe estar publicada antes** de instalar la app nueva: sin ella, la
-primera lectura de cada venta falla y ningún vendedor puede cobrar. Publicarla antes no
-afecta a la versión actual de la app, que no hace esa lectura.
+primera lectura de cada venta falla y ningún vendedor puede cobrar. Publicarla antes no afecta
+a la versión actual de la app, que no hace esa lectura. Lo mismo con la de la fase 2: sin ella,
+toda venta, anulación, envío y retiro de la app nueva falla, porque escriben el movimiento en
+la misma transacción.
