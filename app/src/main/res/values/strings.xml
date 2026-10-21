@@ -524,7 +524,6 @@
     <string name="duplicado_sin_carritos">Carritos: ninguno</string>
     <string name="duplicado_carrito_unidades">%1$s (%2$d)</string>
     <string name="duplicado_ventas">Ventas: %1$d</string>
-    <string name="duplicado_ventas_limite">Ventas: %1$d o más</string>
     <string name="duplicado_ventas_desconocidas">Ventas: no se pudieron contar</string>
     <string name="duplicado_en_catalogo">Publicado en el catálogo web</string>
     <string name="duplicado_no_catalogo">No está publicado en el catálogo web</string>

@@ -26,27 +26,23 @@ public class FichaDuplicado {
     private final ProductoInventario producto;
     private final List<EnCarrito> carritos;
     private final long ventas;
-    private final boolean ventasConLimite;
     private final Boolean enCatalogo;
 
     /**
      * @param ventas líneas de venta con este producto_id (incluye anuladas); -1 si no se pudo contar
-     * @param ventasConLimite el conteo llegó al límite: hay al menos {@code ventas}
      * @param enCatalogo catalogo_publico/{id} activo; null si no se pudo leer
      */
     public FichaDuplicado(ProductoInventario producto, List<EnCarrito> carritos, long ventas,
-                          boolean ventasConLimite, Boolean enCatalogo) {
+                          Boolean enCatalogo) {
         this.producto = producto;
         this.carritos = Collections.unmodifiableList(carritos);
         this.ventas = ventas;
-        this.ventasConLimite = ventasConLimite;
         this.enCatalogo = enCatalogo;
     }
 
     public ProductoInventario getProducto() { return producto; }
     public List<EnCarrito> getCarritos() { return carritos; }
     public long getVentas() { return ventas; }
-    public boolean isVentasConLimite() { return ventasConLimite; }
     public Boolean getEnCatalogo() { return enCatalogo; }
 
     public long getUnidadesEnCarritos() {

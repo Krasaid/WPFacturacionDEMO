@@ -26,8 +26,6 @@ import java.util.Set;
 /** Revisión de productos duplicados de inventario_maestro (solo lectura, solo admin). */
 public class DuplicadosRepository {
 
-    /** Tope del conteo de líneas de venta por producto: basta para comparar y limita lecturas. */
-    public static final int LIMITE_VENTAS = 500;
     /** Máximo de valores de un whereIn en Firestore. */
     private static final int LOTE_IN = 30;
 
@@ -102,9 +100,9 @@ public class DuplicadosRepository {
         Map<String, Task<AggregateQuerySnapshot>> tareasVentas = new HashMap<>();
         Map<String, Task<DocumentSnapshot>> tareasCatalogo = new HashMap<>();
         for (String id : listaIds) {
+            // Agregación count(): el servidor cuenta, no se descarga ningún documento
             tareasVentas.put(id, db.collectionGroup("items")
                     .whereEqualTo("producto_id", id)
-                    .limit(LIMITE_VENTAS)
                     .count()
                     .get(AggregateSource.SERVER));
             tareasCatalogo.put(id, db.collection("catalogo_publico").document(id).get(Source.SERVER));
@@ -156,7 +154,7 @@ public class DuplicadosRepository {
                     List<FichaDuplicado.EnCarrito> enCarritos = porProducto.get(id);
                     FichaDuplicado ficha = new FichaDuplicado(p,
                             enCarritos != null ? enCarritos : new ArrayList<>(),
-                            nVentas, nVentas >= LIMITE_VENTAS, enCatalogo);
+                            nVentas, enCatalogo);
                     fichas.add(ficha);
                     ventas[i] = Math.max(nVentas, 0);
                     stockTotal[i] = ficha.getStockTotal();

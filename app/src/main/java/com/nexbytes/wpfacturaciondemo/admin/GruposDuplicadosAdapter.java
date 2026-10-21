@@ -115,7 +115,6 @@ public class GruposDuplicadosAdapter extends RecyclerView.Adapter<GruposDuplicad
 
     private static String textoVentas(Context ctx, FichaDuplicado ficha) {
         if (ficha.getVentas() < 0) return ctx.getString(R.string.duplicado_ventas_desconocidas);
-        if (ficha.isVentasConLimite()) return ctx.getString(R.string.duplicado_ventas_limite, ficha.getVentas());
         return ctx.getString(R.string.duplicado_ventas, ficha.getVentas());
     }
 

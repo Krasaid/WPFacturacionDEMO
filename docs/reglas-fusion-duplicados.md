@@ -15,7 +15,7 @@ las reglas de `docs/reglas-blindaje-ventas.md` ya están publicadas.
 |---|---|
 | `inventario_maestro` con `activo == true` | productos a comparar (incluye `no_duplicado_de`) |
 | `carritos` y `carritos/{id}/stock` con `whereIn(__name__, [...])` | unidades de cada producto en cada carrito |
-| `count()` de `collectionGroup("items")` con `producto_id == X`, límite 500 | número de líneas de venta del producto |
+| agregación `count()` de `collectionGroup("items")` con `producto_id == X` | número exacto de líneas de venta del producto (no descarga documentos) |
 | `catalogo_publico/{X}` | si está publicado (`activo == true`) |
 
 No escribe nada. Las reglas actuales ya permiten estas lecturas al admin (los reportes ya
@@ -61,9 +61,8 @@ contar" y la sugerencia de cuál se queda usa solo el stock.
 - **El vendedor solo lee** `inventario_maestro`, y la nueva regla `allow read: if request.auth != null` lo
   permite.
 
-### Qué podría romperla
+### Qué cambia respecto a la regla actual (resuelto)
 
-- Si hoy algún usuario que **no** es admin crea o edita productos (por ejemplo, un rol que no
-  existe en la app), dejará de poder hacerlo.
-- Si la regla actual de `inventario_maestro` tiene validaciones de campos (tipos, rangos),
-  esta versión las quita. Si existen, conviene conservarlas dentro de `create, update`.
+El bloque actual solo tiene `allow read` y `allow write: if isAdmin()`, sin validaciones de
+campos (confirmado). Reemplazarlo no pierde nada: la única diferencia es que `delete` pasa a
+estar prohibido también para el admin.
