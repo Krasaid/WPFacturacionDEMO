@@ -44,6 +44,8 @@ class MesesArticulosAdapter extends RecyclerView.Adapter<MesesArticulosAdapter.V
         holder.txtUnidades.setText(ctx.getResources().getQuantityString(
                 R.plurals.unidades_articulo, (int) Math.min(m.getArticulos(), Integer.MAX_VALUE), m.getArticulos()));
         holder.txtMontos.setText(ctx.getString(R.string.mes_montos, m.getTickets(), m.getTotal(), m.getGanancia()));
+        // Meses sin ventas, atenuados
+        holder.itemView.setAlpha(m.getTickets() == 0 ? 0.45f : 1f);
     }
 
     @Override

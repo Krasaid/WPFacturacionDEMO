@@ -617,6 +617,8 @@
 
     <!-- Mis artículos (vendedor) -->
     <string name="mis_articulos">Mis artículos</string>
+    <!-- Corto: con 4 pestañas cada una tiene unos 90 dp en una pantalla de 360 dp -->
+    <string name="nav_articulos">Artículos</string>
     <string name="articulos_vendidos">Artículos vendidos</string>
     <string name="mas_vendidos">Más vendidos</string>
     <string name="por_mes">Por mes</string>
