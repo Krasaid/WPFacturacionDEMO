@@ -614,4 +614,23 @@
     <string name="agregar_stock_a_destino">Agregar stock a %1$s</string>
     <string name="parecidos_reactivado">%1$s está activo de nuevo, con %2$d unidades más en bodega</string>
     <string name="reactivar_fusionado">%1$s se fusionó con otro producto: agrégale el stock a ese.</string>
+
+    <!-- Mis artículos (vendedor) -->
+    <string name="mis_articulos">Mis artículos</string>
+    <string name="articulos_vendidos">Artículos vendidos</string>
+    <string name="mas_vendidos">Más vendidos</string>
+    <string name="por_mes">Por mes</string>
+    <string name="periodo_hoy_fecha">Hoy, %1$s</string>
+    <string name="elegir_anio">Elegir año</string>
+    <string name="resumen_articulos_periodo">%1$d tickets · %2$d productos · Total $%3$.2f · Tu ganancia $%4$.2f</string>
+    <string name="resumen_articulos_anio">%1$d tickets · Total $%2$.2f · Tu ganancia $%3$.2f</string>
+    <string name="articulo_montos">Total $%1$.2f · Tu ganancia $%2$.2f</string>
+    <string name="mes_montos">%1$d tickets · Total $%2$.2f · Tu ganancia $%3$.2f</string>
+    <string name="sin_articulos_periodo">No vendiste artículos en este período</string>
+    <string name="sin_articulos_anio">No vendiste artículos este año</string>
+    <string name="articulos_incompleto">Hay más ventas de las que se pudieron cargar: los números pueden quedar cortos.</string>
+    <plurals name="unidades_articulo">
+        <item quantity="one">%d unidad</item>
+        <item quantity="other">%d unidades</item>
+    </plurals>
 </resources>

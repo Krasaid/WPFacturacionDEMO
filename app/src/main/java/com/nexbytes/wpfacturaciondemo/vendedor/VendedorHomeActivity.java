@@ -19,6 +19,7 @@ import com.nexbytes.wpfacturaciondemo.CambiarPinActivity;
 import com.nexbytes.wpfacturaciondemo.LoginActivity;
 import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.SessionManager;
+import com.nexbytes.wpfacturaciondemo.misarticulos.MisArticulosFragment;
 
 public class VendedorHomeActivity extends AppCompatActivity {
 
@@ -39,6 +40,8 @@ public class VendedorHomeActivity extends AppCompatActivity {
                 abrirFragment(new MiCarritoFragment(), getString(R.string.mi_carrito));
             } else if (id == R.id.nav_mi_historial) {
                 abrirFragment(new MiHistorialFragment(), getString(R.string.mis_ventas));
+            } else if (id == R.id.nav_mis_articulos) {
+                abrirFragment(new MisArticulosFragment(), getString(R.string.mis_articulos));
             }
             return true;
         });

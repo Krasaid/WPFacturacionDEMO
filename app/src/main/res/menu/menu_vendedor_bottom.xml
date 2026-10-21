@@ -12,4 +12,8 @@
         android:id="@+id/nav_mi_historial"
         android:icon="@drawable/ic_factura"
         android:title="@string/mis_ventas" />
+    <item
+        android:id="@+id/nav_mis_articulos"
+        android:icon="@drawable/ic_reporte"
+        android:title="@string/mis_articulos" />
 </menu>
