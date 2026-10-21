@@ -29,13 +29,19 @@ import com.nexbytes.wpfacturaciondemo.util.EstadoListaHelper;
 import java.text.Collator;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class InventarioFragment extends Fragment implements InventarioAdapter.OnAccionProductoListener {
 
     private final InventarioRepository repository = new InventarioRepository();
     private ListenerRegistration listenerRegistration;
+    /** Solo se escucha cuando el admin abre el filtro "Inactivos". */
+    private ListenerRegistration listenerInactivos;
+    private List<ProductoInventario> productosInactivos = new ArrayList<>();
+    private boolean inactivosCargados;
     private InventarioAdapter adapter;
     private EstadoListaHelper estado;
     private TextView txtContador;
@@ -77,6 +83,7 @@ public class InventarioFragment extends Fragment implements InventarioAdapter.On
         filtros.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.isEmpty()) return;
             filtroStock = checkedIds.get(0);
+            if (filtroStock == R.id.filtro_stock_inactivos) observarInactivos();
             aplicarFiltro();
         });
 
@@ -107,6 +114,7 @@ public class InventarioFragment extends Fragment implements InventarioAdapter.On
                             b.getNombre() != null ? b.getNombre() : ""));
 
                     productosCompletos = productos;
+                    actualizarNombres();
                     aplicarFiltro();
                 }
 
@@ -117,9 +125,49 @@ public class InventarioFragment extends Fragment implements InventarioAdapter.On
                             () -> { /* el listener reintenta solo al volver a onStart */ });
                 }
             });
+
+        // El filtro se conserva al rotar o volver: si es "Inactivos", hay que escucharlos de nuevo
+        if (filtroStock == R.id.filtro_stock_inactivos) observarInactivos();
+    }
+
+    private void observarInactivos() {
+        if (listenerInactivos != null) return;
+        listenerInactivos = repository.observarProductosInactivos(new InventarioRepository.ProductosCallback() {
+            @Override
+            public void onCambio(List<ProductoInventario> productos) {
+                if (!isAdded()) return;
+                Collator collator = Collator.getInstance(Locale.forLanguageTag("es-SV"));
+                collator.setStrength(Collator.PRIMARY);
+                productos.sort((a, b) -> collator.compare(
+                        a.getNombre() != null ? a.getNombre() : "",
+                        b.getNombre() != null ? b.getNombre() : ""));
+                productosInactivos = productos;
+                inactivosCargados = true;
+                actualizarNombres();
+                aplicarFiltro();
+            }
+
+            @Override
+            public void onError(Exception e) {
+                if (!isAdded()) return;
+                estado.mostrarError(ErroresFirestore.traducir(requireContext(), e), () -> { });
+            }
+        });
+    }
+
+    /** Para mostrar el nombre del producto con el que se fusionó uno inactivo. */
+    private void actualizarNombres() {
+        Map<String, String> nombres = new HashMap<>();
+        for (ProductoInventario p : productosInactivos) nombres.put(p.getSku(), p.getNombre());
+        for (ProductoInventario p : productosCompletos) nombres.put(p.getSku(), p.getNombre());
+        adapter.setNombresPorSku(nombres);
     }
 
     private void aplicarFiltro() {
+        if (filtroStock == R.id.filtro_stock_inactivos) {
+            aplicarFiltroInactivos();
+            return;
+        }
         String query = normalizar(textoBusqueda);
         List<ProductoInventario> filtrados = new ArrayList<>();
         for (ProductoInventario p : productosCompletos) {
@@ -143,6 +191,30 @@ public class InventarioFragment extends Fragment implements InventarioAdapter.On
                     : filtroStock == R.id.filtro_stock_agotados
                     ? R.string.sin_agotados_inventario : R.string.sin_disponibles_inventario;
             estado.mostrarVacio(mensaje, R.drawable.ic_inventario);
+        } else {
+            estado.mostrarContenido();
+        }
+    }
+
+    private void aplicarFiltroInactivos() {
+        if (!inactivosCargados) {
+            estado.mostrarCargando();
+            return;
+        }
+        String query = normalizar(textoBusqueda);
+        List<ProductoInventario> filtrados = new ArrayList<>();
+        for (ProductoInventario p : productosInactivos) {
+            if (query.isEmpty() || normalizar(p.getNombre()).contains(query) || normalizar(p.getSku()).contains(query)) {
+                filtrados.add(p);
+            }
+        }
+        adapter.actualizar(filtrados);
+        txtContador.setText(getString(R.string.contador_inactivos, filtrados.size(), productosInactivos.size()));
+
+        if (productosInactivos.isEmpty()) {
+            estado.mostrarVacio(R.string.sin_inactivos_inventario, R.drawable.ic_inventario);
+        } else if (filtrados.isEmpty()) {
+            estado.mostrarVacio(R.string.sin_resultados_filtro_inventario, R.drawable.ic_inventario);
         } else {
             estado.mostrarContenido();
         }
@@ -176,6 +248,11 @@ public class InventarioFragment extends Fragment implements InventarioAdapter.On
     public void onStop() {
         super.onStop();
         if (listenerRegistration != null) listenerRegistration.remove();
+        if (listenerInactivos != null) {
+            listenerInactivos.remove();
+            listenerInactivos = null;
+            inactivosCargados = false;
+        }
     }
 
     @Override
@@ -186,6 +263,26 @@ public class InventarioFragment extends Fragment implements InventarioAdapter.On
         intent.putExtra(AgregarProductoActivity.EXTRA_PRECIO_ACTUAL, producto.getPrecioBase());
         intent.putExtra(AgregarProductoActivity.EXTRA_DESCUENTO_MAX_ACTUAL, producto.getDescuentoMax());
         startActivity(intent);
+    }
+
+    @Override
+    public void onReactivar(ProductoInventario producto) {
+        if (getContext() == null) return;
+        new AlertDialog.Builder(getContext())
+                .setTitle(R.string.reactivar_titulo)
+                .setMessage(getString(R.string.reactivar_mensaje, producto.getNombre(), producto.getStockAlmacen()))
+                .setPositiveButton(R.string.reactivar, (dialog, which) ->
+                        repository.reactivarProducto(producto.getSku(), new InventarioRepository.SimpleCallback() {
+                            @Override public void onExito() {
+                                if (isAdded()) Toast.makeText(getContext(),
+                                        getString(R.string.producto_reactivado, producto.getNombre()), Toast.LENGTH_SHORT).show();
+                            }
+                            @Override public void onError(String mensaje) {
+                                if (isAdded()) Toast.makeText(getContext(), mensaje, Toast.LENGTH_SHORT).show();
+                            }
+                        }))
+                .setNegativeButton(R.string.cancelar, null)
+                .show();
     }
 
     @Override

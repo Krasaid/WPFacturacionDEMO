@@ -59,6 +59,43 @@ public class InventarioRepository {
                 });
     }
 
+    /** Productos dados de baja (fusionados o eliminados), en vivo. */
+    public ListenerRegistration observarProductosInactivos(ProductosCallback callback) {
+        return getDb().collection("inventario_maestro")
+                .whereEqualTo("activo", false)
+                .addSnapshotListener((snapshot, error) -> {
+                    if (error != null) {
+                        callback.onError(error);
+                        return;
+                    }
+                    List<ProductoInventario> productos = new ArrayList<>();
+                    if (snapshot != null) {
+                        for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                            productos.add(ProductoInventario.desde(doc));
+                        }
+                    }
+                    callback.onCambio(productos);
+                });
+    }
+
+    /**
+     * Vuelve a activar un producto fusionado o eliminado. No devuelve stock: queda con el
+     * stock_almacen que tenga (0 si fue fusionado). Quita las marcas de baja para que los reportes
+     * no lo sigan sumando al otro producto, y deja reactivado_el.
+     */
+    public void reactivarProducto(String sku, SimpleCallback callback) {
+        Map<String, Object> cambios = new HashMap<>();
+        cambios.put("activo", true);
+        cambios.put("fusionado_en", FieldValue.delete());
+        cambios.put("fusionado_el", FieldValue.delete());
+        cambios.put("eliminado_el", FieldValue.delete());
+        cambios.put("reactivado_el", FieldValue.serverTimestamp());
+        getDb().collection("inventario_maestro").document(sku)
+                .update(cambios)
+                .addOnSuccessListener(v -> callback.onExito())
+                .addOnFailureListener(e -> callback.onError(e.getMessage()));
+    }
+
     public void crearProducto(String sku, String nombre, double precioCompra, double precioBase, long stockInicial, long descuentoMax, SimpleCallback callback) {
         Map<String, Object> producto = new HashMap<>();
         producto.put("nombre", nombre);

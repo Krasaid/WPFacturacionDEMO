@@ -16,7 +16,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.inventario.ProductoInventario;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class InventarioAdapter extends RecyclerView.Adapter<InventarioAdapter.ViewHolder> {
 
@@ -25,9 +27,13 @@ public class InventarioAdapter extends RecyclerView.Adapter<InventarioAdapter.Vi
         void onEliminar(ProductoInventario producto);
         void onAgregarStock(ProductoInventario producto);
         void onEnviarACarrito(ProductoInventario producto);
+        /** Solo en productos inactivos (fusionados o eliminados). */
+        void onReactivar(ProductoInventario producto);
     }
 
     private List<ProductoInventario> productos;
+    /** sku -> nombre, para decir con qué producto se fusionó uno inactivo. */
+    private Map<String, String> nombresPorSku = new HashMap<>();
     private final OnAccionProductoListener listener;
 
     public InventarioAdapter(List<ProductoInventario> productos, OnAccionProductoListener listener) {
@@ -38,6 +44,10 @@ public class InventarioAdapter extends RecyclerView.Adapter<InventarioAdapter.Vi
     public void actualizar(List<ProductoInventario> nuevos) {
         this.productos = nuevos;
         notifyDataSetChanged();
+    }
+
+    public void setNombresPorSku(Map<String, String> nombres) {
+        this.nombresPorSku = nombres;
     }
 
     @NonNull
@@ -52,6 +62,10 @@ public class InventarioAdapter extends RecyclerView.Adapter<InventarioAdapter.Vi
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         ProductoInventario producto = productos.get(position);
         Context context = holder.itemView.getContext();
+        if (!producto.isActivo()) {
+            mostrarInactivo(holder, producto, context);
+            return;
+        }
         boolean agotado = producto.getStockAlmacen() <= 0;
 
         ((CardView) holder.itemView).setCardBackgroundColor(ContextCompat.getColor(context,
@@ -86,6 +100,36 @@ public class InventarioAdapter extends RecyclerView.Adapter<InventarioAdapter.Vi
             holder.txtPrecio.setTextColor(ContextCompat.getColor(context, R.color.gris_texto_secundario));
         }
         holder.btnMenu.setOnClickListener(v -> mostrarMenu(v, producto));
+    }
+
+    /** Fila de un producto dado de baja: dice si fue fusionado (con cuál) o eliminado. */
+    private void mostrarInactivo(ViewHolder holder, ProductoInventario producto, Context context) {
+        ((CardView) holder.itemView).setCardBackgroundColor(ContextCompat.getColor(context, R.color.fondo_producto_agotado));
+        holder.txtNombre.setTextColor(ContextCompat.getColor(context, R.color.gris_texto_secundario));
+        holder.txtNombre.setText(producto.getNombre());
+        holder.txtPrecio.setText(context.getString(R.string.duplicado_codigo, producto.getSku()));
+        holder.txtPrecio.setTextColor(ContextCompat.getColor(context, R.color.gris_texto_secundario));
+
+        String fusionadoEn = producto.getFusionadoEn();
+        if (fusionadoEn != null) {
+            String nombre = nombresPorSku.get(fusionadoEn);
+            holder.txtStock.setText(nombre != null
+                    ? context.getString(R.string.estado_fusionado, nombre, fusionadoEn)
+                    : context.getString(R.string.estado_fusionado_codigo, fusionadoEn));
+        } else {
+            holder.txtStock.setText(R.string.estado_eliminado);
+        }
+        holder.txtStock.setTextColor(ContextCompat.getColor(context, R.color.rojo_texto));
+
+        holder.btnMenu.setOnClickListener(v -> {
+            PopupMenu menu = new PopupMenu(v.getContext(), v);
+            menu.getMenu().add(0, 1, 0, R.string.reactivar);
+            menu.setOnMenuItemClickListener(item -> {
+                listener.onReactivar(producto);
+                return true;
+            });
+            menu.show();
+        });
     }
 
     private void mostrarMenu(View anchor, ProductoInventario producto) {

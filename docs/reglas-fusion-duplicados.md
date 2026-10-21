@@ -82,6 +82,22 @@ carrito, `crearTicket` lee `inventario_maestro/{id}` para saber si fue fusionado
 
 ---
 
+## Fase 3: eliminar, "no son el mismo" e inactivos (sin reglas nuevas)
+
+Todo lo escribe el admin en `inventario_maestro` con `update`, que ya le permiten las reglas.
+Nada usa `delete`.
+
+| Acción | Escritura |
+|---|---|
+| Eliminar duplicado (revisión) | transacción: `activo: false`, `eliminado_el` (`serverTimestamp`), `eliminacion_id`. Antes comprueba que tenga 0 en bodega y 0 en todos los carritos |
+| No son el mismo | lote: en cada producto del grupo, `no_duplicado_de` con `arrayUnion` de los demás ids |
+| Reactivar (Inventario → Inactivos) | `activo: true`, `reactivado_el`, y borra los campos `fusionado_en`, `fusionado_el` y `eliminado_el` |
+
+Lectura nueva: el filtro "Inactivos" escucha `inventario_maestro` con `activo == false`. Es una
+igualdad de un solo campo, así que no necesita índice compuesto.
+
+---
+
 ## Regla de `inventario_maestro` (reemplaza el bloque actual)
 
 > Igual que la fase 4 del blindaje, esto **modifica un bloque existente**. Va contra la regla

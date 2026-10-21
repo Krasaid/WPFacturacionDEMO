@@ -560,4 +560,27 @@
     <string name="producto_unificado_ticket">Este producto se unificó con otro. Vuelve a agregarlo al ticket.</string>
     <string name="movimiento_fusion">Fusión</string>
     <string name="formato_movimiento_origen">Unificado desde: %1$s (%2$s)</string>
+
+    <!-- Eliminar duplicado, "no son el mismo" e inactivos -->
+    <string name="duplicado_eliminar">Eliminar duplicado</string>
+    <string name="duplicado_eliminando">Eliminando…</string>
+    <string name="duplicado_eliminar_con_unidades">%1$s tiene %2$d unidades entre bodega y carritos. Para no perderlas, fusiónalo con el que se queda.</string>
+    <string name="duplicado_eliminar_confirmar">%1$s (%2$s) quedará inactivo. No se borra: sus ventas se conservan y puedes reactivarlo desde Inventario → Inactivos.</string>
+    <string name="duplicado_eliminado">%1$s quedó inactivo</string>
+    <string name="eliminar_tiene_unidades_bodega">%1$s tiene %2$d unidades en bodega. Fusiónalo con el que se queda para no perderlas.</string>
+    <string name="eliminar_tiene_unidades_carrito">%1$s tiene %2$d unidades en %3$s. Fusiónalo con el que se queda para no perderlas.</string>
+    <string name="duplicado_no_son_el_mismo">No son el mismo</string>
+    <string name="duplicado_no_son_titulo">No son el mismo producto</string>
+    <string name="duplicado_no_son_confirmar">Estos productos quedarán marcados como distintos y este grupo no volverá a aparecer en la revisión. Los productos no cambian.%1$s</string>
+    <string name="duplicado_no_son_ok">Grupo marcado como productos distintos</string>
+    <string name="filtro_inventario_inactivos">Inactivos</string>
+    <string name="contador_inactivos">Inactivos: %1$d de %2$d</string>
+    <string name="sin_inactivos_inventario">No hay productos inactivos</string>
+    <string name="estado_fusionado">Fusionado con %1$s (%2$s)</string>
+    <string name="estado_fusionado_codigo">Fusionado con el código %1$s</string>
+    <string name="estado_eliminado">Eliminado</string>
+    <string name="reactivar">Reactivar</string>
+    <string name="reactivar_titulo">Reactivar producto</string>
+    <string name="reactivar_mensaje">%1$s vuelve al inventario con %2$d en bodega. No recupera las unidades que pasaron a otro producto al fusionarlo.</string>
+    <string name="producto_reactivado">%1$s está activo de nuevo</string>
 </resources>

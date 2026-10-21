@@ -28,6 +28,10 @@ public class GruposDuplicadosAdapter extends RecyclerView.Adapter<GruposDuplicad
     public interface AccionesListener {
         /** Pasar las unidades de {@code duplicado} a {@code seQueda} y dejar el duplicado inactivo. */
         void onFusionar(FichaDuplicado seQueda, FichaDuplicado duplicado);
+        /** Dar de baja un duplicado sin unidades (si tiene, hay que fusionarlo). */
+        void onEliminar(FichaDuplicado duplicado);
+        /** Marcar el grupo como productos distintos para que no vuelva a aparecer. */
+        void onNoSonElMismo(GrupoDuplicados grupo);
     }
 
     private final AccionesListener listener;
@@ -116,13 +120,20 @@ public class GruposDuplicadosAdapter extends RecyclerView.Adapter<GruposDuplicad
                     Boolean.TRUE.equals(enCatalogo) ? R.color.rojo_texto : R.color.gris_texto_secundario));
 
             // Las acciones van en los productos que NO se quedan
-            View btnFusionar = fila.findViewById(R.id.btn_fusionar);
             boolean esElQueSeQueda = p.getSku().equals(elegido);
-            btnFusionar.setVisibility(esElQueSeQueda || destino == null ? View.GONE : View.VISIBLE);
-            btnFusionar.setOnClickListener(v -> listener.onFusionar(destino, ficha));
+            fila.findViewById(R.id.acciones_ficha).setVisibility(
+                    esElQueSeQueda || destino == null ? View.GONE : View.VISIBLE);
+            fila.findViewById(R.id.btn_fusionar).setOnClickListener(v -> listener.onFusionar(destino, ficha));
+
+            // Con unidades se ve apagado; al tocarlo se explica que hay que fusionar
+            View btnEliminar = fila.findViewById(R.id.btn_eliminar_duplicado);
+            btnEliminar.setAlpha(ficha.getStockTotal() > 0 ? 0.5f : 1f);
+            btnEliminar.setOnClickListener(v -> listener.onEliminar(ficha));
 
             holder.contenedor.addView(fila);
         }
+
+        holder.btnNoSonElMismo.setOnClickListener(v -> listener.onNoSonElMismo(grupo));
     }
 
     private static String textoCarritos(Context ctx, FichaDuplicado ficha) {
@@ -145,11 +156,13 @@ public class GruposDuplicadosAdapter extends RecyclerView.Adapter<GruposDuplicad
     static class ViewHolder extends RecyclerView.ViewHolder {
         final TextView txtTipo;
         final LinearLayout contenedor;
+        final View btnNoSonElMismo;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
             txtTipo = itemView.findViewById(R.id.txt_tipo_grupo);
             contenedor = itemView.findViewById(R.id.contenedor_fichas);
+            btnNoSonElMismo = itemView.findViewById(R.id.btn_no_son_el_mismo);
         }
     }
 }

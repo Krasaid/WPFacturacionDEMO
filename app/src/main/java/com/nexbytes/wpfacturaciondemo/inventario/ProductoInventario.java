@@ -15,6 +15,7 @@ public class ProductoInventario {
     private long stockAlmacen;
     private long descuentoMax;
     private List<String> noDuplicadoDe = Collections.emptyList();
+    private String fusionadoEn;
 
     public static ProductoInventario desde(DocumentSnapshot doc) {
         ProductoInventario p = new ProductoInventario();
@@ -29,6 +30,7 @@ public class ProductoInventario {
         p.stockAlmacen = sa != null ? sa : 0;
         Long dm = doc.getLong("descuento_max");
         p.descuentoMax = dm != null ? dm : 0;
+        p.fusionadoEn = doc.getString("fusionado_en");
         Object marcados = doc.get("no_duplicado_de");
         if (marcados instanceof List) {
             List<String> ids = new ArrayList<>();
@@ -47,4 +49,6 @@ public class ProductoInventario {
     public double getPrecioCompra() { return precioCompra; }
     /** Ids marcados por el admin como "no son el mismo" producto (revisión de duplicados). */
     public List<String> getNoDuplicadoDe() { return noDuplicadoDe; }
+    /** Id del producto con el que se fusionó (inactivo); null si no fue fusionado. */
+    public String getFusionadoEn() { return fusionadoEn; }
 }

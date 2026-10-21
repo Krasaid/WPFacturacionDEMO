@@ -27,6 +27,7 @@ import com.nexbytes.wpfacturaciondemo.util.ErroresFirestore;
 import com.nexbytes.wpfacturaciondemo.util.EstadoListaHelper;
 import com.nexbytes.wpfacturaciondemo.util.InsetsUtils;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -59,6 +60,70 @@ public class RevisarDuplicadosActivity extends AppCompatActivity implements Grup
         txtResumen = findViewById(R.id.txt_resumen_duplicados);
 
         cargar();
+    }
+
+    // --- Eliminar y "no son el mismo" ---
+
+    @Override
+    public void onEliminar(FichaDuplicado duplicado) {
+        ProductoInventario p = duplicado.getProducto();
+        if (duplicado.getStockTotal() > 0) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.duplicado_eliminar)
+                    .setMessage(getString(R.string.duplicado_eliminar_con_unidades, nombre(p), duplicado.getStockTotal()))
+                    .setPositiveButton(R.string.entendido, null)
+                    .show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.duplicado_eliminar)
+                .setMessage(getString(R.string.duplicado_eliminar_confirmar, nombre(p), p.getSku()))
+                .setPositiveButton(R.string.eliminar, (d, w) -> {
+                    mostrarProgreso(R.string.duplicado_eliminando);
+                    repository.eliminarDuplicado(p.getSku(), new DuplicadosRepository.SimpleCallback() {
+                        @Override public void onExito() {
+                            if (isFinishing() || isDestroyed()) return;
+                            ocultarProgreso();
+                            Toast.makeText(RevisarDuplicadosActivity.this,
+                                    getString(R.string.duplicado_eliminado, nombre(p)), Toast.LENGTH_LONG).show();
+                            cargar();
+                        }
+                        @Override public void onError(String mensaje) {
+                            if (isFinishing() || isDestroyed()) return;
+                            ocultarProgreso();
+                            Toast.makeText(RevisarDuplicadosActivity.this, mensaje, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                })
+                .setNegativeButton(R.string.cancelar, null)
+                .show();
+    }
+
+    @Override
+    public void onNoSonElMismo(GrupoDuplicados grupo) {
+        List<String> ids = new ArrayList<>();
+        StringBuilder nombres = new StringBuilder();
+        for (FichaDuplicado f : grupo.getFichas()) {
+            ids.add(f.getProducto().getSku());
+            nombres.append("\n• ").append(nombre(f.getProducto())).append(" (").append(f.getProducto().getSku()).append(")");
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.duplicado_no_son_titulo)
+                .setMessage(getString(R.string.duplicado_no_son_confirmar, nombres.toString()))
+                .setPositiveButton(R.string.duplicado_no_son_el_mismo, (d, w) ->
+                        repository.marcarNoSonElMismo(ids, new DuplicadosRepository.SimpleCallback() {
+                            @Override public void onExito() {
+                                if (isFinishing() || isDestroyed()) return;
+                                Toast.makeText(RevisarDuplicadosActivity.this, R.string.duplicado_no_son_ok, Toast.LENGTH_SHORT).show();
+                                cargar();
+                            }
+                            @Override public void onError(String mensaje) {
+                                if (isFinishing() || isDestroyed()) return;
+                                Toast.makeText(RevisarDuplicadosActivity.this, mensaje, Toast.LENGTH_LONG).show();
+                            }
+                        }))
+                .setNegativeButton(R.string.cancelar, null)
+                .show();
     }
 
     // --- Fusionar ---
