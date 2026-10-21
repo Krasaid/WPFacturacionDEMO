@@ -57,6 +57,11 @@
             android:theme="@style/Theme.WPFacturacion.NoActionBar" />
 
         <activity
+            android:name=".admin.RevisarDuplicadosActivity"
+            android:exported="false"
+            android:theme="@style/Theme.WPFacturacion.NoActionBar" />
+
+        <activity
             android:name=".admin.EditarProductoPublicoActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize"

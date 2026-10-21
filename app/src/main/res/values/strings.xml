@@ -506,4 +506,27 @@
     <string name="precio_distinto_actualizar">Actualizar a $%1$.2f</string>
     <string name="precio_distinto_mantener">Mantener $%1$.2f</string>
     <string name="retiro_producto_sin_inventario">El producto no está en el inventario. No se puede devolver al almacén.</string>
+
+    <!-- Revisión de productos duplicados -->
+    <string name="revisar_duplicados">Revisar duplicados</string>
+    <string name="volver">Volver</string>
+    <string name="duplicados_resumen">Grupos para revisar: %1$d. En cada uno, elige el producto que se queda.</string>
+    <string name="sin_duplicados">No se encontraron productos duplicados</string>
+    <string name="duplicado_grupo_mismo_nombre">Mismo nombre</string>
+    <string name="duplicado_grupo_posible">Posible duplicado: los nombres difieren en una letra</string>
+    <string name="duplicado_se_queda">Se queda</string>
+    <string name="duplicado_sugerido">Sugerido</string>
+    <string name="duplicado_sin_nombre">(sin nombre)</string>
+    <string name="duplicado_codigo">Código: %1$s</string>
+    <string name="duplicado_precios">Precio base $%1$.2f · Compra $%2$.2f</string>
+    <string name="duplicado_bodega">Bodega: %1$d</string>
+    <string name="duplicado_carritos">Carritos: %1$s</string>
+    <string name="duplicado_sin_carritos">Carritos: ninguno</string>
+    <string name="duplicado_carrito_unidades">%1$s (%2$d)</string>
+    <string name="duplicado_ventas">Ventas: %1$d</string>
+    <string name="duplicado_ventas_limite">Ventas: %1$d o más</string>
+    <string name="duplicado_ventas_desconocidas">Ventas: no se pudieron contar</string>
+    <string name="duplicado_en_catalogo">Publicado en el catálogo web</string>
+    <string name="duplicado_no_catalogo">No está publicado en el catálogo web</string>
+    <string name="duplicado_catalogo_desconocido">Catálogo web: no se pudo consultar</string>
 </resources>

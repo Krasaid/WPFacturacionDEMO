@@ -2,6 +2,10 @@ package com.nexbytes.wpfacturaciondemo.inventario;
 
 import com.google.firebase.firestore.DocumentSnapshot;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 public class ProductoInventario {
     private String sku;
     private String nombre;
@@ -10,6 +14,7 @@ public class ProductoInventario {
     private boolean activo;
     private long stockAlmacen;
     private long descuentoMax;
+    private List<String> noDuplicadoDe = Collections.emptyList();
 
     public static ProductoInventario desde(DocumentSnapshot doc) {
         ProductoInventario p = new ProductoInventario();
@@ -24,6 +29,12 @@ public class ProductoInventario {
         p.stockAlmacen = sa != null ? sa : 0;
         Long dm = doc.getLong("descuento_max");
         p.descuentoMax = dm != null ? dm : 0;
+        Object marcados = doc.get("no_duplicado_de");
+        if (marcados instanceof List) {
+            List<String> ids = new ArrayList<>();
+            for (Object o : (List<?>) marcados) if (o instanceof String) ids.add((String) o);
+            p.noDuplicadoDe = ids;
+        }
         return p;
     }
 
@@ -34,4 +45,6 @@ public class ProductoInventario {
     public long getStockAlmacen() { return stockAlmacen; }
     public long getDescuentoMax() { return descuentoMax; }
     public double getPrecioCompra() { return precioCompra; }
+    /** Ids marcados por el admin como "no son el mismo" producto (revisión de duplicados). */
+    public List<String> getNoDuplicadoDe() { return noDuplicadoDe; }
 }

@@ -80,6 +80,9 @@ public class InventarioFragment extends Fragment implements InventarioAdapter.On
             aplicarFiltro();
         });
 
+        view.findViewById(R.id.btn_revisar_duplicados).setOnClickListener(v ->
+                startActivity(new Intent(getContext(), RevisarDuplicadosActivity.class)));
+
         view.findViewById(R.id.fab_agregar_producto).setOnClickListener(v ->
                 startActivity(new Intent(getContext(), AgregarProductoActivity.class)));
 
