@@ -274,6 +274,35 @@ public class MisArticulosRepository {
         }).addOnFailureListener(callback::onError);
     }
 
+    public interface NombreCallback {
+        void listo(String nombre);
+    }
+
+    /**
+     * Nombre del carrito activo para el corte impreso: el de la sesión si ya se leyó; si no, una
+     * lectura de carritos/{id} que queda guardada en la sesión. Si falla, devuelve el código.
+     */
+    public void nombreCarritoActivo(NombreCallback callback) {
+        SessionManager sesion = SessionManager.getInstance();
+        String carritoId = sesion.getCarritoActivoId();
+        String guardado = sesion.getNombreCarritoActivo();
+        if (carritoId == null || guardado != null) {
+            callback.listo(guardado != null ? guardado : "");
+            return;
+        }
+        getDb().collection("carritos").document(carritoId).get()
+                .addOnSuccessListener(doc -> {
+                    String nombre = doc.getString("nombre");
+                    if (nombre == null || nombre.trim().isEmpty()) {
+                        callback.listo(carritoId);
+                        return;
+                    }
+                    sesion.setNombreCarrito(carritoId, nombre);
+                    callback.listo(nombre);
+                })
+                .addOnFailureListener(e -> callback.listo(carritoId));
+    }
+
     // ------------------------------------------------------------------ Año
 
     /** Totales por mes del año; sin lista de productos ni descarga de items. */

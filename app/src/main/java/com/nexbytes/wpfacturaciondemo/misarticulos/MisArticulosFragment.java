@@ -307,12 +307,21 @@ public class MisArticulosFragment extends Fragment {
         btnImprimirCorte.setEnabled(false);
         btnImprimirCorte.setText(R.string.imprimiendo);
 
+        // El nombre del carrito se lee una vez por sesión; si falla, se imprime el código
+        repository.nombreCarritoActivo(nombreCarrito -> enviarAImpresora(mac, nombreCarrito));
+    }
+
+    private void enviarAImpresora(String mac, String nombreCarrito) {
+        Context appContext = getContext() != null ? getContext().getApplicationContext() : null;
+        if (!isAdded() || ultimoCorte == null || appContext == null) {
+            imprimiendo = false;
+            return;
+        }
         SessionManager sesion = SessionManager.getInstance();
         TextoCorteImpreso.Documento documento = TextoCorteImpreso.armar(ultimoCorte,
                 fecha.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")), sesion.getNombre(),
-                sesion.getCarritoActivoId(), textosImpresos());
+                nombreCarrito, textosImpresos());
 
-        Context appContext = requireContext().getApplicationContext();
         impresoraHelper.imprimirTexto(appContext, mac, documento.getTitulo(), documento.getLineas(),
                 new ImpresoraHelper.ImpresionCallback() {
                     @Override public void onExito() {

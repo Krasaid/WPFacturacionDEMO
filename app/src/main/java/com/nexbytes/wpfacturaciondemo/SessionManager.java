@@ -9,6 +9,9 @@ public class SessionManager {
     private String rol;
     private String nombre;
     private String carritoActivoId;
+    /** Nombre del carrito, ligado al id con el que se leyó. */
+    private String idCarritoNombrado;
+    private String nombreCarrito;
     private boolean debeCambiarPin;
     private ConfiguracionRecibo configuracionRecibo;
 
@@ -40,6 +43,16 @@ public class SessionManager {
 
     public String getCarritoActivoId() {
         return carritoActivoId;
+    }
+
+    /** Nombre del carrito activo, si ya se leyó en esta sesión; null si no (o si cambió el carrito). */
+    public String getNombreCarritoActivo() {
+        return carritoActivoId != null && carritoActivoId.equals(idCarritoNombrado) ? nombreCarrito : null;
+    }
+
+    public void setNombreCarrito(String carritoId, String nombre) {
+        this.idCarritoNombrado = carritoId;
+        this.nombreCarrito = nombre;
     }
 
     public boolean debeCambiarPin() {
@@ -79,6 +92,8 @@ public class SessionManager {
         this.rol = null;
         this.nombre = null;
         this.carritoActivoId = null;
+        this.idCarritoNombrado = null;
+        this.nombreCarrito = null;
         this.debeCambiarPin = false;
         this.configuracionRecibo = null;
     }

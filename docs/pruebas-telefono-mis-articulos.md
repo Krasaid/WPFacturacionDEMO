@@ -77,19 +77,21 @@ Anote en cada prueba ✅ / ❌ y, si falla, qué mensaje apareció.
 ## Imprimir (fase 4)
 
 22. **Impresión normal.** En el corte de hoy, **Imprimir corte de artículos**. Sale: título,
-    fecha, vendedor, carrito, tabla con Producto, Rec, Dev, Ven, Qda, totales. Ninguna línea se
-    parte (32 columnas).
-23. **Nombres largos.** Un producto con nombre largo sale cortado, sin desordenar las columnas.
-24. **Filas que no cuadran.** Repetir la prueba 16 e imprimir: esa fila empieza con "!" y al final
+    fecha, vendedor, **nombre del carrito** (no su código), tabla con Producto, Rec, Dev, Ven, Qda,
+    totales. Ninguna línea se parte (32 columnas).
+23. **Carrito sin nombre legible.** Imprimir con el modo avión recién activado y sin haber
+    impreso antes en la sesión: si no se puede leer el carrito, sale su código, como antes.
+24. **Nombres largos.** Un producto con nombre largo sale cortado, sin desordenar las columnas.
+25. **Filas que no cuadran.** Repetir la prueba 16 e imprimir: esa fila empieza con "!" y al final
     sale "1 productos no cuadran, avisa al administrador." y "! = no cuadra".
-25. **Día sin movimientos.** Imprimir el corte de la prueba 20: tabla solo con Ven y Qda, y la nota.
-26. **Sin impresora guardada.** Desde el menú Cambiar impresora (quita la guardada) e imprimir:
+26. **Día sin movimientos.** Imprimir el corte de la prueba 20: tabla solo con Ven y Qda, y la nota.
+27. **Sin impresora guardada.** Desde el menú Cambiar impresora (quita la guardada) e imprimir:
     se abre el selector de impresora y luego imprime.
-27. **Impresora apagada.** Apagar la impresora e imprimir: "No se pudo imprimir" con el mensaje de
+28. **Impresora apagada.** Apagar la impresora e imprimir: "No se pudo imprimir" con el mensaje de
     impresora no encontrada y los botones Reintentar / Cerrar. Encenderla y Reintentar: imprime.
-28. **Se apaga a mitad.** Apagar la impresora mientras imprime un corte largo: mensaje de
+29. **Se apaga a mitad.** Apagar la impresora mientras imprime un corte largo: mensaje de
     impresión interrumpida.
-29. **Permiso Bluetooth.** Negar el permiso de Bluetooth: aviso "Se necesita permiso de Bluetooth
+30. **Permiso Bluetooth.** Negar el permiso de Bluetooth: aviso "Se necesita permiso de Bluetooth
     para imprimir" y no imprime.
-30. **La factura sigue igual.** Imprimir una factura desde Mis facturas: sale como antes (el envío
+31. **La factura sigue igual.** Imprimir una factura desde Mis facturas: sale como antes (el envío
     de la impresora se reorganizó para compartirlo con el corte).
