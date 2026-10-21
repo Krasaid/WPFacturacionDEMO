@@ -7,6 +7,7 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
+import com.google.firebase.firestore.Source;
 import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.SessionManager;
 import com.nexbytes.wpfacturaciondemo.WPApplication;
@@ -202,6 +203,26 @@ public class VentasRepository {
                       && esErrorDeRed(((FirebaseFirestoreException) e).getCode());
               callback.onError(e.getMessage(), errorDeRed);
           });
+    }
+
+    public interface ComprobacionCallback {
+        void onGuardada();
+        void onNoGuardada();
+        /** No se pudo preguntar al servidor (sin conexión u otro error): no se sabe. */
+        void onSinRespuesta();
+    }
+
+    /** Pregunta al servidor (nunca a la caché) si ventas/{ventaId} existe. */
+    public void comprobarVenta(String ventaId, ComprobacionCallback callback) {
+        getDb().collection("ventas").document(ventaId).get(Source.SERVER)
+                .addOnSuccessListener(doc -> {
+                    if (doc.exists()) callback.onGuardada();
+                    else callback.onNoGuardada();
+                })
+                .addOnFailureListener(e -> {
+                    if (Config.DEBUG) Log.e("WP_VENTA", "No se pudo comprobar la venta " + ventaId, e);
+                    callback.onSinRespuesta();
+                });
     }
 
     public interface SimpleCallback {

@@ -474,9 +474,11 @@
     <string name="procesando_venta">Procesando venta…</string>
     <string name="venta_en_proceso_espera">Espera a que termine la venta en curso</string>
     <string name="venta_sin_confirmar_titulo">No se pudo confirmar la venta</string>
-    <string name="venta_sin_confirmar_mensaje">Se perdió la conexión mientras se guardaba. La venta pudo haberse guardado.\n\nToca Cobrar otra vez sin cambiar el ticket: si ya se guardó, no se cobrará dos veces.</string>
+    <string name="venta_sin_confirmar_mensaje">Se perdió la conexión mientras se guardaba. La venta pudo haberse guardado.\n\nToca Cobrar otra vez: si ya se guardó, no se cobrará dos veces. Si cambias el ticket, primero se comprobará si la venta se registró.</string>
     <string name="entendido">Entendido</string>
     <string name="error_venta">Error: %1$s</string>
+    <string name="venta_anterior_registrada">La venta anterior sí se registró</string>
+    <string name="venta_anterior_sin_conexion">Sin conexión. Espera a tener señal para confirmar si la venta anterior se registró.</string>
     <string name="anular_producto_retirado">Este producto ya fue retirado del carrito. Pide al administrador que anule la venta.</string>
     <string name="anular_producto_sin_inventario">El producto %1$s no está en el inventario. No se puede devolver al almacén.</string>
 </resources>

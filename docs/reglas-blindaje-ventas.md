@@ -21,6 +21,12 @@ Orden de despliegue al final del documento.
 Así, si la primera confirmación se guardó pero el teléfono no recibió la respuesta, ni el
 reintento automático del SDK ni el del vendedor vuelven a descontar el stock.
 
+Si el cobro termina en error de red, la app guarda el id en el teléfono. Antes de dejar
+modificar el ticket, o al volver a la pantalla Vender, hace un `get` de `ventas/{ventaId}` al
+servidor: si existe, muestra la factura; si no existe, descarta el id; si no hay conexión, no
+deja editar. Ese `get` usa la misma regla nueva (cuando la venta no existe) y la regla actual
+de lectura de ventas propias (cuando sí existe).
+
 ### Por qué hace falta una regla nueva
 
 En el primer intento `ventas/{ventaId}` todavía no existe. Para leer un documento que no

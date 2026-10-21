@@ -1,5 +1,6 @@
 package com.nexbytes.wpfacturaciondemo.vendedor;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -117,6 +118,12 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
                 });
 
         actualizarEstadoBotonCobrar();
+
+        // Al volver a Vender: si un cobro quedó sin confirmar, preguntar al servidor si se guardó
+        String sinConfirmar = VentaSinConfirmar.obtener(requireContext(), SessionManager.getInstance().getUid());
+        if (sinConfirmar != null && !procesando) {
+            comprobarVentaSinConfirmar(sinConfirmar, null);
+        }
         return view;
     }
 
@@ -147,6 +154,7 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
     private void agregarAlTicket(ItemStockCarrito stock) {
         if (getContext() == null || stock.getCantidadDisponible() <= 0) return;
         if (bloqueadoPorVenta()) return;
+        if (comprobarAntesDeEditar(() -> agregarAlTicket(stock))) return;
 
         View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.dialog_restock, null);
         EditText editCantidad = dialogView.findViewById(R.id.edit_cantidad_restock);
@@ -215,6 +223,7 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
 
     private void eliminarDelTicketPorSku(String sku) {
         if (bloqueadoPorVenta()) return;
+        if (comprobarAntesDeEditar(() -> eliminarDelTicketPorSku(sku))) return;
         for (int i = 0; i < ticketActual.size(); i++) {
             if (ticketActual.get(i).getProductoId().equals(sku)) {
                 ticketActual.remove(i);
@@ -233,6 +242,65 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
             Toast.makeText(getContext(), R.string.venta_en_proceso_espera, Toast.LENGTH_SHORT).show();
         }
         return true;
+    }
+
+    /**
+     * Tras un error de red, el ticket no se modifica hasta saber si la venta anterior se guardó:
+     * cambiarlo descarta el id y el siguiente cobro sería una venta nueva (duplicada si sí se guardó).
+     * Devuelve true si lanzó la comprobación; {@code edicion} se ejecuta solo si la venta no existe.
+     */
+    private boolean comprobarAntesDeEditar(Runnable edicion) {
+        if (getContext() == null) return false;
+        String id = VentaSinConfirmar.obtener(getContext(), SessionManager.getInstance().getUid());
+        if (id == null) return false;
+        comprobarVentaSinConfirmar(id, edicion);
+        return true;
+    }
+
+    private void comprobarVentaSinConfirmar(String ventaId, @Nullable Runnable siNoSeGuardo) {
+        Context app = requireContext().getApplicationContext();
+        procesando = true;
+        actualizarEstadoBotonCobrar();
+
+        ventasRepository.comprobarVenta(ventaId, new VentasRepository.ComprobacionCallback() {
+            @Override
+            public void onGuardada() {
+                ventaRegistrada(app, ventaId, R.string.venta_anterior_registrada);
+            }
+
+            @Override
+            public void onNoGuardada() {
+                procesando = false;
+                VentaSinConfirmar.limpiar(app);
+                if (ventaId.equals(ventaPendienteId)) ventaPendienteId = null;
+                if (!isAdded()) return;
+                actualizarEstadoBotonCobrar();
+                if (siNoSeGuardo != null) siNoSeGuardo.run();
+            }
+
+            @Override
+            public void onSinRespuesta() {
+                procesando = false;
+                if (!isAdded()) return;
+                actualizarEstadoBotonCobrar();
+                Toast.makeText(getContext(), R.string.venta_anterior_sin_conexion, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    /** La venta quedó en el servidor (cobro normal o comprobación posterior): limpiar y mostrar la factura. */
+    private void ventaRegistrada(Context app, String ticketId, int mensaje) {
+        procesando = false;
+        ventaPendienteId = null;
+        ticketActual.clear();
+        VentaSinConfirmar.limpiar(app);
+        if (!isAdded()) return;
+        Toast.makeText(getContext(), mensaje, Toast.LENGTH_LONG).show();
+        adapter.notifyDataSetChanged();
+        actualizarEstadoBotonCobrar();
+
+        DetalleFacturaDialogFragment.newInstance(ticketId, true)
+                .show(getChildFragmentManager(), "detalle_factura");
     }
 
     private long parseLongSeguro(String texto) {
@@ -265,6 +333,7 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
     public void onEditarPrecio(ItemTicket item) {
         if (getContext() == null) return;
         if (bloqueadoPorVenta()) return;
+        if (comprobarAntesDeEditar(() -> onEditarPrecio(item))) return;
 
         View vista = LayoutInflater.from(requireContext())
                 .inflate(R.layout.dialog_editar_precio, null);
@@ -367,28 +436,23 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
         if (ventaPendienteId == null) {
             ventaPendienteId = ventasRepository.nuevoIdVenta();
         }
+        String ventaId = ventaPendienteId;
+        String uid = SessionManager.getInstance().getUid();
+        Context app = requireContext().getApplicationContext();
         procesando = true;
         actualizarEstadoBotonCobrar();
 
-        ventasRepository.crearTicket(ventaPendienteId, new ArrayList<>(ticketActual), new VentasRepository.VentaCallback() {
+        ventasRepository.crearTicket(ventaId, new ArrayList<>(ticketActual), new VentasRepository.VentaCallback() {
             @Override
             public void onExito(String ticketId) {
-                procesando = false;
-                ventaPendienteId = null;
-                ticketActual.clear();
-                if (!isAdded()) return;
-                Toast.makeText(getContext(), R.string.venta_registrada_titulo, Toast.LENGTH_SHORT).show();
-                adapter.notifyDataSetChanged();
-                actualizarEstadoBotonCobrar();
-
-                DetalleFacturaDialogFragment.newInstance(ticketId, true)
-                        .show(getChildFragmentManager(), "detalle_factura");
+                ventaRegistrada(app, ticketId, R.string.venta_registrada_titulo);
             }
 
             @Override
             public void onError(String mensaje, boolean errorDeRed) {
                 // ventaPendienteId se conserva: el reintento con el mismo ticket es seguro
                 procesando = false;
+                if (errorDeRed && uid != null) VentaSinConfirmar.guardar(app, uid, ventaId);
                 if (!isAdded()) return;
                 actualizarEstadoBotonCobrar();
 
