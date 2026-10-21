@@ -22,6 +22,9 @@ public class ProductoVendido {
         this.vecesEnTickets++;
     }
 
+    /** El nombre se corrige cuando aparece el del producto que se quedó (ventas de fusionados). */
+    void setNombre(String nombre) { this.nombre = nombre; }
+
     public String getSku() { return sku; }
     public String getNombre() { return nombre != null ? nombre : sku; }
     public int getUnidadesVendidas() { return unidadesVendidas; }

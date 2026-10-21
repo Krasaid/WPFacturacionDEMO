@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -132,6 +133,80 @@ public class AgregadorReportesTest {
         assertEquals(1, porSku(r, "A").getUnidadesVendidas());
     }
 
+    // --- productosVendidos con fusiones ---
+
+    @Test public void ventasDelFusionadoSeSumanAlQueSeQuedo() {
+        List<ProductoVendido> r = AgregadorReportes.productosVendidos(Arrays.asList(
+                item("t1", "dup", "Audifono Siaowe", 2, 20, 8, 12),
+                item("t2", "keep", "Audífonos Siaowe", 3, 30, 12, 18)),
+                setDe(), mapa("dup", "keep"), mapa());
+
+        assertEquals(1, r.size());
+        ProductoVendido pv = r.get(0);
+        assertEquals("keep", pv.getSku());
+        assertEquals("Audífonos Siaowe", pv.getNombre());
+        assertEquals(5, pv.getUnidadesVendidas());
+        assertEquals(50, pv.getTotalRecaudado(), DELTA);
+        assertEquals(2, pv.getVecesEnTickets());
+    }
+
+    @Test public void elNombreEsElDelQueSeQuedoAunqueSuVentaLlegueDespues() {
+        List<ProductoVendido> r = AgregadorReportes.productosVendidos(Arrays.asList(
+                item("t1", "dup", "Nombre viejo", 1, 10, 4, 6),
+                item("t2", "keep", "Nombre bueno", 1, 10, 4, 6)),
+                setDe(), mapa("dup", "keep"), mapa());
+
+        assertEquals("Nombre bueno", r.get(0).getNombre());
+    }
+
+    @Test public void fusionesEnCadenaSumanEnElUltimo() {
+        List<ProductoVendido> r = AgregadorReportes.productosVendidos(Arrays.asList(
+                item("t1", "a", "A", 1, 10, 4, 6),
+                item("t2", "b", "B", 2, 20, 8, 12),
+                item("t3", "c", "C", 4, 40, 16, 24)),
+                setDe(), mapa("a", "b", "b", "c"), mapa());
+
+        assertEquals(1, r.size());
+        assertEquals("c", r.get(0).getSku());
+        assertEquals(7, r.get(0).getUnidadesVendidas());
+    }
+
+    @Test public void siSoloSeVendioElFusionadoUsaElNombreDelInventarioDelQueSeQuedo() {
+        List<ProductoVendido> r = AgregadorReportes.productosVendidos(Arrays.asList(
+                item("t1", "dup", "Nombre viejo", 1, 10, 4, 6)),
+                setDe(), mapa("dup", "keep"), mapa("keep", "Nombre del que se quedó"));
+
+        assertEquals("keep", r.get(0).getSku());
+        assertEquals("Nombre del que se quedó", r.get(0).getNombre());
+    }
+
+    @Test public void unReactivadoSinFusionadoEnSeReportaPorSeparado() {
+        List<ProductoVendido> r = AgregadorReportes.productosVendidos(Arrays.asList(
+                item("t1", "reactivado", "A", 1, 10, 4, 6),
+                item("t2", "keep", "A", 2, 20, 8, 12)),
+                setDe(), mapa(), mapa());
+
+        assertEquals(2, r.size());
+    }
+
+    @Test public void ventasAnuladasDelFusionadoNoSeSuman() {
+        List<ProductoVendido> r = AgregadorReportes.productosVendidos(Arrays.asList(
+                item("anulado", "dup", "A", 5, 50, 20, 30),
+                item("t2", "keep", "A", 2, 20, 8, 12)),
+                setDe("anulado"), mapa("dup", "keep"), mapa());
+
+        assertEquals(2, r.get(0).getUnidadesVendidas());
+    }
+
+    @Test public void destinosDeFusionSoloDeLosVendidosFusionados() {
+        Set<String> destinos = AgregadorReportes.destinosDeFusion(Arrays.asList(
+                item("t1", "a", "A", 1, 1, 1, 0),
+                item("t2", "x", "X", 1, 1, 1, 0)),
+                mapa("a", "b", "b", "c", "z", "w"));
+
+        assertEquals(setDe("c"), destinos);
+    }
+
     // --- primerosSinAnulados (top ganancia extra) ---
 
     @Test public void topDescartaItemsDeTicketsAnuladosYConservaElOrden() {
@@ -161,6 +236,12 @@ public class AgregadorReportesTest {
     }
 
     // --- ayudas ---
+
+    private static Map<String, String> mapa(String... pares) {
+        Map<String, String> m = new HashMap<>();
+        for (int i = 0; i < pares.length; i += 2) m.put(pares[i], pares[i + 1]);
+        return m;
+    }
 
     private static String[] fila(String ticketId, String nombre) {
         return new String[] { ticketId, nombre };

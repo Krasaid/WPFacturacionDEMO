@@ -118,6 +118,16 @@ También lee `inventario_maestro` con `activo == false` (los dados de baja) para
 
 ---
 
+## Fase 5: reportes (sin reglas nuevas)
+
+"Productos vendidos" lee además `inventario_maestro` con `activo == false` (para saber qué
+productos se fusionaron y con cuál) y, si en el rango se vendió algún fusionado, el nombre
+actual de los productos que se quedaron (`whereIn(__name__, [...])`). Solo lecturas, ya
+permitidas a cualquier usuario autenticado. Si esas lecturas fallan, el reporte sale igual,
+con los productos sin unificar.
+
+---
+
 ## Regla de `inventario_maestro` (reemplaza el bloque actual)
 
 > Igual que la fase 4 del blindaje, esto **modifica un bloque existente**. Va contra la regla

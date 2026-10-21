@@ -1,7 +1,11 @@
 package com.nexbytes.wpfacturaciondemo.corte;
 
+import com.nexbytes.wpfacturaciondemo.inventario.CadenaFusion;
+
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -94,20 +98,52 @@ public final class AgregadorReportes {
      * los que pertenecen a un ticket de {@code ticketsAnulados}.
      */
     public static List<ProductoVendido> productosVendidos(List<ItemFila> items, Set<String> ticketsAnulados) {
+        return productosVendidos(items, ticketsAnulados, Collections.emptyMap(), Collections.emptyMap());
+    }
+
+    /**
+     * Igual, pero las ventas de un producto fusionado se suman a las del que se quedó, siguiendo la
+     * cadena de fusionado_en (A → B → C suma todo en C). Un producto reactivado ya no tiene
+     * fusionado_en y se reporta por separado.
+     *
+     * @param fusionadoEn sku -> sku con el que se fusionó, solo de los productos fusionados
+     * @param nombres sku -> nombre actual en inventario_maestro de los productos que se quedaron;
+     *                si falta, se usa el nombre de un item del propio producto, o el del primero
+     */
+    public static List<ProductoVendido> productosVendidos(List<ItemFila> items, Set<String> ticketsAnulados,
+                                                          Map<String, String> fusionadoEn,
+                                                          Map<String, String> nombres) {
         Map<String, ProductoVendido> mapa = new HashMap<>();
+        Set<String> conNombreDefinitivo = new HashSet<>();
 
         for (ItemFila it : items) {
             if (it.sku == null) continue;
             if (it.ticketId != null && ticketsAnulados.contains(it.ticketId)) continue;
 
-            ProductoVendido pv = mapa.get(it.sku);
+            String destino = CadenaFusion.destino(it.sku, fusionadoEn::get);
+            ProductoVendido pv = mapa.get(destino);
             if (pv == null) {
-                pv = new ProductoVendido(it.sku, it.nombre);
-                mapa.put(it.sku, pv);
+                String nombre = nombres.get(destino);
+                pv = new ProductoVendido(destino, nombre != null ? nombre : it.nombre);
+                mapa.put(destino, pv);
+                if (nombre != null || it.sku.equals(destino)) conNombreDefinitivo.add(destino);
+            } else if (!conNombreDefinitivo.contains(destino) && it.sku.equals(destino)) {
+                pv.setNombre(it.nombre);
+                conNombreDefinitivo.add(destino);
             }
             pv.acumular(it.cantidad, it.subtotal, it.gananciaEmpresa, it.gananciaVendedor);
         }
         return new ArrayList<>(mapa.values());
+    }
+
+    /** Productos que se quedaron (al final de la cadena) de los skus vendidos que fueron fusionados. */
+    public static Set<String> destinosDeFusion(List<ItemFila> items, Map<String, String> fusionadoEn) {
+        Set<String> destinos = new HashSet<>();
+        for (ItemFila it : items) {
+            if (it.sku == null || !fusionadoEn.containsKey(it.sku)) continue;
+            destinos.add(CadenaFusion.destino(it.sku, fusionadoEn::get));
+        }
+        return destinos;
     }
 
     /**
