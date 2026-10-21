@@ -1,0 +1,51 @@
+# Reglas e índices para "Mis artículos"
+
+Rama `feature/mis-articulos` (se fusiona después de `fix/fusionar-duplicados`). Las reglas de
+producción no están en el repositorio: este documento dice qué pegar en la consola y qué
+índices desplegar. No se desplegó nada.
+
+---
+
+## Fase 1: datos (sin pantalla)
+
+### Qué lee el vendedor
+
+| Lectura | Para qué | Período |
+|---|---|---|
+| `collectionGroup("items")` con `vendedor_id == uid` y `fecha` en un rango | artículos por producto | Hoy, un día, Mes |
+| `ventas` con `vendedor_id == uid`, `anulada == true` y `timestamp` en el rango (un día de margen a cada lado) | descartar los items de ventas anuladas | Hoy, un día, Mes |
+| `inventario_maestro` con `activo == false` | unir los productos fusionados con el que se quedó | Hoy, un día, Mes |
+| agregación `count()`, `sum(total_ticket)`, `sum(ganancia_vendedor_total)` sobre `ventas` con `vendedor_id == uid`, `anulada == false` y `timestamp` en el mes | tickets, total y ganancia del mes | Año |
+| agregación `sum(cantidad)` sobre `collectionGroup("items")` con `vendedor_id == uid` y `fecha` en el mes | artículos del mes | Año |
+| `ventas` anuladas del mes (lista) y `sum(cantidad)` de `ventas/{id}/items` de cada una | restar los artículos de ventas anuladas | Año |
+
+Todas filtran por el propio vendedor, igual que "Mis ventas", así que no necesitan reglas
+nuevas:
+
+- `ventas` con `vendedor_id == uid`: la misma consulta de "Mis ventas".
+- `items` como grupo de colecciones con `vendedor_id == uid`: la misma de "Mis ventas".
+- `ventas/{id}/items` de una venta propia: la misma lectura del detalle de la factura.
+- `inventario_maestro`: lo puede leer cualquier usuario autenticado (confirmado).
+
+Las agregaciones (`count`, `sum`) usan el mismo permiso `list` que una consulta normal.
+
+### Índices nuevos (en `firestore.indexes.json`, sin desplegar)
+
+| Colección | Campos | Consulta |
+|---|---|---|
+| `ventas` | `vendedor_id` ↑, `anulada` ↑, `timestamp` ↑ | lista de ventas anuladas (Hoy, Mes y Año) y `count()` del Año |
+| `ventas` | `vendedor_id` ↑, `anulada` ↑, `timestamp` ↑, `ganancia_vendedor_total` ↑, `total_ticket` ↑ | `sum()` de total y ganancia del Año |
+| `items` (grupo de colecciones) | `vendedor_id` ↑, `fecha` ↑, `cantidad` ↑ | `sum(cantidad)` del Año |
+
+Los índices con los campos sumados siguen la forma de los que ya existen en el archivo para
+las agregaciones del corte. Si al probar la consola pide una forma distinta, el error trae el
+enlace para crearlo (con `Config.DEBUG`, `ErroresFirestore` lo escribe en Logcat como
+"Falta un índice"): créelo desde ese enlace y copie la definición a `firestore.indexes.json`.
+
+La lista de items de Hoy y Mes usa el índice que ya existe (`vendedor_id` + `fecha`).
+
+### Caché local
+
+`filesDir/mis_articulos/{uid}.json`: resumen por producto de cada **día cerrado** y totales de
+cada **mes cerrado**. No sale del teléfono y no necesita reglas. Hoy y el mes en curso siempre
+se piden al servidor.
