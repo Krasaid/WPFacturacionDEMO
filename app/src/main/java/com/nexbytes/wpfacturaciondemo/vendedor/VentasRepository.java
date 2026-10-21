@@ -11,6 +11,8 @@ import com.google.firebase.firestore.Source;
 import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.SessionManager;
 import com.nexbytes.wpfacturaciondemo.WPApplication;
+import com.nexbytes.wpfacturaciondemo.inventario.MovimientoStock;
+import com.nexbytes.wpfacturaciondemo.inventario.MovimientosRepository;
 import com.nexbytes.wpfacturaciondemo.util.Config;
 import com.nexbytes.wpfacturaciondemo.util.FechaUtils;
 
@@ -161,9 +163,17 @@ public class VentasRepository {
                 itemsVenta.add(mapItem);
             }
 
+            // Un movimiento por producto (las líneas del mismo producto ya vienen sumadas)
+            int indiceMovimiento = 0;
             for (Map.Entry<String, Long> entrada : cantidadPorProducto.entrySet()) {
-                transaction.update(refStockPara(carritoId, entrada.getKey()), "cantidad_disponible",
-                        disponiblePorProducto.get(entrada.getKey()) - entrada.getValue());
+                String sku = entrada.getKey();
+                long antes = disponiblePorProducto.get(sku);
+                long despues = antes - entrada.getValue();
+                transaction.update(refStockPara(carritoId, sku), "cantidad_disponible", despues);
+                transaction.set(
+                        MovimientosRepository.ref(getDb(), carritoId, MovimientoStock.idVenta(ventaId, indiceMovimiento++)),
+                        MovimientosRepository.datos(MovimientoStock.VENTA, sku, nombrePorProducto.get(sku),
+                                entrada.getValue(), antes, despues, ventaId));
             }
 
             Map<String, Object> venta = new HashMap<>();
@@ -303,22 +313,32 @@ public class VentasRepository {
                             maestroActual.put(sku, snapMaestro);
                         }
 
-                        // Devolver las unidades: al carrito, o al almacén si ya no está en el carrito
+                        // Devolver las unidades: al carrito, o al almacén si ya no está en el carrito.
+                        // Cada devolución deja su movimiento en el historial del carrito.
+                        int indiceMovimiento = 0;
                         for (Map.Entry<String, Long> entrada : devolverPorProducto.entrySet()) {
                             String sku = entrada.getKey();
                             long cantidad = entrada.getValue();
+                            Map<String, Object> movimiento;
 
                             DocumentSnapshot snapStock = stockActual.get(sku);
                             if (snapStock != null) {
                                 Long cd = snapStock.getLong("cantidad_disponible");
                                 long actual = cd != null ? cd : 0;
                                 transaction.update(refStockPara(carritoId, sku), "cantidad_disponible", actual + cantidad);
+                                movimiento = MovimientosRepository.datos(MovimientoStock.ANULACION, sku,
+                                        snapStock.getString("nombre_producto"), cantidad, actual, actual + cantidad, ticketId);
                             } else {
                                 DocumentSnapshot snapMaestro = maestroActual.get(sku);
                                 Long sa = snapMaestro.getLong("stock_almacen");
                                 long almacen = sa != null ? sa : 0;
                                 transaction.update(snapMaestro.getReference(), "stock_almacen", almacen + cantidad);
+                                movimiento = MovimientosRepository.datos(MovimientoStock.ANULACION, sku,
+                                        snapMaestro.getString("nombre"), cantidad, almacen, almacen + cantidad, ticketId);
+                                movimiento.put("al_almacen", true);
                             }
+                            transaction.set(MovimientosRepository.ref(db, carritoId,
+                                    MovimientoStock.idAnulacion(ticketId, indiceMovimiento++)), movimiento);
                         }
 
                         Map<String, Object> cambios = new HashMap<>();

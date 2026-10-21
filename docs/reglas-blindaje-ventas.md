@@ -74,6 +74,65 @@ Esto usa permisos que ya deberían existir: el admin escribe `stock_almacen` (lo
 
 ---
 
+## Fase 2: historial de movimientos de stock
+
+### Qué escribe la app
+
+`carritos/{carritoId}/movimientos/{movId}`, siempre **dentro de la misma transacción** que
+cambia el stock (si la transacción falla, no queda movimiento):
+
+| Campo | Contenido |
+|---|---|
+| `tipo` | `VENTA`, `ANULACION`, `ENVIO` o `RETIRO` |
+| `producto_id`, `nombre_producto` | el producto |
+| `cantidad` | unidades movidas (siempre positiva) |
+| `antes`, `despues` | `cantidad_disponible` del carrito antes y después |
+| `uid`, `nombre` | quién lo hizo (sesión actual) |
+| `ref` | id de la venta en `VENTA` y `ANULACION`; `null` en envío y retiro |
+| `timestamp` | `serverTimestamp()` |
+| `al_almacen` | solo en una `ANULACION` hecha por el admin de un producto ya retirado: `true`, y `antes`/`despues` son de `stock_almacen` |
+
+Quién escribe cada tipo:
+
+- `VENTA`: el vendedor (o el admin con carrito), en `crearTicket`. Uno por producto: si el ticket trae dos líneas del mismo producto, van sumadas.
+- `ANULACION`: el vendedor o el admin, en `anularVenta`.
+- `ENVIO` y `RETIRO`: el admin, en `transferirStockACarrito` y `retirarStockDeCarrito`.
+
+Ids: en venta y anulación son fijos (`{ventaId}_venta_000`, `{ventaId}_anulacion_000`…). En
+envío y retiro, la app genera el id antes de la transacción y lo **lee** al empezarla. Si ya
+existe, es un reintento del SDK de un envío o retiro que sí se aplicó, y no hace nada. Esa
+lectura la hace el admin, que tiene permiso de lectura.
+
+### Bloque nuevo
+
+Agréguelo **al mismo nivel** que `match /carritos/{carritoId}/stock/{itemId}` (o dentro de
+`match /carritos/{carritoId}` como `match /movimientos/{movId}` si así están organizadas
+sus reglas):
+
+```
+    // Blindaje de ventas (fase 2): historial de movimientos de stock. Solo se crea, nunca se edita.
+    match /carritos/{carritoId}/movimientos/{movId} {
+      allow read: if isAdmin();
+      allow create: if puedeVender()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.timestamp == request.time;
+      allow update, delete: if false;
+    }
+```
+
+### Verifique antes de desplegar
+
+1. **`puedeVender()` debe ser verdadero también para el ADMIN.** El admin crea movimientos
+   al enviar, retirar y anular. Si `puedeVender()` es solo para vendedores, cambie la condición
+   a `(isAdmin() || puedeVender())`. Si no, cada envío y retiro fallará con
+   `PERMISSION_DENIED`.
+2. Si `puedeVender()` recibe el carrito como parámetro en sus reglas, páselo:
+   `puedeVender(carritoId)`.
+3. El índice compuesto `movimientos (producto_id ASC, timestamp DESC)` ya está en
+   `firestore.indexes.json`. Sin él, la pantalla "Historial" muestra un error de configuración.
+
+---
+
 ## Orden de despliegue
 
 1. Pegar en la consola las reglas nuevas de las fases 1 y 2.

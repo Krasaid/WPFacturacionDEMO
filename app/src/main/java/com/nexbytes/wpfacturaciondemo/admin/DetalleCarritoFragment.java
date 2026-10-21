@@ -106,6 +106,13 @@ public class DetalleCarritoFragment extends Fragment implements StockCarritoAdap
                 });
     }
 
+    @Override
+    public void onVerHistorial(ItemStockCarrito item) {
+        if (!isAdded()) return;
+        HistorialMovimientosDialogFragment.newInstance(carritoId, item.getSku(), item.getNombreProducto())
+                .show(getChildFragmentManager(), "historial_movimientos");
+    }
+
     private void mostrarDialogoRetiro(ItemStockCarrito item, String mensaje) {
         if (!isAdded() || getContext() == null) return;
 

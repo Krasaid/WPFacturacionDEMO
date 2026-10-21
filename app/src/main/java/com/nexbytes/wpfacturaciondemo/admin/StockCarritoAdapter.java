@@ -18,6 +18,7 @@ public class StockCarritoAdapter extends RecyclerView.Adapter<StockCarritoAdapte
 
     public interface OnStockAccionListener {
         void onRetirarStock(ItemStockCarrito item);
+        void onVerHistorial(ItemStockCarrito item);
     }
 
     private List<ItemStockCarrito> items;
@@ -63,9 +64,15 @@ public class StockCarritoAdapter extends RecyclerView.Adapter<StockCarritoAdapte
     private void mostrarMenu(View anchor, ItemStockCarrito item) {
         PopupMenu menu = new PopupMenu(anchor.getContext(), anchor);
         menu.getMenu().add(0, 1, 0, R.string.retirar_del_carrito);
+        menu.getMenu().add(0, 2, 1, R.string.historial_movimientos);
         menu.setOnMenuItemClickListener(menuItem -> {
-            if (menuItem.getItemId() == 1 && listener != null) {
+            if (listener == null) return false;
+            if (menuItem.getItemId() == 1) {
                 listener.onRetirarStock(item);
+                return true;
+            }
+            if (menuItem.getItemId() == 2) {
+                listener.onVerHistorial(item);
                 return true;
             }
             return false;

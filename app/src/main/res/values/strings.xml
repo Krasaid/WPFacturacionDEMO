@@ -481,4 +481,20 @@
     <string name="venta_anterior_sin_conexion">Sin conexión. Espera a tener señal para confirmar si la venta anterior se registró.</string>
     <string name="anular_producto_retirado">Este producto ya fue retirado del carrito. Pide al administrador que anule la venta.</string>
     <string name="anular_producto_sin_inventario">El producto %1$s no está en el inventario. No se puede devolver al almacén.</string>
+
+    <!-- Historial de movimientos de stock -->
+    <string name="historial_movimientos">Historial</string>
+    <string name="historial_movimientos_titulo">Historial: %1$s</string>
+    <string name="sin_movimientos">Sin movimientos registrados para este producto</string>
+    <string name="cerrar">Cerrar</string>
+    <string name="movimiento_venta">Venta</string>
+    <string name="movimiento_anulacion">Anulación</string>
+    <string name="movimiento_envio">Envío</string>
+    <string name="movimiento_retiro">Retiro</string>
+    <string name="formato_movimiento_cantidad">%1$+d</string>
+    <string name="formato_movimiento_carrito">Carrito: %1$d → %2$d</string>
+    <string name="formato_movimiento_almacen">Almacén: %1$d → %2$d (ya no estaba en el carrito)</string>
+    <string name="formato_movimiento_quien">%1$s · %2$s</string>
+    <string name="formato_movimiento_ref">Venta: %1$s</string>
+    <string name="retiro_producto_sin_inventario">El producto no está en el inventario. No se puede devolver al almacén.</string>
 </resources>

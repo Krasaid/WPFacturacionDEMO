@@ -1,0 +1,74 @@
+package com.nexbytes.wpfacturaciondemo.inventario;
+
+import androidx.annotation.Nullable;
+
+import java.util.Date;
+import java.util.Locale;
+
+/**
+ * Un cambio de stock de un producto en un carrito (carritos/{id}/movimientos/{movId}).
+ * Se escribe en la misma transacción que el cambio: si la transacción falla, no queda movimiento.
+ */
+public class MovimientoStock {
+
+    public static final String VENTA = "VENTA";
+    public static final String ANULACION = "ANULACION";
+    public static final String ENVIO = "ENVIO";
+    public static final String RETIRO = "RETIRO";
+
+    private final String tipo;
+    private final String productoId;
+    private final String nombreProducto;
+    private final long cantidad;
+    private final long antes;
+    private final long despues;
+    private final String uid;
+    private final String nombre;
+    private final String ref;
+    private final Date fecha;
+    private final boolean alAlmacen;
+
+    public MovimientoStock(String tipo, String productoId, String nombreProducto, long cantidad,
+                           long antes, long despues, String uid, String nombre, @Nullable String ref,
+                           @Nullable Date fecha, boolean alAlmacen) {
+        this.tipo = tipo;
+        this.productoId = productoId;
+        this.nombreProducto = nombreProducto;
+        this.cantidad = cantidad;
+        this.antes = antes;
+        this.despues = despues;
+        this.uid = uid;
+        this.nombre = nombre;
+        this.ref = ref;
+        this.fecha = fecha;
+        this.alAlmacen = alAlmacen;
+    }
+
+    public String getTipo() { return tipo; }
+    public String getProductoId() { return productoId; }
+    public String getNombreProducto() { return nombreProducto; }
+    public long getCantidad() { return cantidad; }
+    public long getAntes() { return antes; }
+    public long getDespues() { return despues; }
+    public String getUid() { return uid; }
+    public String getNombre() { return nombre; }
+    @Nullable public String getRef() { return ref; }
+    @Nullable public Date getFecha() { return fecha; }
+    /** Anulación de un producto ya retirado: antes/después son del almacén, no del carrito. */
+    public boolean isAlAlmacen() { return alAlmacen; }
+
+    /** Cantidad con signo según su efecto en el carrito: VENTA y RETIRO restan, el resto suma. */
+    public static long cantidadConSigno(String tipo, long cantidad) {
+        return VENTA.equals(tipo) || RETIRO.equals(tipo) ? -cantidad : cantidad;
+    }
+
+    /** Id fijo del movimiento de una venta: el mismo en cada reintento de la transacción. */
+    public static String idVenta(String ventaId, int indice) {
+        return ventaId + "_venta_" + String.format(Locale.US, "%03d", indice);
+    }
+
+    /** Id fijo del movimiento de una anulación (una venta solo se anula una vez). */
+    public static String idAnulacion(String ventaId, int indice) {
+        return ventaId + "_anulacion_" + String.format(Locale.US, "%03d", indice);
+    }
+}

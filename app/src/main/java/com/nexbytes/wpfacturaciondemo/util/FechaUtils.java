@@ -111,6 +111,13 @@ public class FechaUtils {
         return sdf.format(fecha);
     }
 
+    /** Fecha y hora en la zona del teléfono, p. ej. "21/10/2026 3:45 p. m.". */
+    public static String formatearFechaHora(Date fecha) {
+        if (fecha == null) return "";
+        SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy h:mm a", Locale.forLanguageTag("es-SV"));
+        return sdf.format(fecha);
+    }
+
     public static String fechaHoyISO() {
         return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
     }

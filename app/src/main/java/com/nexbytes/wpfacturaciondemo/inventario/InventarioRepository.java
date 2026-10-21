@@ -9,6 +9,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Source;
+import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.WPApplication;
 import com.nexbytes.wpfacturaciondemo.util.Config;
 
@@ -178,13 +179,24 @@ public class InventarioRepository {
                 .addOnFailureListener(e -> callback.onError(e.getMessage()));
     }
 
-    /** La operación central de esta fase: mueve stock del almacén a un carrito, de forma atómica. */
+    /**
+     * Mueve stock del almacén a un carrito, de forma atómica, y deja el movimiento ENVIO.
+     * El id del movimiento se genera antes: si un reintento del SDK lo encuentra ya escrito,
+     * el envío anterior sí se aplicó y no se suma otra vez.
+     */
     public void transferirStockACarrito(String sku, String carritoId, long cantidad, SimpleCallback callback) {
-        DocumentReference refMaestro = getDb().collection("inventario_maestro").document(sku);
-        DocumentReference refStockCarrito = getDb().collection("carritos").document(carritoId)
+        FirebaseFirestore db = getDb();
+        DocumentReference refMaestro = db.collection("inventario_maestro").document(sku);
+        DocumentReference refStockCarrito = db.collection("carritos").document(carritoId)
                 .collection("stock").document(sku);
+        DocumentReference refMovimiento = MovimientosRepository.ref(db, carritoId,
+                MovimientosRepository.nuevoId(db, carritoId));
 
-        getDb().runTransaction(transaction -> {
+        db.runTransaction(transaction -> {
+            if (transaction.get(refMovimiento).exists()) {
+                if (Config.DEBUG) Log.d("WP_STOCK", "Envío ya aplicado: " + refMovimiento.getId());
+                return null;
+            }
             DocumentSnapshot snapMaestro = transaction.get(refMaestro);
             DocumentSnapshot snapStockCarrito = transaction.get(refStockCarrito);
 
@@ -226,18 +238,31 @@ public class InventarioRepository {
             nuevoStock.put("descuento_max", descuentoMax);
             transaction.set(refStockCarrito, nuevoStock);
 
+            transaction.set(refMovimiento, MovimientosRepository.datos(MovimientoStock.ENVIO, sku, nombreProducto,
+                    cantidad, cantidadActualCarrito, cantidadActualCarrito + cantidad, null));
+
             return null;
         }).addOnSuccessListener(v -> callback.onExito())
           .addOnFailureListener(e -> callback.onError(e.getMessage()));
     }
 
-    /** Retira el stock de un carrito y devuelve las unidades al almacén central. */
+    /**
+     * Retira el stock de un carrito, devuelve las unidades al almacén central y deja el movimiento
+     * RETIRO. Igual que el envío, un reintento que encuentra el movimiento ya escrito no hace nada.
+     */
     public void retirarStockDeCarrito(String sku, String carritoId, SimpleCallback callback) {
-        DocumentReference refMaestro = getDb().collection("inventario_maestro").document(sku);
-        DocumentReference refStockCarrito = getDb().collection("carritos").document(carritoId)
+        FirebaseFirestore db = getDb();
+        DocumentReference refMaestro = db.collection("inventario_maestro").document(sku);
+        DocumentReference refStockCarrito = db.collection("carritos").document(carritoId)
                 .collection("stock").document(sku);
+        DocumentReference refMovimiento = MovimientosRepository.ref(db, carritoId,
+                MovimientosRepository.nuevoId(db, carritoId));
 
-        getDb().runTransaction(transaction -> {
+        db.runTransaction(transaction -> {
+            if (transaction.get(refMovimiento).exists()) {
+                if (Config.DEBUG) Log.d("WP_STOCK", "Retiro ya aplicado: " + refMovimiento.getId());
+                return null;
+            }
             DocumentSnapshot snapStock = transaction.get(refStockCarrito);
             DocumentSnapshot snapMaestro = transaction.get(refMaestro);
 
@@ -249,15 +274,27 @@ public class InventarioRepository {
             Long cd = snapStock.getLong("cantidad_disponible");
             long cantidadEnCarrito = cd != null ? cd : 0;
 
-            if (snapMaestro.exists() && cantidadEnCarrito > 0) {
+            if (cantidadEnCarrito > 0) {
+                // Sin producto en el maestro las unidades no tendrían a dónde volver: no se retira
+                if (!snapMaestro.exists()) {
+                    throw new FirebaseFirestoreException(texto(R.string.retiro_producto_sin_inventario),
+                            FirebaseFirestoreException.Code.NOT_FOUND);
+                }
                 Long sa = snapMaestro.getLong("stock_almacen");
                 long stockAlmacen = sa != null ? sa : 0;
                 transaction.update(refMaestro, "stock_almacen", stockAlmacen + cantidadEnCarrito);
             }
 
             transaction.delete(refStockCarrito);
+            transaction.set(refMovimiento, MovimientosRepository.datos(MovimientoStock.RETIRO, sku,
+                    snapStock.getString("nombre_producto"), cantidadEnCarrito, cantidadEnCarrito, 0, null));
             return null;
         }).addOnSuccessListener(v -> callback.onExito())
           .addOnFailureListener(e -> callback.onError(e.getMessage()));
+    }
+
+    private static String texto(int resId, Object... args) {
+        WPApplication app = WPApplication.getInstance();
+        return app != null ? app.getString(resId, args) : "";
     }
 }
