@@ -70,6 +70,14 @@ public class MovimientoAdapter extends RecyclerView.Adapter<MovimientoAdapter.Vi
             holder.txtPrecio.setVisibility(View.GONE);
         }
 
+        if (m.isDescuentoCambiado()) {
+            holder.txtDescuento.setVisibility(View.VISIBLE);
+            holder.txtDescuento.setText(ctx.getString(R.string.formato_movimiento_descuento,
+                    m.getDescuentoAnterior(), m.getDescuentoNuevo()));
+        } else {
+            holder.txtDescuento.setVisibility(View.GONE);
+        }
+
         holder.txtQuien.setText(ctx.getString(R.string.formato_movimiento_quien,
                 FechaUtils.formatearFechaHora(m.getFecha()),
                 m.getNombre() != null ? m.getNombre() : ""));
@@ -93,7 +101,7 @@ public class MovimientoAdapter extends RecyclerView.Adapter<MovimientoAdapter.Vi
     public int getItemCount() { return items.size(); }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
-        final TextView txtProducto, txtTipo, txtCantidad, txtAntesDespues, txtPrecio, txtQuien, txtRef;
+        final TextView txtProducto, txtTipo, txtCantidad, txtAntesDespues, txtPrecio, txtDescuento, txtQuien, txtRef;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -102,6 +110,7 @@ public class MovimientoAdapter extends RecyclerView.Adapter<MovimientoAdapter.Vi
             txtCantidad = itemView.findViewById(R.id.txt_cantidad_movimiento);
             txtAntesDespues = itemView.findViewById(R.id.txt_antes_despues_movimiento);
             txtPrecio = itemView.findViewById(R.id.txt_precio_movimiento);
+            txtDescuento = itemView.findViewById(R.id.txt_descuento_movimiento);
             txtQuien = itemView.findViewById(R.id.txt_quien_movimiento);
             txtRef = itemView.findViewById(R.id.txt_ref_movimiento);
         }

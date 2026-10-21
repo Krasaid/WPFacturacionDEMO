@@ -53,6 +53,14 @@
         android:visibility="gone" />
 
     <TextView
+        android:id="@+id/txt_descuento_movimiento"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="2dp"
+        android:textColor="@color/rojo_texto"
+        android:visibility="gone" />
+
+    <TextView
         android:id="@+id/txt_quien_movimiento"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

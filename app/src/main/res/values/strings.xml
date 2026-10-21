@@ -499,6 +499,7 @@
     <string name="formato_movimiento_almacen">Almacén: %1$d → %2$d (ya no estaba en el carrito)</string>
     <string name="formato_movimiento_quien">%1$s · %2$s</string>
     <string name="formato_movimiento_ref">Venta: %1$s</string>
+    <string name="formato_movimiento_descuento">Descuento máx.: %1$d%% → %2$d%%</string>
     <string name="formato_movimiento_precio">Precio actualizado: $%1$.2f → $%2$.2f</string>
     <string name="precio_distinto_titulo">Precio distinto</string>
     <string name="precio_distinto_mensaje">El carrito tiene este producto a $%1$.2f y el inventario a $%2$.2f. ¿Actualizar el precio del carrito?\n\nSi no lo actualizas, las unidades se suman y el carrito conserva su precio y su costo.</string>

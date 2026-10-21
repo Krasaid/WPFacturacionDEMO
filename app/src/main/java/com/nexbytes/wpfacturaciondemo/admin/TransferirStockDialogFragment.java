@@ -19,6 +19,7 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.inventario.InventarioRepository;
+import com.nexbytes.wpfacturaciondemo.inventario.PreciosEnvio;
 import com.nexbytes.wpfacturaciondemo.inventario.ProductoInventario;
 
 import java.util.ArrayList;
@@ -99,10 +100,10 @@ public class TransferirStockDialogFragment extends DialogFragment {
         return dialog;
     }
 
-    /** actualizarPrecio null: primer intento; si el carrito tiene otro precio, se pregunta y se reintenta. */
+    /** decision null: primer intento; si el carrito tiene otro precio, se pregunta y se reintenta. */
     private void transferir(AlertDialog dialog, Button btnTransferir, String sku, String carritoId,
-                            long cantidad, @Nullable Boolean actualizarPrecio) {
-        repository.transferirStockACarrito(sku, carritoId, cantidad, actualizarPrecio,
+                            long cantidad, @Nullable PreciosEnvio.Decision decision) {
+        repository.transferirStockACarrito(sku, carritoId, cantidad, decision,
                 new InventarioRepository.EnvioCallback() {
                     @Override public void onExito() {
                         if (!isAdded()) return;
@@ -112,7 +113,7 @@ public class TransferirStockDialogFragment extends DialogFragment {
                     @Override public void onPrecioDistinto(double precioCarrito, double precioInventario) {
                         if (!isAdded()) return;
                         PreguntaPrecioEnvio.mostrar(requireContext(), precioCarrito, precioInventario,
-                                actualizar -> transferir(dialog, btnTransferir, sku, carritoId, cantidad, actualizar),
+                                nuevaDecision -> transferir(dialog, btnTransferir, sku, carritoId, cantidad, nuevaDecision),
                                 () -> btnTransferir.setEnabled(true));
                     }
                     @Override public void onError(String mensaje) {

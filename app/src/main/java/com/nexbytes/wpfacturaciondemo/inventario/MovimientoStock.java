@@ -30,11 +30,15 @@ public class MovimientoStock {
     private final boolean precioCambiado;
     private final double precioAnterior;
     private final double precioNuevo;
+    private final boolean descuentoCambiado;
+    private final long descuentoAnterior;
+    private final long descuentoNuevo;
 
     public MovimientoStock(String tipo, String productoId, String nombreProducto, long cantidad,
                            long antes, long despues, String uid, String nombre, @Nullable String ref,
                            @Nullable Date fecha, boolean alAlmacen,
-                           boolean precioCambiado, double precioAnterior, double precioNuevo) {
+                           boolean precioCambiado, double precioAnterior, double precioNuevo,
+                           boolean descuentoCambiado, long descuentoAnterior, long descuentoNuevo) {
         this.tipo = tipo;
         this.productoId = productoId;
         this.nombreProducto = nombreProducto;
@@ -49,6 +53,9 @@ public class MovimientoStock {
         this.precioCambiado = precioCambiado;
         this.precioAnterior = precioAnterior;
         this.precioNuevo = precioNuevo;
+        this.descuentoCambiado = descuentoCambiado;
+        this.descuentoAnterior = descuentoAnterior;
+        this.descuentoNuevo = descuentoNuevo;
     }
 
     public String getTipo() { return tipo; }
@@ -67,6 +74,10 @@ public class MovimientoStock {
     public boolean isPrecioCambiado() { return precioCambiado; }
     public double getPrecioAnterior() { return precioAnterior; }
     public double getPrecioNuevo() { return precioNuevo; }
+    /** Envío que cambió el descuento_max del carrito (se copia siempre del inventario). */
+    public boolean isDescuentoCambiado() { return descuentoCambiado; }
+    public long getDescuentoAnterior() { return descuentoAnterior; }
+    public long getDescuentoNuevo() { return descuentoNuevo; }
 
     /** Cantidad con signo según su efecto en el carrito: VENTA y RETIRO restan, el resto suma. */
     public static long cantidadConSigno(String tipo, long cantidad) {

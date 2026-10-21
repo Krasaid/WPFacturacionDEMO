@@ -184,8 +184,9 @@ public class InventarioRepository {
     public interface EnvioCallback {
         void onExito();
         /**
-         * El carrito ya tiene el producto a otro precio base. No se envió nada: preguntar al admin
-         * y volver a llamar con actualizarPrecio = true (precio del inventario) o false (el del carrito).
+         * El carrito ya tiene unidades del producto a otro precio base. No se envió nada: preguntar al
+         * admin y volver a llamar con {@link PreciosEnvio.Decision#actualizarA} (el precio que se le
+         * mostró) o {@link PreciosEnvio.Decision#mantener}.
          */
         void onPrecioDistinto(double precioCarrito, double precioInventario);
         void onError(String mensaje);
@@ -208,12 +209,12 @@ public class InventarioRepository {
      * El id del movimiento se genera antes: si un reintento del SDK lo encuentra ya escrito,
      * el envío anterior sí se aplicó y no se suma otra vez.
      *
-     * @param actualizarPrecio si el carrito ya tiene el producto a otro precio base: true lo cambia al
-     *                         del inventario, false conserva el del carrito, null no envía y llama a
-     *                         {@link EnvioCallback#onPrecioDistinto} para preguntar.
+     * @param decision respuesta del admin si el carrito tiene unidades a otro precio base; null en el
+     *                 primer intento. Si hace falta decidir (o el inventario cambió desde que se
+     *                 preguntó), no envía y llama a {@link EnvioCallback#onPrecioDistinto}.
      */
     public void transferirStockACarrito(String sku, String carritoId, long cantidad,
-                                        @Nullable Boolean actualizarPrecio, EnvioCallback callback) {
+                                        @Nullable PreciosEnvio.Decision decision, EnvioCallback callback) {
         FirebaseFirestore db = getDb();
         DocumentReference refMaestro = db.collection("inventario_maestro").document(sku);
         DocumentReference refStockCarrito = db.collection("carritos").document(carritoId)
@@ -247,6 +248,8 @@ public class InventarioRepository {
 
             Long dm = snapMaestro.getLong("descuento_max");
             long descuentoMax = dm != null ? dm : 0;
+            Long dmCarrito = snapStockCarrito.getLong("descuento_max");
+            long descuentoCarrito = dmCarrito != null ? dmCarrito : 0;
 
             Long cd = snapStockCarrito.getLong("cantidad_disponible");
             long cantidadActualCarrito = snapStockCarrito.exists() && cd != null ? cd : 0;
@@ -254,10 +257,10 @@ public class InventarioRepository {
             // El precio congelado del carrito solo cambia si el admin lo decide
             double baseCarrito = valor(snapStockCarrito.getDouble("precio_base_congelado"));
             double baseMaestro = valor(snapMaestro.getDouble("precio_base"));
-            PreciosEnvio.Resultado precios = PreciosEnvio.resolver(snapStockCarrito.exists(),
+            PreciosEnvio.Resultado precios = PreciosEnvio.resolver(snapStockCarrito.exists(), cantidadActualCarrito,
                     baseCarrito, valor(snapStockCarrito.getDouble("precio_compra_congelado")),
                     baseMaestro, valor(snapMaestro.getDouble("precio_compra")),
-                    actualizarPrecio);
+                    decision);
             if (precios.requiereDecision()) {
                 throw new PrecioDistintoException(baseCarrito, baseMaestro);
             }
@@ -280,6 +283,10 @@ public class InventarioRepository {
             if (precios.isPrecioCambiado()) {
                 movimiento.put("precio_anterior", baseCarrito);
                 movimiento.put("precio_nuevo", precios.getPrecioBase());
+            }
+            if (PreciosEnvio.cambiaDescuento(snapStockCarrito.exists(), descuentoCarrito, descuentoMax)) {
+                movimiento.put("descuento_anterior", descuentoCarrito);
+                movimiento.put("descuento_nuevo", descuentoMax);
             }
             transaction.set(refMovimiento, movimiento);
 

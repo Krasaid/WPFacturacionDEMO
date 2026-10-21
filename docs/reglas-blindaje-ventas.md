@@ -143,18 +143,34 @@ Qué controla cada condición:
 
 ## Fase 3: el precio del carrito no cambia sin aviso (sin reglas nuevas)
 
-Al enviar stock a un carrito que ya tiene el producto con otro `precio_base_congelado`, la
-transacción se corta sin escribir nada y la app pregunta al admin:
+Al enviar stock a un carrito que ya tiene **unidades** del producto (`cantidad_disponible > 0`)
+con otro `precio_base_congelado`, la transacción se corta sin escribir nada y la app pregunta
+al admin:
 
-- **Actualizar**: `precio_base_congelado` y `precio_compra_congelado` pasan a los del inventario.
-- **Mantener**: se suman las unidades y el carrito conserva los dos precios.
+- **Actualizar a $Y**: `precio_base_congelado` y `precio_compra_congelado` pasan a los del
+  inventario. La app manda a la transacción el precio que mostró ($Y); si el `precio_base`
+  del inventario ya no es ese, la transacción se corta otra vez y se vuelve a preguntar con
+  los valores actuales.
+- **Mantener $X**: se suman las unidades y el carrito conserva los dos precios.
+- **Cancelar**: no se envía nada.
 
-Si los precios base son iguales, no pregunta y conserva el costo del carrito (solo lo rellena
-si falta), igual que `actualizarProducto`.
+Sin pregunta:
 
-El movimiento `ENVIO` lleva `precio_cambiado` (true/false) y, si cambió, `precio_anterior` y
-`precio_nuevo`. La regla de movimientos de la fase 2 no limita los campos, así que no hace
-falta cambiarla. El documento de stock que escribe el admin tiene los mismos campos de siempre.
+- **Carrito con 0 unidades**: toma los precios del inventario (no hay unidades vendiéndose al
+  precio anterior). El costo se conserva solo si el inventario no tiene uno.
+- **Mismo precio base**: conserva el costo del carrito (solo lo rellena si falta), igual que
+  `actualizarProducto`.
+
+`descuento_max` se sigue copiando del inventario en cada envío.
+
+El movimiento `ENVIO` lleva:
+
+- `precio_cambiado` (true/false) y, si cambió, `precio_anterior` y `precio_nuevo`;
+- si cambió el descuento, `descuento_anterior` y `descuento_nuevo`. El historial lo muestra como
+  "Descuento máx.: X% → Y%".
+
+La regla de movimientos de la fase 2 no limita los campos, así que no hace falta cambiarla. El
+documento de stock que escribe el admin tiene los mismos campos de siempre.
 
 ---
 
