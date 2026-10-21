@@ -34,6 +34,44 @@ contar" y la sugerencia de cuál se queda usa solo el stock.
 
 ---
 
+## Fase 2: fusionar (sin reglas nuevas)
+
+### Qué escribe la app (solo el admin, en una sola transacción)
+
+| Documento | Escritura |
+|---|---|
+| `inventario_maestro/{seQueda}` | `update` de `stock_almacen` (+ el del duplicado) |
+| `inventario_maestro/{duplicado}` | `update`: `stock_almacen: 0`, `activo: false`, `fusionado_en`, `fusionado_el` (`serverTimestamp`), `fusion_id` |
+| `carritos/{c}/stock/{seQueda}` | `update` (cantidad y precios) o `set` si no existía |
+| `carritos/{c}/stock/{duplicado}` | `delete` |
+| `carritos/{c}/movimientos/{operacion}_fusion_{c}` | `create`, tipo `FUSION`, con `producto_origen` y `nombre_origen` |
+
+Después de la transacción, si el duplicado estaba publicado: `catalogo_publico/{duplicado}`
+`update` de `activo: false` (el mismo `despublicar` del panel del catálogo).
+
+El **vendedor** solo agrega una lectura: si cobra un producto cuyo stock ya no existe en su
+carrito, `crearTicket` lee `inventario_maestro/{id}` para saber si fue fusionado y mostrar
+"Este producto se unificó con otro. Vuelve a agregarlo al ticket."
+
+### Por qué no hacen falta reglas nuevas
+
+- `inventario_maestro`: el admin ya tiene `write` (y con la regla nueva, `create, update`). La
+  fusión nunca usa `delete` en `inventario_maestro`. El vendedor ya tiene `read`.
+- `carritos/{c}/stock`: el admin ya puede crear, editar y borrar (lo hacen enviar y retirar).
+- `carritos/{c}/movimientos`: la regla del blindaje ya permite `FUSION` y el admin pasa por
+  `isAdmin()`. `uid` y `timestamp` se escriben igual que en los demás movimientos.
+- `catalogo_publico`: el admin ya despublica desde el panel del catálogo.
+
+### Reintentos y cambios a mitad de camino
+
+- El id de operación se genera antes de la transacción y se guarda en `fusion_id` del
+  duplicado. Si un reintento del SDK lo encuentra, la fusión ya se aplicó y no se repite.
+- La transacción vuelve a leer los dos productos y el stock de **todos** los carritos. Si el
+  duplicado apareció en otro carrito, cambió de cantidad, cambió su bodega, o un precio ya no
+  es el que el admin eligió, no escribe nada y la app arma el resumen de nuevo.
+
+---
+
 ## Regla de `inventario_maestro` (reemplaza el bloque actual)
 
 > Igual que la fase 4 del blindaje, esto **modifica un bloque existente**. Va contra la regla

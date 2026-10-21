@@ -2,26 +2,41 @@ package com.nexbytes.wpfacturaciondemo.admin;
 
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.firebase.firestore.FirebaseFirestore;
 import com.nexbytes.wpfacturaciondemo.R;
+import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoPublicador;
+import com.nexbytes.wpfacturaciondemo.catalogo.CatalogoTrabajoLocal;
 import com.nexbytes.wpfacturaciondemo.inventario.DuplicadosRepository;
+import com.nexbytes.wpfacturaciondemo.inventario.FichaDuplicado;
+import com.nexbytes.wpfacturaciondemo.inventario.FusionRepository;
 import com.nexbytes.wpfacturaciondemo.inventario.GrupoDuplicados;
+import com.nexbytes.wpfacturaciondemo.inventario.PlanFusion;
+import com.nexbytes.wpfacturaciondemo.inventario.ProductoInventario;
+import com.nexbytes.wpfacturaciondemo.inventario.ReglasFusion;
 import com.nexbytes.wpfacturaciondemo.util.ErroresFirestore;
 import com.nexbytes.wpfacturaciondemo.util.EstadoListaHelper;
 import com.nexbytes.wpfacturaciondemo.util.InsetsUtils;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Admin: productos de inventario_maestro que parecen creados dos veces con distinto código. */
-public class RevisarDuplicadosActivity extends AppCompatActivity {
+public class RevisarDuplicadosActivity extends AppCompatActivity implements GruposDuplicadosAdapter.AccionesListener {
 
     private final DuplicadosRepository repository = new DuplicadosRepository();
+    private final FusionRepository fusionRepository = new FusionRepository();
+    private AlertDialog dialogoProgreso;
     private GruposDuplicadosAdapter adapter;
     private EstadoListaHelper estado;
     private TextView txtResumen;
@@ -37,13 +52,179 @@ public class RevisarDuplicadosActivity extends AppCompatActivity {
 
         RecyclerView recycler = findViewById(R.id.recycler_duplicados);
         recycler.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new GruposDuplicadosAdapter();
+        adapter = new GruposDuplicadosAdapter(this);
         recycler.setAdapter(adapter);
 
         estado = new EstadoListaHelper(findViewById(R.id.revisar_duplicados_raiz), recycler);
         txtResumen = findViewById(R.id.txt_resumen_duplicados);
 
         cargar();
+    }
+
+    // --- Fusionar ---
+
+    @Override
+    public void onFusionar(FichaDuplicado seQueda, FichaDuplicado duplicado) {
+        prepararFusion(seQueda.getProducto().getSku(), duplicado.getProducto().getSku());
+    }
+
+    /** Lee el estado actual del servidor; luego pregunta precios (si hace falta) y confirma. */
+    private void prepararFusion(String seQuedaId, String duplicadoId) {
+        mostrarProgreso(R.string.fusion_preparando);
+        fusionRepository.prepararPlan(seQuedaId, duplicadoId, new FusionRepository.PlanCallback() {
+            @Override
+            public void onExito(PlanFusion plan) {
+                if (isFinishing() || isDestroyed()) return;
+                ocultarProgreso();
+                preguntarPrecios(plan, new HashMap<>());
+            }
+
+            @Override
+            public void onError(String mensaje) {
+                if (isFinishing() || isDestroyed()) return;
+                ocultarProgreso();
+                Toast.makeText(RevisarDuplicadosActivity.this, mensaje, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    /** Un carrito a la vez: en los que los dos tienen unidades a distinto precio, el admin elige. */
+    private void preguntarPrecios(PlanFusion plan, Map<String, ReglasFusion.Eleccion> elecciones) {
+        List<PlanFusion.Carrito> pendientes = plan.getConflictosDePrecio(elecciones);
+        if (pendientes.isEmpty()) {
+            confirmar(plan, elecciones);
+            return;
+        }
+        PlanFusion.Carrito c = pendientes.get(0);
+        ProductoInventario seQueda = plan.getSeQueda();
+        ProductoInventario duplicado = plan.getDuplicado();
+
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.fusion_precio_titulo, c.getNombre()))
+                .setMessage(getString(R.string.fusion_precio_mensaje,
+                        nombre(seQueda), c.getBaseSeQueda(), nombre(duplicado), c.getBaseDuplicado()))
+                .setPositiveButton(getString(R.string.fusion_precio_se_queda, c.getBaseSeQueda()), (d, w) -> {
+                    elecciones.put(c.getCarritoId(), ReglasFusion.Eleccion.seQueda(c.getBaseSeQueda()));
+                    preguntarPrecios(plan, elecciones);
+                })
+                .setNegativeButton(getString(R.string.fusion_precio_duplicado, c.getBaseDuplicado()), (d, w) -> {
+                    elecciones.put(c.getCarritoId(), ReglasFusion.Eleccion.duplicado(c.getBaseDuplicado()));
+                    preguntarPrecios(plan, elecciones);
+                })
+                .setNeutralButton(R.string.cancelar, null)
+                .show();
+    }
+
+    private void confirmar(PlanFusion plan, Map<String, ReglasFusion.Eleccion> elecciones) {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.fusion_confirmar_titulo)
+                .setMessage(resumen(plan, elecciones))
+                .setPositiveButton(R.string.fusion_confirmar, (d, w) -> ejecutar(plan, elecciones))
+                .setNegativeButton(R.string.cancelar, null)
+                .show();
+    }
+
+    private String resumen(PlanFusion plan, Map<String, ReglasFusion.Eleccion> elecciones) {
+        ProductoInventario seQueda = plan.getSeQueda();
+        ProductoInventario duplicado = plan.getDuplicado();
+        StringBuilder sb = new StringBuilder(getString(R.string.fusion_resumen_intro,
+                nombre(duplicado), duplicado.getSku(), nombre(seQueda), seQueda.getSku()));
+
+        sb.append("\n\n");
+        if (duplicado.getStockAlmacen() > 0) {
+            sb.append(getString(R.string.fusion_resumen_bodega, duplicado.getStockAlmacen(),
+                    seQueda.getStockAlmacen(), seQueda.getStockAlmacen() + duplicado.getStockAlmacen()));
+        } else {
+            sb.append(getString(R.string.fusion_resumen_bodega_vacia));
+        }
+
+        for (PlanFusion.Carrito c : plan.getCarritosConDuplicado()) {
+            ReglasFusion.ResultadoCarrito r = plan.resolver(c, elecciones.get(c.getCarritoId()));
+            sb.append("\n");
+            if (r.isCreaDocumento()) {
+                sb.append(getString(R.string.fusion_resumen_carrito_nuevo, c.getNombre(),
+                        c.getCantDuplicado(), r.getPrecioBase(), c.getBaseDuplicado()));
+            } else {
+                sb.append(getString(R.string.fusion_resumen_carrito, c.getNombre(), c.getCantDuplicado(),
+                        r.getAntes(), r.getDespues(), r.getPrecioBase()));
+            }
+        }
+
+        sb.append("\n").append(getString(R.string.fusion_resumen_inactivo, nombre(duplicado), duplicado.getSku()));
+        if (plan.isDuplicadoEnCatalogo()) {
+            sb.append("\n").append(getString(R.string.fusion_resumen_catalogo));
+        }
+        sb.append("\n").append(getString(R.string.fusion_resumen_ventas));
+        return sb.toString();
+    }
+
+    private void ejecutar(PlanFusion plan, Map<String, ReglasFusion.Eleccion> elecciones) {
+        mostrarProgreso(R.string.fusion_fusionando);
+        fusionRepository.fusionar(plan, elecciones, new FusionRepository.FusionCallback() {
+            @Override
+            public void onExito(boolean despublicar) {
+                if (isFinishing() || isDestroyed()) return;
+                ocultarProgreso();
+                Toast.makeText(RevisarDuplicadosActivity.this, getString(R.string.fusion_ok,
+                        nombre(plan.getDuplicado()), nombre(plan.getSeQueda())), Toast.LENGTH_LONG).show();
+                if (despublicar) despublicar(plan.getDuplicado());
+                cargar();
+            }
+
+            @Override
+            public void onPlanCambio() {
+                if (isFinishing() || isDestroyed()) return;
+                ocultarProgreso();
+                Toast.makeText(RevisarDuplicadosActivity.this, R.string.fusion_datos_cambiaron, Toast.LENGTH_LONG).show();
+                prepararFusion(plan.getSeQueda().getSku(), plan.getDuplicado().getSku());
+            }
+
+            @Override
+            public void onError(String mensaje) {
+                if (isFinishing() || isDestroyed()) return;
+                ocultarProgreso();
+                Toast.makeText(RevisarDuplicadosActivity.this, mensaje, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    /** Después de la fusión: el duplicado deja de verse en la web (no se borran sus fotos). */
+    private void despublicar(ProductoInventario duplicado) {
+        FirebaseFirestore cliente = FirebaseFirestore.getInstance();
+        CatalogoTrabajoLocal.IO.execute(() -> {
+            Exception error = null;
+            try { new CatalogoPublicador(cliente).despublicar(duplicado.getSku()); } catch (Exception e) { error = e; }
+            Exception fallo = error;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                Toast.makeText(this, fallo == null
+                        ? getString(R.string.fusion_despublicado, nombre(duplicado))
+                        : getString(R.string.fusion_despublicar_error, nombre(duplicado)), Toast.LENGTH_LONG).show();
+            });
+        });
+    }
+
+    private void mostrarProgreso(int mensaje) {
+        ocultarProgreso();
+        ProgressBar barra = new ProgressBar(this);
+        int margen = (int) (24 * getResources().getDisplayMetrics().density);
+        barra.setPadding(margen, margen, margen, margen);
+        dialogoProgreso = new AlertDialog.Builder(this)
+                .setTitle(mensaje)
+                .setView(barra)
+                .setCancelable(false)
+                .show();
+    }
+
+    private void ocultarProgreso() {
+        if (dialogoProgreso != null) {
+            dialogoProgreso.dismiss();
+            dialogoProgreso = null;
+        }
+    }
+
+    private String nombre(ProductoInventario p) {
+        return p.getNombre() != null ? p.getNombre() : p.getSku();
     }
 
     private void cargar() {

@@ -528,4 +528,33 @@
     <string name="duplicado_en_catalogo">Publicado en el catálogo web</string>
     <string name="duplicado_no_catalogo">No está publicado en el catálogo web</string>
     <string name="duplicado_catalogo_desconocido">Catálogo web: no se pudo consultar</string>
+
+    <!-- Fusión de productos duplicados -->
+    <string name="duplicado_fusionar">Fusionar con el que se queda</string>
+    <string name="fusion_preparando">Preparando la fusión…</string>
+    <string name="fusion_fusionando">Fusionando…</string>
+    <string name="fusion_precio_titulo">Precio distinto en %1$s</string>
+    <string name="fusion_precio_mensaje">En este carrito, %1$s está a $%2$.2f y %3$s a $%4$.2f. ¿Con qué precio quedan todas las unidades?</string>
+    <string name="fusion_precio_se_queda">$%1$.2f (el que se queda)</string>
+    <string name="fusion_precio_duplicado">$%1$.2f (el duplicado)</string>
+    <string name="fusion_confirmar_titulo">Confirmar fusión</string>
+    <string name="fusion_confirmar">Fusionar</string>
+    <string name="fusion_resumen_intro">%1$s (%2$s) se unifica con %3$s (%4$s).</string>
+    <string name="fusion_resumen_bodega">• Bodega: pasan %1$d unidades (%2$d → %3$d).</string>
+    <string name="fusion_resumen_bodega_vacia">• Bodega: el duplicado no tiene unidades.</string>
+    <string name="fusion_resumen_carrito">• %1$s: pasan %2$d unidades (%3$d → %4$d), a $%5$.2f.</string>
+    <string name="fusion_resumen_carrito_nuevo">• %1$s: pasan %2$d unidades a $%3$.2f, el precio del inventario del que se queda (el duplicado estaba a $%4$.2f).</string>
+    <string name="fusion_resumen_inactivo">• %1$s (%2$s) queda inactivo, con 0 en bodega y fuera de los carritos. No se borra.</string>
+    <string name="fusion_resumen_catalogo">• Se despublica del catálogo web (sus fotos se conservan).</string>
+    <string name="fusion_resumen_ventas">• Sus ventas anteriores se conservan con su código.</string>
+    <string name="fusion_ok">%1$s se unificó con %2$s</string>
+    <string name="fusion_datos_cambiaron">Los datos cambiaron mientras confirmabas. Revisa la fusión de nuevo.</string>
+    <string name="fusion_despublicado">%1$s se despublicó del catálogo web</string>
+    <string name="fusion_despublicar_error">No se pudo despublicar %1$s del catálogo web. Despublícalo desde Catálogo web.</string>
+    <string name="fusion_mismo_producto">Elige dos productos distintos.</string>
+    <string name="fusion_no_encontrado">No se encontró el producto %1$s.</string>
+    <string name="fusion_producto_inactivo">%1$s ya no está activo (fue fusionado o eliminado).</string>
+    <string name="producto_unificado_ticket">Este producto se unificó con otro. Vuelve a agregarlo al ticket.</string>
+    <string name="movimiento_fusion">Fusión</string>
+    <string name="formato_movimiento_origen">Unificado desde: %1$s (%2$s)</string>
 </resources>

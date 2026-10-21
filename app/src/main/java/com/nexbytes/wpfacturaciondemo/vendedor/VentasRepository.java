@@ -80,6 +80,12 @@ public class VentasRepository {
             for (String sku : cantidadPorProducto.keySet()) {
                 DocumentSnapshot snap = transaction.get(refStockPara(carritoId, sku));
                 if (!snap.exists()) {
+                    // Si el admin lo fusionó con otro producto, su stock pasó al otro código
+                    DocumentSnapshot maestro = transaction.get(getDb().collection("inventario_maestro").document(sku));
+                    if (maestro.getString("fusionado_en") != null) {
+                        throw new FirebaseFirestoreException(texto(R.string.producto_unificado_ticket),
+                                FirebaseFirestoreException.Code.NOT_FOUND);
+                    }
                     throw new FirebaseFirestoreException("Producto no existe en el carrito.",
                             FirebaseFirestoreException.Code.NOT_FOUND);
                 }

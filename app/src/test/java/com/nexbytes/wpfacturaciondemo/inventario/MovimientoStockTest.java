@@ -14,9 +14,15 @@ public class MovimientoStockTest {
         assertEquals(-3, MovimientoStock.cantidadConSigno(MovimientoStock.RETIRO, 3));
     }
 
-    @Test public void envioYAnulacionSumanAlCarrito() {
+    @Test public void envioAnulacionYFusionSumanAlCarrito() {
         assertEquals(10, MovimientoStock.cantidadConSigno(MovimientoStock.ENVIO, 10));
         assertEquals(4, MovimientoStock.cantidadConSigno(MovimientoStock.ANULACION, 4));
+        assertEquals(6, MovimientoStock.cantidadConSigno(MovimientoStock.FUSION, 6));
+    }
+
+    @Test public void idDeFusionEsFijoPorOperacionYCarrito() {
+        assertEquals("op1_fusion_c1", MovimientoStock.idFusion("op1", "c1"));
+        assertNotEquals(MovimientoStock.idFusion("op1", "c1"), MovimientoStock.idFusion("op1", "c2"));
     }
 
     @Test public void retiroDeCeroUnidadesNoTieneSigno() {

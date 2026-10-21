@@ -116,7 +116,9 @@ public class MovimientosRepository {
                 decimal(doc.getDouble("precio_nuevo")),
                 doc.contains("descuento_nuevo"),
                 largo(doc.getLong("descuento_anterior")),
-                largo(doc.getLong("descuento_nuevo")));
+                largo(doc.getLong("descuento_nuevo")),
+                doc.getString("producto_origen"),
+                doc.getString("nombre_origen"));
     }
 
     private static long largo(Long valor) { return valor != null ? valor : 0; }

@@ -25,9 +25,19 @@ import java.util.Map;
 /** Grupos de posibles duplicados; en cada uno el admin elige qué producto se queda. */
 public class GruposDuplicadosAdapter extends RecyclerView.Adapter<GruposDuplicadosAdapter.ViewHolder> {
 
+    public interface AccionesListener {
+        /** Pasar las unidades de {@code duplicado} a {@code seQueda} y dejar el duplicado inactivo. */
+        void onFusionar(FichaDuplicado seQueda, FichaDuplicado duplicado);
+    }
+
+    private final AccionesListener listener;
     private List<GrupoDuplicados> grupos = new ArrayList<>();
     /** clave del grupo -> sku elegido para quedarse (por defecto, el sugerido). */
     private final Map<String, String> seQueda = new HashMap<>();
+
+    public GruposDuplicadosAdapter(AccionesListener listener) {
+        this.listener = listener;
+    }
 
     public void actualizar(List<GrupoDuplicados> nuevos) {
         this.grupos = nuevos;
@@ -63,6 +73,11 @@ public class GruposDuplicadosAdapter extends RecyclerView.Adapter<GruposDuplicad
         holder.contenedor.removeAllViews();
         LayoutInflater inflater = LayoutInflater.from(ctx);
         String elegido = seQueda.get(grupo.getClave());
+        FichaDuplicado fichaSeQueda = null;
+        for (FichaDuplicado f : grupo.getFichas()) {
+            if (f.getProducto().getSku().equals(elegido)) fichaSeQueda = f;
+        }
+        FichaDuplicado destino = fichaSeQueda;
 
         for (int i = 0; i < grupo.getFichas().size(); i++) {
             FichaDuplicado ficha = grupo.getFichas().get(i);
@@ -99,6 +114,12 @@ public class GruposDuplicadosAdapter extends RecyclerView.Adapter<GruposDuplicad
                     : enCatalogo ? R.string.duplicado_en_catalogo : R.string.duplicado_no_catalogo);
             txtCatalogo.setTextColor(ContextCompat.getColor(ctx,
                     Boolean.TRUE.equals(enCatalogo) ? R.color.rojo_texto : R.color.gris_texto_secundario));
+
+            // Las acciones van en los productos que NO se quedan
+            View btnFusionar = fila.findViewById(R.id.btn_fusionar);
+            boolean esElQueSeQueda = p.getSku().equals(elegido);
+            btnFusionar.setVisibility(esElQueSeQueda || destino == null ? View.GONE : View.VISIBLE);
+            btnFusionar.setOnClickListener(v -> listener.onFusionar(destino, ficha));
 
             holder.contenedor.addView(fila);
         }

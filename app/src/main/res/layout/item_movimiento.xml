@@ -45,6 +45,13 @@
         android:paddingTop="2dp" />
 
     <TextView
+        android:id="@+id/txt_origen_movimiento"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="2dp"
+        android:visibility="gone" />
+
+    <TextView
         android:id="@+id/txt_precio_movimiento"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

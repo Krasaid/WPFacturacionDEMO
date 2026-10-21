@@ -62,6 +62,14 @@ public class MovimientoAdapter extends RecyclerView.Adapter<MovimientoAdapter.Vi
                 m.isAlAlmacen() ? R.string.formato_movimiento_almacen : R.string.formato_movimiento_carrito,
                 m.getAntes(), m.getDespues()));
 
+        if (m.getOrigenId() != null) {
+            holder.txtOrigen.setVisibility(View.VISIBLE);
+            holder.txtOrigen.setText(ctx.getString(R.string.formato_movimiento_origen,
+                    m.getOrigenNombre() != null ? m.getOrigenNombre() : "", m.getOrigenId()));
+        } else {
+            holder.txtOrigen.setVisibility(View.GONE);
+        }
+
         if (m.isPrecioCambiado()) {
             holder.txtPrecio.setVisibility(View.VISIBLE);
             holder.txtPrecio.setText(ctx.getString(R.string.formato_movimiento_precio,
@@ -94,6 +102,7 @@ public class MovimientoAdapter extends RecyclerView.Adapter<MovimientoAdapter.Vi
         if (MovimientoStock.VENTA.equals(tipo)) return R.string.movimiento_venta;
         if (MovimientoStock.ANULACION.equals(tipo)) return R.string.movimiento_anulacion;
         if (MovimientoStock.RETIRO.equals(tipo)) return R.string.movimiento_retiro;
+        if (MovimientoStock.FUSION.equals(tipo)) return R.string.movimiento_fusion;
         return R.string.movimiento_envio;
     }
 
@@ -101,7 +110,7 @@ public class MovimientoAdapter extends RecyclerView.Adapter<MovimientoAdapter.Vi
     public int getItemCount() { return items.size(); }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
-        final TextView txtProducto, txtTipo, txtCantidad, txtAntesDespues, txtPrecio, txtDescuento, txtQuien, txtRef;
+        final TextView txtProducto, txtTipo, txtCantidad, txtAntesDespues, txtOrigen, txtPrecio, txtDescuento, txtQuien, txtRef;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -109,6 +118,7 @@ public class MovimientoAdapter extends RecyclerView.Adapter<MovimientoAdapter.Vi
             txtTipo = itemView.findViewById(R.id.txt_tipo_movimiento);
             txtCantidad = itemView.findViewById(R.id.txt_cantidad_movimiento);
             txtAntesDespues = itemView.findViewById(R.id.txt_antes_despues_movimiento);
+            txtOrigen = itemView.findViewById(R.id.txt_origen_movimiento);
             txtPrecio = itemView.findViewById(R.id.txt_precio_movimiento);
             txtDescuento = itemView.findViewById(R.id.txt_descuento_movimiento);
             txtQuien = itemView.findViewById(R.id.txt_quien_movimiento);
