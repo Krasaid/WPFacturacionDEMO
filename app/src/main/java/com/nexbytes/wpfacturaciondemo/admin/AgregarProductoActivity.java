@@ -1,10 +1,13 @@
 package com.nexbytes.wpfacturaciondemo.admin;
 
 import android.os.Bundle;
+import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -13,12 +16,14 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AlertDialog;
 
 import com.nexbytes.wpfacturaciondemo.R;
+import com.nexbytes.wpfacturaciondemo.inventario.DetectorDuplicados;
+import com.nexbytes.wpfacturaciondemo.inventario.DuplicadosRepository;
 import com.nexbytes.wpfacturaciondemo.inventario.InventarioRepository;
 import com.nexbytes.wpfacturaciondemo.inventario.ProductoInventario;
+import com.nexbytes.wpfacturaciondemo.util.Config;
 
-import java.text.Normalizer;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 public class AgregarProductoActivity extends AppCompatActivity {
 
@@ -29,6 +34,8 @@ public class AgregarProductoActivity extends AppCompatActivity {
 
     private final InventarioRepository repository = new InventarioRepository();
     private String skuEditar; // null = modo crear
+    /** Ids de los parecidos cuando el admin confirmó "Es un producto distinto". */
+    private List<String> idsParecidosConfirmados;
     private EditText editPrecioCompra;
     private EditText editPrecio;
     private TextView txtMargen;
@@ -155,6 +162,17 @@ public class AgregarProductoActivity extends AppCompatActivity {
             public void onExito() {
                 progressGuardar.setVisibility(View.GONE);
                 Toast.makeText(AgregarProductoActivity.this, R.string.guardado, Toast.LENGTH_SHORT).show();
+                // Creado como distinto de los parecidos: que la revisión de duplicados no lo vuelva a juntar
+                if (!esEdicion && idsParecidosConfirmados != null) {
+                    String nuevoSku = editSku.getText().toString().trim();
+                    new DuplicadosRepository().marcarDistintoDe(nuevoSku, idsParecidosConfirmados,
+                            new DuplicadosRepository.SimpleCallback() {
+                                @Override public void onExito() { }
+                                @Override public void onError(String mensaje) {
+                                    if (Config.DEBUG) Log.e("WP_PRODUCTO", "No se pudo marcar como distinto: " + mensaje);
+                                }
+                            });
+                }
                 finish();
             }
             @Override
@@ -180,7 +198,7 @@ public class AgregarProductoActivity extends AppCompatActivity {
                 callback.onError(getString(R.string.producto_datos_invalidos));
                 return;
             }
-            verificarNombreDuplicado(nombre,
+            verificarNombreDuplicado(nombre, sku, stockInicial,
                     () -> repository.crearProducto(sku, nombre, precioCompra, precio,
                             stockInicial, descuentoMax, callback),
                     () -> {
@@ -190,29 +208,23 @@ public class AgregarProductoActivity extends AppCompatActivity {
         }
     }
 
-    private void verificarNombreDuplicado(String nombre, Runnable siContinua,
-                                           Runnable siCancela,
+    /**
+     * Antes de crear: si ya hay productos con el mismo nombre comparable (o una letra de
+     * diferencia), se muestran para agregarles stock en vez de crear un duplicado.
+     */
+    private void verificarNombreDuplicado(String nombre, String sku, long stockInicial,
+                                           Runnable crear, Runnable siCancela,
                                            InventarioRepository.SimpleCallback callback) {
         repository.consultarProductosActivos(new InventarioRepository.ProductosCallback() {
             @Override public void onCambio(List<ProductoInventario> productos) {
                 if (isFinishing() || isDestroyed()) return;
-                String normalizado = normalizar(nombre);
-                for (ProductoInventario producto : productos) {
-                    if (normalizar(producto.getNombre()).equals(normalizado)) {
-                        new AlertDialog.Builder(AgregarProductoActivity.this)
-                                .setTitle(R.string.producto_similar_titulo)
-                                .setMessage(getString(R.string.producto_similar_mensaje,
-                                        producto.getNombre(), producto.getSku()))
-                                .setPositiveButton(R.string.crear_de_todos_modos,
-                                        (dialog, which) -> siContinua.run())
-                                .setNegativeButton(R.string.cancelar,
-                                        (dialog, which) -> siCancela.run())
-                                .setOnCancelListener(dialog -> siCancela.run())
-                                .show();
-                        return;
-                    }
+                List<ProductoInventario> parecidos = DetectorDuplicados.parecidos(
+                        nombre, productos, ProductoInventario::getNombre);
+                if (parecidos.isEmpty()) {
+                    crear.run();
+                } else {
+                    mostrarParecidos(nombre, sku, stockInicial, parecidos, crear, siCancela);
                 }
-                siContinua.run();
             }
 
             @Override public void onError(Exception e) {
@@ -222,11 +234,56 @@ public class AgregarProductoActivity extends AppCompatActivity {
         });
     }
 
-    private static String normalizar(String texto) {
-        if (texto == null) return "";
-        return Normalizer.normalize(texto, Normalizer.Form.NFD)
-                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
-                .toLowerCase(Locale.ROOT).trim().replaceAll("\\s+", " ");
+    private void mostrarParecidos(String nombre, String sku, long stockInicial,
+                                  List<ProductoInventario> parecidos, Runnable crear, Runnable siCancela) {
+        View vista = LayoutInflater.from(this).inflate(R.layout.dialog_productos_parecidos, null);
+        ((TextView) vista.findViewById(R.id.txt_mensaje_parecidos))
+                .setText(getString(R.string.parecidos_mensaje, nombre));
+        LinearLayout contenedor = vista.findViewById(R.id.contenedor_parecidos);
+
+        AlertDialog dialogo = new AlertDialog.Builder(this)
+                .setTitle(R.string.parecidos_titulo)
+                .setView(vista)
+                .setNegativeButton(R.string.parecidos_es_distinto,
+                        (d, w) -> confirmarDistinto(nombre, sku, parecidos, crear, siCancela))
+                .setNeutralButton(R.string.cancelar, (d, w) -> siCancela.run())
+                .setOnCancelListener(d -> siCancela.run())
+                .create();
+
+        for (ProductoInventario p : parecidos) {
+            View fila = LayoutInflater.from(this).inflate(R.layout.item_producto_parecido, contenedor, false);
+            ((TextView) fila.findViewById(R.id.txt_nombre_parecido)).setText(p.getNombre());
+            ((TextView) fila.findViewById(R.id.txt_detalle_parecido)).setText(getString(
+                    R.string.parecidos_detalle, p.getSku(), p.getStockAlmacen(), p.getPrecioBase()));
+            fila.findViewById(R.id.btn_agregar_stock_parecido).setOnClickListener(v -> {
+                dialogo.dismiss();
+                DialogoStockBodega.mostrar(this, p, stockInicial,
+                        cantidad -> {
+                            Toast.makeText(this, getString(R.string.parecidos_stock_agregado, cantidad, p.getNombre()),
+                                    Toast.LENGTH_LONG).show();
+                            finish();
+                        },
+                        siCancela);
+            });
+            contenedor.addView(fila);
+        }
+        dialogo.show();
+    }
+
+    /** "Es un producto distinto": se confirma, se crea y se marca como distinto de los parecidos. */
+    private void confirmarDistinto(String nombre, String sku, List<ProductoInventario> parecidos,
+                                   Runnable crear, Runnable siCancela) {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.parecidos_es_distinto)
+                .setMessage(getString(R.string.parecidos_confirmar_distinto, nombre, sku))
+                .setPositiveButton(R.string.parecidos_crear, (d, w) -> {
+                    idsParecidosConfirmados = new ArrayList<>();
+                    for (ProductoInventario p : parecidos) idsParecidosConfirmados.add(p.getSku());
+                    crear.run();
+                })
+                .setNegativeButton(R.string.volver, (d, w) -> siCancela.run())
+                .setOnCancelListener(d -> siCancela.run())
+                .show();
     }
 
     private long parseLongSeguro(String texto) {

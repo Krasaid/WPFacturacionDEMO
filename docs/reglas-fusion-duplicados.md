@@ -101,6 +101,20 @@ igualdad de un solo campo, así que no necesita índice compuesto.
 
 ---
 
+## Fase 4: evitar duplicados nuevos (sin reglas nuevas)
+
+Al crear un producto, la app lee los productos activos (como antes) y los compara con
+`DetectorDuplicados.parecidos`, la misma comparación de la revisión.
+
+| Acción | Escritura |
+|---|---|
+| Agregar stock a este producto | `inventario_maestro/{existente}` `update` de `stock_almacen` con `increment` (el mismo "Agregar stock a bodega" del inventario). No se crea nada. |
+| Es un producto distinto | `create` del producto nuevo (como antes) y después un lote: `no_duplicado_de` con `arrayUnion` en el nuevo (ids de los parecidos) y en cada parecido (id del nuevo) |
+
+Todo lo hace el admin y ya está permitido.
+
+---
+
 ## Regla de `inventario_maestro` (reemplaza el bloque actual)
 
 > Igual que la fase 4 del blindaje, esto **modifica un bloque existente**. Va contra la regla

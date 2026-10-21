@@ -288,9 +288,6 @@
     <string name="resumen_carrito">%1$d productos · %2$d unidades</string>
     <string name="sufijo_agotados"> · %d agotados</string>
     <string name="sin_carrito_asignado">No tienes un carrito asignado</string>
-    <string name="producto_similar_titulo">Producto con nombre repetido</string>
-    <string name="producto_similar_mensaje">Ya existe “%1$s” con el código %2$s. Revisa si corresponde reponer o editar ese producto antes de crear otro.</string>
-    <string name="crear_de_todos_modos">Crear de todos modos</string>
     <string name="error_verificar_nombre_producto">No se pudo verificar si el nombre ya existe. Intenta de nuevo.</string>
     <string name="producto_datos_invalidos">El código no puede contener / y el stock inicial no puede ser negativo.</string>
     <string name="filtro_inventario_todos">Todos</string>
@@ -596,4 +593,14 @@
     <string name="duplicado_volver_ok">El grupo vuelve a la revisión</string>
     <string name="sin_descartados">No hay grupos descartados</string>
     <string name="duplicados_resumen_descartados">Grupos descartados: %1$d.</string>
+
+    <!-- Alta de producto: evitar duplicados -->
+    <string name="parecidos_titulo">Ya hay productos parecidos</string>
+    <string name="parecidos_mensaje">“%1$s” se parece a estos productos. Si es el mismo, agrégale stock al existente en vez de crear otro.</string>
+    <string name="parecidos_detalle">Código: %1$s · Bodega: %2$d · Precio base $%3$.2f</string>
+    <string name="agregar_stock_a_este">Agregar stock a este producto</string>
+    <string name="parecidos_es_distinto">Es un producto distinto</string>
+    <string name="parecidos_confirmar_distinto">Se creará “%1$s” con el código %2$s como un producto nuevo y la revisión de duplicados no lo juntará con los parecidos. Los productos existentes no cambian.</string>
+    <string name="parecidos_crear">Crear producto</string>
+    <string name="parecidos_stock_agregado">Se agregaron %1$d unidades a %2$s</string>
 </resources>

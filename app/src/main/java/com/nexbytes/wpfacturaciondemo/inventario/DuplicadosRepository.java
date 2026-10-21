@@ -69,6 +69,28 @@ public class DuplicadosRepository {
                 .addOnFailureListener(e -> callback.onError(e.getMessage()));
     }
 
+    /**
+     * El admin confirmó que un producto nuevo es distinto de los parecidos: se marca el par en los
+     * dos sentidos (solo nuevo ↔ cada parecido; los parecidos entre sí no se tocan).
+     */
+    public void marcarDistintoDe(String nuevoId, List<String> parecidos, SimpleCallback callback) {
+        if (parecidos.isEmpty()) {
+            callback.onExito();
+            return;
+        }
+        FirebaseFirestore db = getDb();
+        WriteBatch batch = db.batch();
+        batch.update(db.collection("inventario_maestro").document(nuevoId),
+                "no_duplicado_de", FieldValue.arrayUnion(parecidos.toArray()));
+        for (String id : parecidos) {
+            batch.update(db.collection("inventario_maestro").document(id),
+                    "no_duplicado_de", FieldValue.arrayUnion(nuevoId));
+        }
+        batch.commit()
+                .addOnSuccessListener(v -> callback.onExito())
+                .addOnFailureListener(e -> callback.onError(e.getMessage()));
+    }
+
     /** Deshace "No son el mismo": quita los ids del grupo de no_duplicado_de en cada producto. */
     public void volverARevisar(List<String> ids, SimpleCallback callback) {
         FirebaseFirestore db = getDb();

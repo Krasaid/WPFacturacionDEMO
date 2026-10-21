@@ -147,6 +147,22 @@ public final class DetectorDuplicados {
     }
 
     /**
+     * Productos existentes que parecen el mismo que un nombre nuevo (mismo nombre comparable o una
+     * letra de diferencia), en el orden recibido. Se usa antes de crear un producto.
+     */
+    public static <T> List<T> parecidos(String nombreNuevo, List<T> productos, Function<T, String> nombre) {
+        List<T> resultado = new ArrayList<>();
+        String clave = comparable(nombreNuevo);
+        if (clave.isEmpty()) return resultado;
+        for (T p : productos) {
+            String otra = comparable(nombre.apply(p));
+            if (otra.isEmpty()) continue;
+            if (otra.equals(clave) || posibleMismo(clave, otra)) resultado.add(p);
+        }
+        return resultado;
+    }
+
+    /**
      * Grupos marcados como "no son el mismo": productos unidos por sus marcas no_duplicado_de
      * (en cualquiera de los dos sentidos). Las marcas hacia ids que no están en la lista (por
      * ejemplo, productos inactivos) se ignoran.

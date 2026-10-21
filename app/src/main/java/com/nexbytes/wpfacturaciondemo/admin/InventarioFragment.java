@@ -317,27 +317,7 @@ public class InventarioFragment extends Fragment implements InventarioAdapter.On
     @Override
     public void onAgregarStock(ProductoInventario producto) {
         if (getContext() == null) return;
-        View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.dialog_restock, null);
-        EditText editCantidad = dialogView.findViewById(R.id.edit_cantidad_restock);
-
-        new AlertDialog.Builder(getContext())
-                .setTitle(getString(R.string.agregar_stock_a, producto.getNombre()))
-                .setView(dialogView)
-                .setPositiveButton(R.string.agregar, (dialog, which) -> {
-                    long cantidad = parseLongSeguro(editCantidad.getText().toString());
-                    if (cantidad <= 0) return;
-                    repository.agregarStockAlmacen(producto.getSku(), cantidad, new InventarioRepository.SimpleCallback() {
-                        @Override public void onExito() { }
-                        @Override public void onError(String mensaje) {
-                            if (isAdded()) Toast.makeText(getContext(), mensaje, Toast.LENGTH_SHORT).show();
-                        }
-                    });
-                })
-                .setNegativeButton(R.string.cancelar, null)
-                .show();
-    }
-
-    private long parseLongSeguro(String texto) {
-        try { return Long.parseLong(texto); } catch (NumberFormatException e) { return 0; }
+        // La lista se actualiza sola con el listener del inventario
+        DialogoStockBodega.mostrar(requireContext(), producto, 0, null, null);
     }
 }

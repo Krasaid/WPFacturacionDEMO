@@ -121,6 +121,33 @@ public class DetectorDuplicadosTest {
         assertTrue(agrupar(p("a", ""), p("b", null)).isEmpty());
     }
 
+    // --- parecidos (al crear un producto) ---
+
+    @Test public void alCrearEncuentraElMismoNombreConPluralYTildes() {
+        List<P> encontrados = DetectorDuplicados.parecidos("audifonos siaowe",
+                Arrays.asList(p("01", "Audífono Siaowe"), p("F15", "Foco 15 Watts")), x -> x.nombre);
+
+        assertEquals(1, encontrados.size());
+        assertEquals("01", encontrados.get(0).id);
+    }
+
+    @Test public void alCrearIncluyeLosDeUnaLetraDeDiferencia() {
+        List<P> encontrados = DetectorDuplicados.parecidos("Audifono Siaowi",
+                Arrays.asList(p("01", "Audífono Siaowe"), p("02", "Audifono Siaowe Negro")), x -> x.nombre);
+
+        assertEquals(1, encontrados.size());
+        assertEquals("01", encontrados.get(0).id);
+    }
+
+    @Test public void alCrearOtroNumeroNoEsParecido() {
+        assertTrue(DetectorDuplicados.parecidos("Foco 18 Watts",
+                Arrays.asList(p("F15", "Foco 15 Watts")), x -> x.nombre).isEmpty());
+    }
+
+    @Test public void alCrearConNombreVacioNoHayParecidos() {
+        assertTrue(DetectorDuplicados.parecidos("  ", Arrays.asList(p("a", "Mouse")), x -> x.nombre).isEmpty());
+    }
+
     // --- agruparDescartados ---
 
     @Test public void descartadosUneLosProductosMarcadosEntreSi() {
