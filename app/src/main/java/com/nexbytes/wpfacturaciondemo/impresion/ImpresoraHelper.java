@@ -21,6 +21,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -35,8 +36,26 @@ public class ImpresoraHelper {
     private static final int TAM_BLOQUE = 512;
     private static final int PAUSA_BLOQUE_MS = 25;
 
-    @SuppressLint("MissingPermission")
+    /** Arma los bytes ESC/POS; se llama en el hilo de impresión, antes de conectar. */
+    private interface Contenido {
+        byte[] construir() throws IOException;
+    }
+
     public void imprimirTicket(Context context, String macImpresora, Venta venta, ConfiguracionRecibo config, ImpresionCallback callback) {
+        enviar(context, macImpresora, () -> construirTicket(venta, config), callback);
+    }
+
+    /**
+     * Imprime texto plano: el título centrado y en negrita, y las líneas alineadas a la izquierda
+     * (ya cortadas al ancho del papel). Mismo envío por bloques y mismos errores que el ticket.
+     */
+    public void imprimirTexto(Context context, String macImpresora, List<String> titulo, List<String> lineas,
+                              ImpresionCallback callback) {
+        enviar(context, macImpresora, () -> construirTexto(titulo, lineas), callback);
+    }
+
+    @SuppressLint("MissingPermission")
+    private void enviar(Context context, String macImpresora, Contenido contenido, ImpresionCallback callback) {
         final Context appContext = context.getApplicationContext();
 
         if (!PermisosBluetooth.tienePermisoConectar(appContext)) {
@@ -56,7 +75,7 @@ public class ImpresoraHelper {
                 }
 
                 // Se arma antes de conectar: si falla, no se abre la conexion.
-                byte[] datos = construirTicket(venta, config);
+                byte[] datos = contenido.construir();
                 ticketListo = true;
 
                 BluetoothDevice device = adapter.getRemoteDevice(macImpresora);
@@ -161,6 +180,20 @@ public class ImpresoraHelper {
         buffer.write(new byte[]{0x0A, 0x0A, 0x0A});    // Espacio antes del corte
         buffer.write(new byte[]{0x1D, 0x56, 0x00});    // Corte de papel
 
+        return buffer.toByteArray();
+    }
+
+    private byte[] construirTexto(List<String> titulo, List<String> lineas) throws IOException {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        buffer.write(new byte[]{0x1B, 0x40});          // Inicializar impresora
+        buffer.write(new byte[]{0x1B, 0x61, 0x01});    // Centrar
+        buffer.write(new byte[]{0x1B, 0x45, 0x01});    // Negrita ON
+        for (String linea : titulo) escribirLinea(buffer, linea);
+        buffer.write(new byte[]{0x1B, 0x45, 0x00});    // Negrita OFF
+        buffer.write(new byte[]{0x1B, 0x61, 0x00});    // Alinear izquierda
+        for (String linea : lineas) escribirLinea(buffer, linea);
+        buffer.write(new byte[]{0x0A, 0x0A, 0x0A});    // Espacio antes del corte
+        buffer.write(new byte[]{0x1D, 0x56, 0x00});    // Corte de papel
         return buffer.toByteArray();
     }
 

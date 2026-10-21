@@ -1,12 +1,18 @@
 package com.nexbytes.wpfacturaciondemo.misarticulos;
 
 import android.app.DatePickerDialog;
+import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -17,6 +23,11 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.chip.ChipGroup;
 import com.nexbytes.wpfacturaciondemo.R;
+import com.nexbytes.wpfacturaciondemo.SessionManager;
+import com.nexbytes.wpfacturaciondemo.impresion.ImpresoraHelper;
+import com.nexbytes.wpfacturaciondemo.impresion.PermisosBluetooth;
+import com.nexbytes.wpfacturaciondemo.impresion.PreferenciasImpresora;
+import com.nexbytes.wpfacturaciondemo.impresion.SeleccionarImpresoraActivity;
 import com.nexbytes.wpfacturaciondemo.util.ErroresFirestore;
 import com.nexbytes.wpfacturaciondemo.util.EstadoListaHelper;
 
@@ -45,6 +56,25 @@ public class MisArticulosFragment extends Fragment {
     private Vista vista = Vista.MAS_VENDIDOS;
     /** Último período cargado (para cambiar de vista en Día sin volver a consultar). */
     private ResumenArticulos.Periodo ultimoPeriodo;
+    /** Último corte mostrado: es el que se imprime. */
+    private CorteArticulos.Corte ultimoCorte;
+    private final ImpresoraHelper impresoraHelper = new ImpresoraHelper();
+    private boolean imprimiendo;
+    private Button btnImprimirCorte;
+
+    private final ActivityResultLauncher<String> solicitarPermisoBluetooth =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), concedido -> {
+                if (concedido) continuarConImpresion();
+                else Toast.makeText(getContext(), R.string.permiso_bluetooth_requerido, Toast.LENGTH_SHORT).show();
+            });
+
+    private final ActivityResultLauncher<Intent> seleccionarImpresora =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), resultado -> {
+                if (resultado.getResultCode() == android.app.Activity.RESULT_OK && resultado.getData() != null) {
+                    String mac = resultado.getData().getStringExtra(SeleccionarImpresoraActivity.EXTRA_MAC_SELECCIONADA);
+                    if (mac != null) imprimir(mac);
+                }
+            });
     private LocalDate fecha = LocalDate.now(MisArticulosRepository.ZONA);
     /** Cada carga tiene un número; si llega la respuesta de una carga vieja, se ignora. */
     private int cargaActual;
@@ -79,6 +109,8 @@ public class MisArticulosFragment extends Fragment {
         txtAvisoIncompleto = view.findViewById(R.id.txt_aviso_incompleto);
         txtTituloLista = view.findViewById(R.id.txt_titulo_lista_articulos);
         txtNotaCorte = view.findViewById(R.id.txt_nota_corte);
+        btnImprimirCorte = view.findViewById(R.id.btn_imprimir_corte);
+        btnImprimirCorte.setOnClickListener(v -> onClickImprimir());
 
         ChipGroup chipsVistaGrupo = view.findViewById(R.id.chips_vista_articulos);
         chipsVista = chipsVistaGrupo;
@@ -115,7 +147,9 @@ public class MisArticulosFragment extends Fragment {
         estado.mostrarCargando();
         resumen.setVisibility(View.GONE);
         txtNotaCorte.setVisibility(View.GONE);
+        btnImprimirCorte.setVisibility(View.GONE);
         ultimoPeriodo = null;
+        ultimoCorte = null;
         // En Día se elige entre más vendidos y corte; en Mes y Año hay un solo título
         chipsVista.setVisibility(periodo == Periodo.DIA ? View.VISIBLE : View.GONE);
         txtTituloLista.setVisibility(periodo == Periodo.DIA ? View.GONE : View.VISIBLE);
@@ -167,6 +201,7 @@ public class MisArticulosFragment extends Fragment {
 
     private void mostrarMasVendidos() {
         txtNotaCorte.setVisibility(View.GONE);
+        btnImprimirCorte.setVisibility(View.GONE);
         recycler.setAdapter(adapterArticulos);
         adapterArticulos.actualizar(ultimoPeriodo.getProductos());
         if (ultimoPeriodo.getProductos().isEmpty()) {
@@ -180,6 +215,8 @@ public class MisArticulosFragment extends Fragment {
     private void cargarCorte(int carga) {
         estado.mostrarCargando();
         txtNotaCorte.setVisibility(View.GONE);
+        btnImprimirCorte.setVisibility(View.GONE);
+        ultimoCorte = null;
         repository.cargarCorte(fecha, ultimoPeriodo.getProductos(), new MisArticulosRepository.CorteCallback() {
             @Override public void onExito(CorteArticulos.Corte corte) {
                 if (!vigente(carga)) return;
@@ -195,6 +232,8 @@ public class MisArticulosFragment extends Fragment {
     }
 
     private void mostrarCorte(CorteArticulos.Corte corte) {
+        ultimoCorte = corte;
+        btnImprimirCorte.setVisibility(corte.getFilas().isEmpty() ? View.GONE : View.VISIBLE);
         recycler.setAdapter(adapterCorte);
         adapterCorte.actualizar(corte);
 
@@ -238,6 +277,81 @@ public class MisArticulosFragment extends Fragment {
         if (!vigente(carga)) return;
         resumen.setVisibility(View.GONE);
         estado.mostrarError(ErroresFirestore.traducir(requireContext(), e), this::cargar);
+    }
+
+    // ------------------------------------------------------------------ imprimir
+
+    private void onClickImprimir() {
+        if (ultimoCorte == null || imprimiendo) return;
+        if (!PermisosBluetooth.tienePermisoConectar(requireContext())) {
+            solicitarPermisoBluetooth.launch(PermisosBluetooth.permisoRequerido());
+            return;
+        }
+        continuarConImpresion();
+    }
+
+    /** Como en la factura: impresora guardada, o elegir una. */
+    private void continuarConImpresion() {
+        if (!isAdded()) return;
+        String mac = PreferenciasImpresora.obtenerMac(requireContext());
+        if (mac != null) {
+            imprimir(mac);
+        } else {
+            seleccionarImpresora.launch(new Intent(getContext(), SeleccionarImpresoraActivity.class));
+        }
+    }
+
+    private void imprimir(String mac) {
+        if (!isAdded() || ultimoCorte == null || imprimiendo) return;
+        imprimiendo = true;
+        btnImprimirCorte.setEnabled(false);
+        btnImprimirCorte.setText(R.string.imprimiendo);
+
+        SessionManager sesion = SessionManager.getInstance();
+        TextoCorteImpreso.Documento documento = TextoCorteImpreso.armar(ultimoCorte,
+                fecha.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")), sesion.getNombre(),
+                sesion.getCarritoActivoId(), textosImpresos());
+
+        Context appContext = requireContext().getApplicationContext();
+        impresoraHelper.imprimirTexto(appContext, mac, documento.getTitulo(), documento.getLineas(),
+                new ImpresoraHelper.ImpresionCallback() {
+                    @Override public void onExito() {
+                        imprimiendo = false;
+                        Toast.makeText(appContext, R.string.corte_impreso, Toast.LENGTH_SHORT).show();
+                        if (!isAdded()) return;
+                        btnImprimirCorte.setEnabled(true);
+                        btnImprimirCorte.setText(R.string.imprimir_corte);
+                    }
+
+                    @Override public void onError(String mensaje) {
+                        imprimiendo = false;
+                        if (!isAdded()) {
+                            Toast.makeText(appContext, mensaje, Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        btnImprimirCorte.setEnabled(true);
+                        btnImprimirCorte.setText(R.string.imprimir_corte);
+                        // Mismos mensajes que la factura: impresora no encontrada o impresión interrumpida
+                        new AlertDialog.Builder(requireContext())
+                                .setTitle(R.string.no_se_pudo_imprimir)
+                                .setMessage(getString(R.string.corte_impresion_fallo, mensaje))
+                                .setPositiveButton(R.string.reintentar, (d, w) -> imprimir(mac))
+                                .setNegativeButton(R.string.cerrar, null)
+                                .show();
+                    }
+                });
+    }
+
+    private TextoCorteImpreso.Textos textosImpresos() {
+        return new TextoCorteImpreso.Textos(
+                getString(R.string.corte_impreso_titulo), getString(R.string.corte_impreso_vendedor),
+                getString(R.string.corte_impreso_carrito), getString(R.string.corte_impreso_producto),
+                getString(R.string.corte_impreso_rec), getString(R.string.corte_impreso_dev),
+                getString(R.string.corte_impreso_ven), getString(R.string.corte_impreso_qda),
+                getString(R.string.corte_impreso_total_vendido), getString(R.string.corte_impreso_total_queda),
+                getString(R.string.corte_impreso_por_ti), getString(R.string.corte_impreso_por_otros),
+                getString(R.string.corte_impreso_sin_movimientos), getString(R.string.corte_impreso_no_cuadran),
+                getString(R.string.corte_impreso_leyenda));
     }
 
     // ------------------------------------------------------------------ navegación

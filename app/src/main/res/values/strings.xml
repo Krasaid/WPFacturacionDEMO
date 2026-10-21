@@ -648,4 +648,24 @@
     <string name="corte_nota_sin_movimientos">Desglose disponible desde la nueva versión. Aquí solo se ve lo vendido y lo que queda.</string>
     <string name="corte_sin_carrito">No tienes un carrito asignado.</string>
     <string name="corte_vacio">Sin artículos en el carrito este día</string>
+
+    <!-- Corte de artículos impreso (sin tildes: algunas impresoras térmicas no las imprimen bien) -->
+    <string name="imprimir_corte">Imprimir corte de artículos</string>
+    <string name="corte_impreso">Corte impreso</string>
+    <string name="corte_impresion_fallo">No se pudo imprimir el corte.\n\nDetalle: %1$s</string>
+    <string name="corte_impreso_titulo">CORTE DE ARTICULOS</string>
+    <string name="corte_impreso_vendedor">Vendedor</string>
+    <string name="corte_impreso_carrito">Carrito</string>
+    <string name="corte_impreso_producto">Producto</string>
+    <string name="corte_impreso_rec">Rec</string>
+    <string name="corte_impreso_dev">Dev</string>
+    <string name="corte_impreso_ven">Ven</string>
+    <string name="corte_impreso_qda">Qda</string>
+    <string name="corte_impreso_total_vendido">Total vendido</string>
+    <string name="corte_impreso_total_queda">Queda en el carrito</string>
+    <string name="corte_impreso_por_ti">Vendido por ti</string>
+    <string name="corte_impreso_por_otros">Vendido por otros</string>
+    <string name="corte_impreso_sin_movimientos">Desglose disponible desde la nueva version.</string>
+    <string name="corte_impreso_no_cuadran">%1$d productos no cuadran, avisa al administrador.</string>
+    <string name="corte_impreso_leyenda">! = no cuadra</string>
 </resources>
