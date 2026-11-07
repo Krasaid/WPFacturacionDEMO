@@ -5,6 +5,8 @@ import android.util.Log;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FirebaseFirestore;
 import com.nexbytes.wpfacturaciondemo.util.FechaUtils;
 
 import org.json.JSONArray;
@@ -68,6 +70,15 @@ public final class BancoPruebas {
         EntornoEmulador.esperar(actor.firebase.auth.signInWithEmailAndPassword(correo, PIN));
         EntornoEmulador.exigirTokenSinFirma(actor.firebase.auth);
         return actor;
+    }
+
+    /** Inicia sesión en la instancia por defecto, la que usa la app al abrir sus pantallas. */
+    public static void iniciarSesionEnApp(Actor actor) throws Exception {
+        FirebaseAuth auth = FirebaseAuth.getInstance();
+        EntornoEmulador.exigirFirestore(FirebaseFirestore.getInstance());
+        EntornoEmulador.exigirAuth(auth);
+        EntornoEmulador.esperar(auth.signInWithEmailAndPassword(actor.uid + "@demo.invalid", PIN));
+        EntornoEmulador.exigirTokenSinFirma(auth);
     }
 
     /** Base vacía con usuarios y dos carritos. Vendedor 1 en el carrito 1, vendedor 2 en el 2. */
