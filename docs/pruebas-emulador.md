@@ -100,11 +100,20 @@ al inicio. Si A cobra con mala señal, cierra sesión y B entra en ese teléfono
 usaría a B con el carrito de A. En un carrito compartido, la venta quedaría a nombre de B. Ya
 existía antes de esta rama. El margen es de segundos: solo teórico. No se corrige aquí.
 
-### `fix/venta-tras-retiro-mensaje`
+### `fix/mensajes-error-venta`
 
-Si un retiro o una fusión borra el stock durante una venta, la regla de `firestore.rules:144`
-responde `PERMISSION_DENIED`. El vendedor ve el error crudo: mostrar un mensaje claro. Incluye la
-variante de dos anulaciones que chocan (`firestore.rules:196`).
+Estos rechazos son correctos, pero el usuario ve un error crudo o un mensaje que no dice la causa.
+Mostrar un mensaje claro en cada caso:
+
+- **Venta contra retiro o fusión:** si el stock se borra entre la lectura y el commit de una venta,
+  la regla de `firestore.rules:144` responde `PERMISSION_DENIED`, que el SDK no reintenta. Ver
+  `documentaVentaContraRetiroConcurrente`.
+- **Dos anulaciones que chocan** (`firestore.rules:196`): también se vio denegada en el invariante,
+  con las reglas de `ventas` en falso. Probablemente es el mismo mecanismo, pero no se reprodujo de
+  forma aislada.
+- **`anularVenta` de una venta ajena:** `VentasRepository.java:376` dice "No se pudieron leer los
+  productos" cuando en realidad es `PERMISSION_DENIED` al leer los `items`, que un vendedor solo
+  puede leer en sus ventas (`firestore.rules:209`).
 
 ### `reglas/blindaje-stock`
 
@@ -127,8 +136,4 @@ Carrito equivocado al enviar: el error nace en el selector de la pantalla. Ver
 
 - Un usuario inactivo puede cambiar su `debe_cambiar_pin`: esa rama de `usuarios/{userId}` no exige
   estado ACTIVO. Ver `ReglasFirestoreTest.inactivoNoPuedeCambiarSuPropioPerfil` (`@Ignore`).
-- Si el stock se borra entre la lectura y el commit de una venta, la regla responde
-  `PERMISSION_DENIED`, que el SDK no reintenta. Ver `documentaVentaContraRetiroConcurrente`.
-- Una anulación que choca con otra también se vio denegada en el invariante, con las reglas de
-  `ventas` en falso. Probablemente es el mismo mecanismo, pero no se reprodujo de forma aislada.
 - `ReglasFirestoreTest` documenta lo que las reglas permiten aunque no debería pasar.
