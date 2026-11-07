@@ -12,6 +12,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Source;
 import com.nexbytes.wpfacturaciondemo.R;
+import com.nexbytes.wpfacturaciondemo.SessionManager;
 import com.nexbytes.wpfacturaciondemo.WPApplication;
 import com.nexbytes.wpfacturaciondemo.util.Config;
 
@@ -23,11 +24,28 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public class InventarioRepository {
 
-    private FirebaseFirestore getDb() {
+    private final FirebaseFirestore firestore;
+    private final SessionManager sesion;
+
+    public InventarioRepository() {
+        this(firestorePorDefecto(), SessionManager.getInstance());
+    }
+
+    /** Permite indicar otra instancia de Firestore y otra sesión; la app usa el constructor sin argumentos. */
+    public InventarioRepository(FirebaseFirestore firestore, SessionManager sesion) {
+        this.firestore = firestore;
+        this.sesion = sesion;
+    }
+
+    private static FirebaseFirestore firestorePorDefecto() {
         if (WPApplication.getInstance() != null) {
             WPApplication.getInstance().inicializarFirebase();
         }
         return FirebaseFirestore.getInstance();
+    }
+
+    private FirebaseFirestore getDb() {
+        return firestore;
     }
 
     public interface SimpleCallback {
@@ -304,7 +322,7 @@ public class InventarioRepository {
                         transaction.delete(carrito.getReference().collection("stock").document(sku));
                         transaction.set(MovimientosRepository.ref(db, carrito.getId(),
                                         MovimientoStock.idBaja(operacionId, carrito.getId())),
-                                MovimientosRepository.datos(MovimientoStock.RETIRO, sku, nombre, 0, 0, 0, null));
+                                MovimientosRepository.datos(sesion, MovimientoStock.RETIRO, sku, nombre, 0, 0, 0, null));
                     }
 
                     Map<String, Object> cambios = new HashMap<>();
@@ -422,7 +440,7 @@ public class InventarioRepository {
             nuevoStock.put("descuento_max", descuentoMax);
             transaction.set(refStockCarrito, nuevoStock);
 
-            Map<String, Object> movimiento = MovimientosRepository.datos(MovimientoStock.ENVIO, sku, nombreProducto,
+            Map<String, Object> movimiento = MovimientosRepository.datos(sesion, MovimientoStock.ENVIO, sku, nombreProducto,
                     cantidad, cantidadActualCarrito, cantidadActualCarrito + cantidad, null);
             movimiento.put("precio_cambiado", precios.isPrecioCambiado());
             if (precios.isPrecioCambiado()) {
@@ -497,7 +515,7 @@ public class InventarioRepository {
             }
 
             transaction.delete(refStockCarrito);
-            transaction.set(refMovimiento, MovimientosRepository.datos(MovimientoStock.RETIRO, sku,
+            transaction.set(refMovimiento, MovimientosRepository.datos(sesion, MovimientoStock.RETIRO, sku,
                     snapStock.getString("nombre_producto"), cantidadEnCarrito, cantidadEnCarrito, 0, null));
             return null;
         }).addOnSuccessListener(v -> callback.onExito())

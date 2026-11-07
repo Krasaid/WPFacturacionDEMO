@@ -17,3 +17,7 @@ local.properties
 # APK/AAB firmados: no van al repositorio
 /app/release/
 *.apk
+
+# Registros del emulador de Firebase
+firestore-debug.log
+ui-debug.log
