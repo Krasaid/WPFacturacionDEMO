@@ -378,7 +378,33 @@ public class InventarioRepository {
          * mostró) o {@link PreciosEnvio.Decision#mantener}.
          */
         void onPrecioDistinto(double precioCarrito, double precioInventario);
-        void onError(String mensaje);
+        /** sinConfirmar: el envío pudo haberse aplicado; repetirlo con el mismo id es seguro. */
+        void onError(String mensaje, boolean sinConfirmar);
+    }
+
+    public interface ComprobacionEnvioCallback {
+        void onAplicado();
+        void onNoAplicado();
+        /** No se pudo preguntar al servidor (sin conexión u otro error): no se sabe. */
+        void onSinRespuesta();
+    }
+
+    /** Id de un envío. Generarlo una vez por envío, no por intento: es lo que evita sumar dos veces. */
+    public String nuevoIdEnvio(String carritoId) {
+        return MovimientosRepository.nuevoId(getDb(), carritoId);
+    }
+
+    /** Pregunta al servidor, nunca a la caché, si el envío con ese id se aplicó. */
+    public void comprobarEnvio(String carritoId, String operacionId, ComprobacionEnvioCallback callback) {
+        MovimientosRepository.ref(getDb(), carritoId, operacionId).get(Source.SERVER)
+                .addOnSuccessListener(doc -> {
+                    if (doc.exists()) callback.onAplicado();
+                    else callback.onNoAplicado();
+                })
+                .addOnFailureListener(e -> {
+                    if (Config.DEBUG) Log.e("WP_STOCK", "No se pudo comprobar el envío " + operacionId, e);
+                    callback.onSinRespuesta();
+                });
     }
 
     /** Lanzada dentro de la transacción para cortarla sin escribir; el SDK no la reintenta. */
@@ -395,21 +421,22 @@ public class InventarioRepository {
 
     /**
      * Mueve stock del almacén a un carrito, de forma atómica, y deja el movimiento ENVIO.
-     * El id del movimiento se genera antes: si un reintento del SDK lo encuentra ya escrito,
-     * el envío anterior sí se aplicó y no se suma otra vez.
+     * Si un reintento, del SDK o del usuario, encuentra el movimiento ya escrito, el envío anterior
+     * sí se aplicó: no se suma otra vez y se informa éxito.
      *
+     * @param operacionId id del movimiento, de {@link #nuevoIdEnvio}. Repetir el mismo envío con el
+     *                    mismo id; un id nuevo es otro envío.
      * @param decision respuesta del admin si el carrito tiene unidades a otro precio base; null en el
      *                 primer intento. Si hace falta decidir (o el inventario cambió desde que se
      *                 preguntó), no envía y llama a {@link EnvioCallback#onPrecioDistinto}.
      */
-    public void transferirStockACarrito(String sku, String carritoId, long cantidad,
+    public void transferirStockACarrito(String operacionId, String sku, String carritoId, long cantidad,
                                         @Nullable PreciosEnvio.Decision decision, EnvioCallback callback) {
         FirebaseFirestore db = getDb();
         DocumentReference refMaestro = db.collection("inventario_maestro").document(sku);
         DocumentReference refStockCarrito = db.collection("carritos").document(carritoId)
                 .collection("stock").document(sku);
-        DocumentReference refMovimiento = MovimientosRepository.ref(db, carritoId,
-                MovimientosRepository.nuevoId(db, carritoId));
+        DocumentReference refMovimiento = MovimientosRepository.ref(db, carritoId, operacionId);
 
         db.runTransaction(transaction -> {
             if (transaction.get(refMovimiento).exists()) {
@@ -489,9 +516,26 @@ public class InventarioRepository {
               if (precio != null) {
                   callback.onPrecioDistinto(precio.precioCarrito, precio.precioInventario);
               } else {
-                  callback.onError(e.getMessage());
+                  callback.onError(e.getMessage(), !esRechazoDefinitivo(e));
               }
           });
+    }
+
+    /**
+     * Rechazos que seguro no escribieron nada. Con cualquier otro error el commit pudo llegar: el SDK
+     * se rinde con el código del último intento, que no tiene por qué ser de red.
+     */
+    private static boolean esRechazoDefinitivo(Exception e) {
+        if (!(e instanceof FirebaseFirestoreException)) return false;
+        switch (((FirebaseFirestoreException) e).getCode()) {
+            case OUT_OF_RANGE:
+            case NOT_FOUND:
+            case PERMISSION_DENIED:
+            case INVALID_ARGUMENT:
+                return true;
+            default:
+                return false;
+        }
     }
 
     @Nullable

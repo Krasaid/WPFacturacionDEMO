@@ -100,6 +100,37 @@ movimientos, igual que el stock anterior a la bitácora.
 - **Índices:** el emulador no los exige. Una consulta que pasa aquí puede fallar en producción si falta
   en `firestore.indexes.json`.
 
+### Envío sin confirmar (F8)
+
+Apagar `firebase emulators:start` simula perder la señal. Para simular que el commit sí llegó, antes de
+tocar Reintentar se escribe a mano el movimiento con el id pendiente:
+
+1. Admin, Inventario, Enviar a carrito, 3 unidades. Antes de tocar Enviar, apagar Firebase (Ctrl+C).
+2. A los 15 s aproximadamente sale el aviso. Carrito y cantidad quedan bloqueados y el botón dice
+   Reintentar. Si se cancela y se vuelve a abrir, Enviar sigue desactivado.
+3. Encender Firebase y correr el seed. La app tarda hasta 30 s en reconectarse.
+4. Ver el id pendiente:
+
+   ```sh
+   adb shell run-as com.nexbytes.wpfacturaciondemo.debug \
+       cat shared_prefs/prefs_envio_sin_confirmar.xml
+   ```
+
+5. Para simular el commit, crear el documento (cambiar `ID`):
+
+   ```sh
+   curl -X POST -H 'Authorization: Bearer owner' -H 'Content-Type: application/json' \
+     'http://127.0.0.1:8080/v1/projects/demo-wpfacturacion/databases/(default)/documents/carritos/cart_001/movimientos?documentId=ID' \
+     -d '{"fields":{"tipo":{"stringValue":"ENVIO"}}}'
+   ```
+
+| Paso 5 | Acción | Resultado |
+|---|---|---|
+| Hecho | Reintentar | Éxito. El stock no cambia |
+| Hecho | Cancelar y abrir otra vez | "El envío anterior de 3 de … sí se aplicó". El diálogo se cierra |
+| Sin hacer | Reintentar | Se envían las 3, una sola vez |
+| Sin hacer | Cancelar y abrir otra vez | Enviar queda activo |
+
 ### `google-services.json` para `.debug`
 
 El plugin de Google exige un cliente para el paquete de cada variante. `app/src/debug/google-services.json`
@@ -214,7 +245,8 @@ producción. Para índices: `firebase deploy --only firestore:indexes`.
 
 - **F7:** el error nace en el selector de la pantalla. La prueba comprueba su consecuencia, no el
   selector.
-- **F8:** no se puede perder una respuesta a voluntad. Se simula repitiendo un envío ya aplicado.
+- **F8:** no se puede perder una respuesta a voluntad. Se simula repitiendo un envío ya aplicado con
+  el mismo id. Los diálogos se comprueban a mano (ver "Envío sin confirmar").
 - **Reintentos del SDK tras un commit con respuesta perdida:** no se reproducen en el emulador.
 - **Venta concurrente al envío:** las operaciones salen a la vez, pero no se midió en cuántas
   rondas se solaparon realmente.
@@ -251,10 +283,6 @@ Mostrar un mensaje claro en cada caso:
 - Anulación solo el mismo día según la hora del servidor, con movimiento `ANULACION` obligatorio.
 
 **Prerrequisito:** todos los teléfonos con versión >= `5829f44`.
-
-### `fix/envio-doble` (F8)
-
-Envío doble por reintento manual. Ver `docs/auditorias/AUDITORIA_STOCK.md`, F8.
 
 ### `fix/selector-carrito` (F7)
 

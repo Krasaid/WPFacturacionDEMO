@@ -78,13 +78,33 @@ public final class Actor {
     }
 
     public Resultado enviar(String sku, String carritoId, long cantidad) {
-        return esperar(salida -> inventario.transferirStockACarrito(sku, carritoId, cantidad, null,
+        return enviar(inventario.nuevoIdEnvio(carritoId), sku, carritoId, cantidad);
+    }
+
+    public String nuevoIdEnvio(String carritoId) {
+        return inventario.nuevoIdEnvio(carritoId);
+    }
+
+    /** Resultado.detalle: "aplicado", "no aplicado" o "sin respuesta". */
+    public Resultado comprobarEnvio(String carritoId, String operacionId) {
+        return esperar(salida -> inventario.comprobarEnvio(carritoId, operacionId,
+                new InventarioRepository.ComprobacionEnvioCallback() {
+                    @Override public void onAplicado() { salida.accept(new Resultado(true, "aplicado")); }
+                    @Override public void onNoAplicado() { salida.accept(new Resultado(true, "no aplicado")); }
+                    @Override public void onSinRespuesta() { salida.accept(new Resultado(false, "sin respuesta")); }
+                }));
+    }
+
+    public Resultado enviar(String operacionId, String sku, String carritoId, long cantidad) {
+        return esperar(salida -> inventario.transferirStockACarrito(operacionId, sku, carritoId, cantidad, null,
                 new InventarioRepository.EnvioCallback() {
                     @Override public void onExito() { salida.accept(new Resultado(true, null)); }
                     @Override public void onPrecioDistinto(double precioCarrito, double precioInventario) {
                         salida.accept(new Resultado(false, "precio distinto"));
                     }
-                    @Override public void onError(String mensaje) { salida.accept(new Resultado(false, mensaje)); }
+                    @Override public void onError(String mensaje, boolean sinConfirmar) {
+                        salida.accept(new Resultado(false, mensaje));
+                    }
                 }));
     }
 

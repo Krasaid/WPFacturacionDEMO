@@ -12,7 +12,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.DialogFragment;
 
@@ -20,7 +19,6 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.inventario.InventarioRepository;
-import com.nexbytes.wpfacturaciondemo.inventario.PreciosEnvio;
 import com.nexbytes.wpfacturaciondemo.inventario.ProductoInventario;
 
 import java.util.ArrayList;
@@ -71,7 +69,12 @@ public class EnviarACarritoDialogFragment extends DialogFragment {
 
         dialog.setOnShowListener(d -> {
             Button btnEnviar = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            ControlEnvio control = new ControlEnvio(this, repository, dialog, spinnerCarrito, editCantidad);
+            control.comprobarPendiente();
+
             btnEnviar.setOnClickListener(v -> {
+                if (control.reintentar()) return;
+
                 int pos = spinnerCarrito.getSelectedItemPosition();
                 if (pos < 0 || pos >= carritos.size()) return;
 
@@ -85,42 +88,20 @@ public class EnviarACarritoDialogFragment extends DialogFragment {
                     return;
                 }
 
-                btnEnviar.setEnabled(false);
                 String carritoId = carritos.get(pos).getId();
                 String nombreCarritoDoc = carritos.get(pos).getString("nombre");
                 String nombreCarrito = nombreCarritoDoc != null ? nombreCarritoDoc : carritoId;
 
-                enviar(dialog, btnEnviar, sku, carritoId, nombreCarrito, cantidad, null);
+                control.enviar(sku, nombre, carritoId, cantidad, () -> {
+                    Toast.makeText(getContext(),
+                            getString(R.string.enviado_a_carrito, cantidad, nombreCarrito),
+                            Toast.LENGTH_LONG).show();
+                    dialog.dismiss();
+                });
             });
         });
 
         return dialog;
-    }
-
-    /** decision null: primer intento; si el carrito tiene otro precio, se pregunta y se reintenta. */
-    private void enviar(AlertDialog dialog, Button btnEnviar, String sku, String carritoId,
-                        String nombreCarrito, long cantidad, @Nullable PreciosEnvio.Decision decision) {
-        repository.transferirStockACarrito(sku, carritoId, cantidad, decision,
-                new InventarioRepository.EnvioCallback() {
-                    @Override public void onExito() {
-                        if (!isAdded()) return;
-                        Toast.makeText(getContext(),
-                                getString(R.string.enviado_a_carrito, cantidad, nombreCarrito),
-                                Toast.LENGTH_LONG).show();
-                        dialog.dismiss();
-                    }
-                    @Override public void onPrecioDistinto(double precioCarrito, double precioInventario) {
-                        if (!isAdded()) return;
-                        PreguntaPrecioEnvio.mostrar(requireContext(), precioCarrito, precioInventario,
-                                nuevaDecision -> enviar(dialog, btnEnviar, sku, carritoId, nombreCarrito, cantidad, nuevaDecision),
-                                () -> btnEnviar.setEnabled(true));
-                    }
-                    @Override public void onError(String mensaje) {
-                        if (!isAdded()) return;
-                        btnEnviar.setEnabled(true);
-                        Toast.makeText(getContext(), mensaje, Toast.LENGTH_LONG).show();
-                    }
-                });
     }
 
     private void cargarCarritos(Spinner spinner, String sku) {

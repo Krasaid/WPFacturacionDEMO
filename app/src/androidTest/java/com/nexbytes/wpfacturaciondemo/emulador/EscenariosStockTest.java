@@ -11,11 +11,16 @@ import static com.nexbytes.wpfacturaciondemo.emulador.BancoPruebas.vendedor2;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.content.Context;
+
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.google.firebase.firestore.DocumentSnapshot;
+import com.nexbytes.wpfacturaciondemo.admin.EnvioSinConfirmar;
 
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -31,7 +36,7 @@ import java.util.concurrent.Future;
 
 /**
  * Escenarios deterministas sobre los repositorios reales.
- * Los marcados DOC documentan el comportamiento actual (F5 a F8): solo fallan si la preparación
+ * Los marcados DOC documentan el comportamiento actual (F5 a F7): solo fallan si la preparación
  * falla, y su resultado se reporta en lugar de afirmarse.
  */
 @RunWith(AndroidJUnit4.class)
@@ -171,13 +176,66 @@ public class EscenariosStockTest {
     public void raquetaF8ReintentoManualDeEnvio() throws Exception {
         producto("R", RAQUETA, 18);
         ok(admin.enviar("R", CARRITO_1, 9));
-        // La bodega queda en 9. El primer commit llegó; el admin no lo supo y repite.
+        // La bodega queda en 9. El primer commit llegó; el admin no lo supo y repite el mismo envío.
+        String envio = admin.nuevoIdEnvio(CARRITO_1);
+        ok(admin.enviar(envio, "R", CARRITO_1, 4));
+        ok(admin.enviar(envio, "R", CARRITO_1, 4));
+
+        assertEquals(5, Estado.maestro("R"));
+        assertEquals(13, Estado.carrito(CARRITO_1, "R"));
+        cadenaContinua(CARRITO_1);
+        reportarOk("Raqueta F8: reintento manual de envío de 4", "bodega 5, carrito 13",
+                "bodega " + Estado.maestro("R") + ", carrito " + Estado.carrito(CARRITO_1, "R")
+                        + "; " + Estado.textoMovimientos(CARRITO_1, "R"));
+    }
+
+    @Test
+    public void reintentoDeEnvioGanaAlControlDeStock() throws Exception {
+        producto("R", RAQUETA, 4);
+        String envio = admin.nuevoIdEnvio(CARRITO_1);
+        ok(admin.enviar(envio, "R", CARRITO_1, 4));
+        // La bodega quedó en 0: el reintento debe informar éxito, no "Stock insuficiente"
+        ok(admin.enviar(envio, "R", CARRITO_1, 4));
+
+        assertEquals(0, Estado.maestro("R"));
+        assertEquals(4, Estado.carrito(CARRITO_1, "R"));
+    }
+
+    @Test
+    public void dosEnviosDistintosSeSuman() throws Exception {
+        producto("R", RAQUETA, 10);
         ok(admin.enviar("R", CARRITO_1, 4));
         ok(admin.enviar("R", CARRITO_1, 4));
 
-        reportar("Raqueta F8: reintento manual de envío de 4", "ideal: bodega 5, carrito 13; el código permite el doble",
-                "bodega " + Estado.maestro("R") + ", carrito " + Estado.carrito(CARRITO_1, "R")
-                        + "; " + Estado.textoMovimientos(CARRITO_1, "R") + "; " + cadena(CARRITO_1), "DOCUMENTADO");
+        assertEquals(2, Estado.maestro("R"));
+        assertEquals(8, Estado.carrito(CARRITO_1, "R"));
+        cadenaContinua(CARRITO_1);
+    }
+
+    @Test
+    public void comprobarEnvioPreguntaAlServidor() throws Exception {
+        producto("R", RAQUETA, 10);
+        String aplicado = admin.nuevoIdEnvio(CARRITO_1);
+        ok(admin.enviar(aplicado, "R", CARRITO_1, 4));
+
+        assertEquals("aplicado", admin.comprobarEnvio(CARRITO_1, aplicado).detalle);
+        assertEquals("no aplicado", admin.comprobarEnvio(CARRITO_1, admin.nuevoIdEnvio(CARRITO_1)).detalle);
+    }
+
+    @Test
+    public void envioSinConfirmarEsPorUsuario() {
+        Context contexto = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        EnvioSinConfirmar.limpiar(contexto);
+        EnvioSinConfirmar.guardar(contexto, "uid-a", "mov-1", CARRITO_1, "Raqueta", 4);
+
+        EnvioSinConfirmar pendiente = EnvioSinConfirmar.obtener(contexto, "uid-a");
+        assertEquals("mov-1", pendiente.id);
+        assertEquals(CARRITO_1, pendiente.carritoId);
+        assertEquals(4, pendiente.cantidad);
+        assertNull(EnvioSinConfirmar.obtener(contexto, "uid-b"));
+
+        EnvioSinConfirmar.limpiar(contexto);
+        assertNull(EnvioSinConfirmar.obtener(contexto, "uid-a"));
     }
 
     // ---------------------------------------------------------------- concurrencia

@@ -247,6 +247,10 @@
     <string name="cantidad_a_enviar">Cantidad a enviar</string>
     <string name="enviar">Enviar</string>
     <string name="enviado_a_carrito">%1$d unidades enviadas a %2$s</string>
+    <string name="envio_sin_confirmar">No se pudo confirmar el envío. Revisa tu conexión y toca Reintentar: no se enviará dos veces.</string>
+    <string name="envio_anterior_aplicado">El envío anterior de %1$d de %2$s sí se aplicó.</string>
+    <string name="envio_anterior_sin_respuesta">Hay un envío sin confirmar. Conéctate a internet y vuelve a abrir esta ventana.</string>
+    <string name="envio_en_curso">Hay un envío en curso. Espera un momento.</string>
     <string name="stock_insuficiente_bodega">Solo hay %d unidades en bodega</string>
     <string name="editar_carrito">Editar carrito</string>
     <string name="nuevo_carrito">Nuevo carrito</string>
