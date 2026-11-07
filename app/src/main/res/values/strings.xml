@@ -669,4 +669,8 @@
     <string name="corte_impreso_sin_movimientos">Desglose disponible desde la nueva version.</string>
     <string name="corte_impreso_no_cuadran">%1$d productos no cuadran, avisa al administrador.</string>
     <string name="corte_impreso_leyenda">! = no cuadra</string>
+
+    <!-- App de debug conectada a los emuladores de Firebase -->
+    <string name="modo_prueba_aviso">MODO PRUEBA · NO ES PRODUCCIÓN</string>
+    <string name="modo_produccion_aviso">PRODUCCIÓN · DATOS REALES</string>
 </resources>

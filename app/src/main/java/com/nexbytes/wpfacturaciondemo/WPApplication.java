@@ -6,6 +6,7 @@ import android.util.Log;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.nexbytes.wpfacturaciondemo.util.Config;
+import com.nexbytes.wpfacturaciondemo.util.ModoPrueba;
 import com.nexbytes.wpfacturaciondemo.version.VerificadorVersion;
 
 public class WPApplication extends Application {
@@ -17,6 +18,15 @@ public class WPApplication extends Application {
     public void onCreate() {
         super.onCreate();
         instance = this;
+        if (BuildConfig.USAR_EMULADOR) {
+            ModoPrueba.conectar(this);
+            registerActivityLifecycleCallbacks(new ModoPrueba.Aviso(R.string.modo_prueba_aviso,
+                    R.color.modo_prueba_fondo, R.color.modo_prueba_texto));
+        } else if (BuildConfig.AVISO_PRODUCCION) {
+            // Debug compilado con -PwpProduccion=true: escribe en la base real
+            registerActivityLifecycleCallbacks(new ModoPrueba.Aviso(R.string.modo_produccion_aviso,
+                    R.color.modo_produccion_fondo, R.color.modo_produccion_texto));
+        }
         inicializarFirebase();
         verificadorVersion = new VerificadorVersion(this);
         registerActivityLifecycleCallbacks(verificadorVersion);

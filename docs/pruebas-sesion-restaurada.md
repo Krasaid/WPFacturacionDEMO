@@ -24,8 +24,8 @@ Hacerlo en un teléfono de prueba con un usuario con carrito asignado:
 
    ```sh
    adb shell input keyevent KEYCODE_HOME
-   adb shell am kill com.nexbytes.wpfacturaciondemo
-   adb shell pidof com.nexbytes.wpfacturaciondemo
+   adb shell am kill com.nexbytes.wpfacturaciondemo.debug
+   adb shell pidof com.nexbytes.wpfacturaciondemo.debug
    ```
 
    `pidof` no debe devolver nada. Si devuelve un número, la app no estaba en segundo plano: repetir.

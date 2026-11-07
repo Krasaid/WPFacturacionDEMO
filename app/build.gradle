@@ -32,6 +32,11 @@ if (!faltantesFirma.isEmpty()) {
             'Revisa storeFile en keystore.properties. Ver docs/release.md.'
 }
 
+// Debug usa los emuladores de Firebase salvo con -PwpProduccion=true. Release siempre usa producción.
+// Ver docs/pruebas-emulador.md.
+def debugEnProduccion = providers.gradleProperty('wpProduccion').orNull == 'true'
+def hostEmulador = providers.gradleProperty('wpEmuladorHost').orElse('10.0.2.2').get()
+
 android {
     namespace 'com.nexbytes.wpfacturaciondemo'
     compileSdk 37
@@ -42,6 +47,10 @@ android {
         targetSdk 35
         versionCode 2
         versionName "2.0.0"
+
+        buildConfigField "boolean", "USAR_EMULADOR", "false"
+        buildConfigField "String", "EMULADOR_HOST", "\"\""
+        buildConfigField "boolean", "AVISO_PRODUCCION", "false"
 
         testInstrumentationRunner "com.nexbytes.wpfacturaciondemo.emulador.EmuladorRunner"
     }
@@ -58,6 +67,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix ".debug"
+            buildConfigField "boolean", "USAR_EMULADOR", "${!debugEnProduccion}"
+            buildConfigField "String", "EMULADOR_HOST", "\"${hostEmulador}\""
+            buildConfigField "boolean", "AVISO_PRODUCCION", "${debugEnProduccion}"
+        }
         release {
             signingConfig signingConfigs.release
             optimization {

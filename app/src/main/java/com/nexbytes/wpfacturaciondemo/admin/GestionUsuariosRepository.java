@@ -14,6 +14,7 @@ import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.WriteBatch;
+import com.nexbytes.wpfacturaciondemo.util.ModoPrueba;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -72,6 +73,7 @@ public class GestionUsuariosRepository {
         }
 
         FirebaseAuth authSecundaria = FirebaseAuth.getInstance(appSecundaria);
+        ModoPrueba.conectarAuth(authSecundaria);
         String email = identificador.trim().toLowerCase(Locale.ROOT) + DOMINIO;
 
         authSecundaria.createUserWithEmailAndPassword(email, PIN_TEMPORAL)
