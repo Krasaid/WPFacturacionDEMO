@@ -21,3 +21,8 @@ local.properties
 # Registros del emulador de Firebase
 firestore-debug.log
 ui-debug.log
+
+# Keystore y sus datos: nunca van al repositorio
+keystore.properties
+*.jks
+*.keystore

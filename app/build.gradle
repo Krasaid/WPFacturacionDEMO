@@ -3,6 +3,35 @@ plugins {
     alias(libs.plugins.google.gms.google.services)
 }
 
+// Firma de release: los valores salen de keystore.properties (en la raíz) o de variables de entorno.
+// Si falta alguno, el release falla: nunca se firma con la clave debug. Ver docs/release.md.
+def propiedadesFirma = new Properties()
+def archivoFirma = providers.fileContents(
+        rootProject.layout.projectDirectory.file('keystore.properties')).asText
+if (archivoFirma.present) {
+    propiedadesFirma.load(new StringReader(archivoFirma.get()))
+}
+def valorFirma = { String clave, String variable ->
+    propiedadesFirma.getProperty(clave) ?: providers.environmentVariable(variable).orNull
+}
+def firma = [
+        storeFile    : valorFirma('storeFile', 'WP_KEYSTORE_FILE'),
+        storePassword: valorFirma('storePassword', 'WP_KEYSTORE_PASSWORD'),
+        keyAlias     : valorFirma('keyAlias', 'WP_KEY_ALIAS'),
+        keyPassword  : valorFirma('keyPassword', 'WP_KEY_PASSWORD'),
+]
+def faltantesFirma = firma.findAll { !it.value }.keySet()
+def keystoreRelease = firma.storeFile ? rootProject.file(firma.storeFile) : null
+def errorFirma = null
+if (!faltantesFirma.isEmpty()) {
+    errorFirma = "Falta configurar la firma de release: ${faltantesFirma.join(', ')}. " +
+            'Copia keystore.properties.example a keystore.properties y complétalo, ' +
+            'o define las variables de entorno. Ver docs/release.md.'
+} else if (!keystoreRelease.isFile()) {
+    errorFirma = "No se encontró la keystore de release: ${keystoreRelease}. " +
+            'Revisa storeFile en keystore.properties. Ver docs/release.md.'
+}
+
 android {
     namespace 'com.nexbytes.wpfacturaciondemo'
     compileSdk 37
@@ -17,8 +46,20 @@ android {
         testInstrumentationRunner "com.nexbytes.wpfacturaciondemo.emulador.EmuladorRunner"
     }
 
+    signingConfigs {
+        release {
+            if (errorFirma == null) {
+                storeFile keystoreRelease
+                storePassword firma.storePassword
+                keyAlias firma.keyAlias
+                keyPassword firma.keyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig signingConfigs.release
             optimization {
                 enable false
             }
@@ -32,6 +73,17 @@ android {
         targetCompatibility JavaVersion.VERSION_11
     }
 }
+
+def verificarFirmaRelease = tasks.register('verificarFirmaRelease') {
+    def mensaje = errorFirma
+    doLast {
+        if (mensaje != null) {
+            throw new GradleException(mensaje)
+        }
+    }
+}
+tasks.matching { it.name in ['validateSigningRelease', 'packageRelease', 'signReleaseBundle'] }
+        .configureEach { dependsOn verificarFirmaRelease }
 
 dependencies {
     implementation platform('com.google.firebase:firebase-bom:33.7.0')
