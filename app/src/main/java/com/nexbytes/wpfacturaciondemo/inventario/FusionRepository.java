@@ -14,6 +14,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.QuerySnapshot;
 import com.google.firebase.firestore.Source;
 import com.nexbytes.wpfacturaciondemo.R;
+import com.nexbytes.wpfacturaciondemo.SessionManager;
 import com.nexbytes.wpfacturaciondemo.WPApplication;
 import com.nexbytes.wpfacturaciondemo.util.Config;
 
@@ -28,11 +29,28 @@ import java.util.Map;
  */
 public class FusionRepository {
 
-    private FirebaseFirestore getDb() {
+    private final FirebaseFirestore firestore;
+    private final SessionManager sesion;
+
+    public FusionRepository() {
+        this(firestorePorDefecto(), SessionManager.getInstance());
+    }
+
+    /** Permite indicar otra instancia de Firestore y otra sesión; la app usa el constructor sin argumentos. */
+    public FusionRepository(FirebaseFirestore firestore, SessionManager sesion) {
+        this.firestore = firestore;
+        this.sesion = sesion;
+    }
+
+    private static FirebaseFirestore firestorePorDefecto() {
         if (WPApplication.getInstance() != null) {
             WPApplication.getInstance().inicializarFirebase();
         }
         return FirebaseFirestore.getInstance();
+    }
+
+    private FirebaseFirestore getDb() {
+        return firestore;
     }
 
     public interface PlanCallback {
@@ -192,7 +210,7 @@ public class FusionRepository {
                 }
                 transaction.delete(refStock(db, c.getCarritoId(), duplicadoId));
 
-                Map<String, Object> movimiento = MovimientosRepository.datos(MovimientoStock.FUSION, seQuedaId,
+                Map<String, Object> movimiento = MovimientosRepository.datos(sesion, MovimientoStock.FUSION, seQuedaId,
                         seQueda.getNombre(), c.getCantDuplicado(), r.getAntes(), r.getDespues(), operacionId);
                 movimiento.put("producto_origen", duplicadoId);
                 movimiento.put("nombre_origen", duplicado.getNombre());

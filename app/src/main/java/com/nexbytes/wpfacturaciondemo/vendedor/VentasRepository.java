@@ -23,11 +23,28 @@ import java.util.Map;
 
 public class VentasRepository {
 
-    private FirebaseFirestore getDb() {
+    private final FirebaseFirestore firestore;
+    private final SessionManager sesion;
+
+    public VentasRepository() {
+        this(firestorePorDefecto(), SessionManager.getInstance());
+    }
+
+    /** Permite indicar otra instancia de Firestore y otra sesión; la app usa el constructor sin argumentos. */
+    public VentasRepository(FirebaseFirestore firestore, SessionManager sesion) {
+        this.firestore = firestore;
+        this.sesion = sesion;
+    }
+
+    private static FirebaseFirestore firestorePorDefecto() {
         if (WPApplication.getInstance() != null) {
             WPApplication.getInstance().inicializarFirebase();
         }
         return FirebaseFirestore.getInstance();
+    }
+
+    private FirebaseFirestore getDb() {
+        return firestore;
     }
 
     public interface VentaCallback {
@@ -46,7 +63,7 @@ public class VentasRepository {
      * nada y devuelve éxito. Así ni el reintento del usuario ni el del SDK descuentan dos veces.
      */
     public void crearTicket(String ventaId, List<ItemTicket> items, VentaCallback callback) {
-        SessionManager session = SessionManager.getInstance();
+        SessionManager session = sesion;
         String carritoId = session.getCarritoActivoId();
 
         if (carritoId == null) {
@@ -178,7 +195,7 @@ public class VentasRepository {
                 transaction.update(refStockPara(carritoId, sku), "cantidad_disponible", despues);
                 transaction.set(
                         MovimientosRepository.ref(getDb(), carritoId, MovimientoStock.idVenta(ventaId, indiceMovimiento++)),
-                        MovimientosRepository.datos(MovimientoStock.VENTA, sku, nombrePorProducto.get(sku),
+                        MovimientosRepository.datos(sesion, MovimientoStock.VENTA, sku, nombrePorProducto.get(sku),
                                 entrada.getValue(), antes, despues, ventaId));
             }
 
@@ -281,10 +298,10 @@ public class VentasRepository {
                         }
 
                         String carritoVenta = snapVenta.getString("carrito_id");
-                        boolean esAdmin = "ADMIN".equals(SessionManager.getInstance().getRol());
+                        boolean esAdmin = "ADMIN".equals(sesion.getRol());
 
                         if (!esAdmin) {
-                            String carritoActual = SessionManager.getInstance().getCarritoActivoId();
+                            String carritoActual = sesion.getCarritoActivoId();
                             if (carritoVenta == null || !carritoVenta.equals(carritoActual)) {
                                 throw new FirebaseFirestoreException(
                                         "Esta venta es de otro carrito. Pide al administrador que la anule.",
@@ -332,14 +349,14 @@ public class VentasRepository {
                                 Long cd = snapStock.getLong("cantidad_disponible");
                                 long actual = cd != null ? cd : 0;
                                 transaction.update(refStockPara(carritoId, sku), "cantidad_disponible", actual + cantidad);
-                                movimiento = MovimientosRepository.datos(MovimientoStock.ANULACION, sku,
+                                movimiento = MovimientosRepository.datos(sesion, MovimientoStock.ANULACION, sku,
                                         snapStock.getString("nombre_producto"), cantidad, actual, actual + cantidad, ticketId);
                             } else {
                                 DocumentSnapshot snapMaestro = maestroActual.get(sku);
                                 Long sa = snapMaestro.getLong("stock_almacen");
                                 long almacen = sa != null ? sa : 0;
                                 transaction.update(snapMaestro.getReference(), "stock_almacen", almacen + cantidad);
-                                movimiento = MovimientosRepository.datos(MovimientoStock.ANULACION, sku,
+                                movimiento = MovimientosRepository.datos(sesion, MovimientoStock.ANULACION, sku,
                                         snapMaestro.getString("nombre"), cantidad, almacen, almacen + cantidad, ticketId);
                                 movimiento.put("al_almacen", true);
                             }

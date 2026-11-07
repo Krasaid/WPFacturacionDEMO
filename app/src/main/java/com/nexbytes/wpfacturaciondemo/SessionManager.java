@@ -1,5 +1,7 @@
 package com.nexbytes.wpfacturaciondemo;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.nexbytes.wpfacturaciondemo.admin.ConfiguracionRecibo;
 
 public class SessionManager {
@@ -16,6 +18,12 @@ public class SessionManager {
     private ConfiguracionRecibo configuracionRecibo;
 
     private SessionManager() {
+    }
+
+    /** Sesión independiente del singleton, para simular varios usuarios en un solo proceso. */
+    @VisibleForTesting
+    public static SessionManager nuevaInstancia() {
+        return new SessionManager();
     }
 
     public static synchronized SessionManager getInstance() {

@@ -49,7 +49,12 @@ public class MovimientosRepository {
      */
     public static Map<String, Object> datos(String tipo, String productoId, String nombreProducto,
                                             long cantidad, long antes, long despues, @Nullable String ref) {
-        SessionManager session = SessionManager.getInstance();
+        return datos(SessionManager.getInstance(), tipo, productoId, nombreProducto, cantidad, antes, despues, ref);
+    }
+
+    /** Igual que el anterior, con la sesión indicada por quien llama. */
+    public static Map<String, Object> datos(SessionManager session, String tipo, String productoId, String nombreProducto,
+                                            long cantidad, long antes, long despues, @Nullable String ref) {
         Map<String, Object> mov = new HashMap<>();
         mov.put("tipo", tipo);
         mov.put("producto_id", productoId);
