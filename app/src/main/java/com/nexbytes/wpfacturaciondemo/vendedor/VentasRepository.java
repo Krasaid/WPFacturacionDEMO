@@ -11,6 +11,7 @@ import com.google.firebase.firestore.Source;
 import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.SessionManager;
 import com.nexbytes.wpfacturaciondemo.WPApplication;
+import com.nexbytes.wpfacturaciondemo.inventario.MovimientoMaestro;
 import com.nexbytes.wpfacturaciondemo.inventario.MovimientoStock;
 import com.nexbytes.wpfacturaciondemo.inventario.MovimientosRepository;
 import com.nexbytes.wpfacturaciondemo.util.Config;
@@ -342,6 +343,7 @@ public class VentasRepository {
                         for (Map.Entry<String, Long> entrada : devolverPorProducto.entrySet()) {
                             String sku = entrada.getKey();
                             long cantidad = entrada.getValue();
+                            String movimientoId = MovimientoStock.idAnulacion(ticketId, indiceMovimiento++);
                             Map<String, Object> movimiento;
 
                             DocumentSnapshot snapStock = stockActual.get(sku);
@@ -356,12 +358,14 @@ public class VentasRepository {
                                 Long sa = snapMaestro.getLong("stock_almacen");
                                 long almacen = sa != null ? sa : 0;
                                 transaction.update(snapMaestro.getReference(), "stock_almacen", almacen + cantidad);
+                                transaction.set(MovimientosRepository.refMaestro(db, sku, movimientoId),
+                                        MovimientosRepository.datosMaestro(sesion, MovimientoMaestro.ANULACION,
+                                                cantidad, almacen, almacen + cantidad, ticketId, carritoId));
                                 movimiento = MovimientosRepository.datos(sesion, MovimientoStock.ANULACION, sku,
                                         snapMaestro.getString("nombre"), cantidad, almacen, almacen + cantidad, ticketId);
                                 movimiento.put("al_almacen", true);
                             }
-                            transaction.set(MovimientosRepository.ref(db, carritoId,
-                                    MovimientoStock.idAnulacion(ticketId, indiceMovimiento++)), movimiento);
+                            transaction.set(MovimientosRepository.ref(db, carritoId, movimientoId), movimiento);
                         }
 
                         Map<String, Object> cambios = new HashMap<>();

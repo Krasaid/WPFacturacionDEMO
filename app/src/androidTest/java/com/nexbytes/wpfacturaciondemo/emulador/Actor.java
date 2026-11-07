@@ -92,6 +92,14 @@ public final class Actor {
         return esperar(salida -> inventario.retirarStockDeCarrito(sku, carritoId, simple(salida)));
     }
 
+    public Resultado eliminar(String sku) {
+        return esperar(salida -> inventario.eliminarProducto(sku, simple(salida)));
+    }
+
+    public Resultado reactivarYAgregar(String sku, long cantidad) {
+        return esperar(salida -> inventario.reactivarYAgregarStock(sku, cantidad, simple(salida)));
+    }
+
     public Resultado agregarStock(String sku, long cantidad) {
         return esperar(salida -> inventario.agregarStockAlmacen(sku, cantidad, simple(salida)));
     }

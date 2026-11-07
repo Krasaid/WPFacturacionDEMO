@@ -133,14 +133,18 @@ public class InventarioRepository {
                         FirebaseFirestoreException.Code.INVALID_ARGUMENT);
             }
             Long sa = producto.getLong("stock_almacen");
+            long antes = sa != null ? sa : 0;
 
             Map<String, Object> cambios = new HashMap<>();
             cambios.put("activo", true);
             cambios.put("eliminado_el", FieldValue.delete());
             cambios.put("reactivado_el", FieldValue.serverTimestamp());
             cambios.put("reactivacion_id", operacionId);
-            cambios.put("stock_almacen", (sa != null ? sa : 0) + cantidad);
+            cambios.put("stock_almacen", antes + cantidad);
             transaction.update(ref, cambios);
+            transaction.set(MovimientosRepository.refMaestro(db, sku, operacionId),
+                    MovimientosRepository.datosMaestro(sesion, MovimientoMaestro.REACTIVACION,
+                            cantidad, antes, antes + cantidad, operacionId, null));
             return null;
         }).addOnSuccessListener(v -> callback.onExito())
           .addOnFailureListener(e -> callback.onError(e.getMessage()));
@@ -185,6 +189,9 @@ public class InventarioRepository {
                                 FirebaseFirestoreException.Code.ALREADY_EXISTS);
                     }
                     transaction.set(ref, producto);
+                    transaction.set(MovimientosRepository.refMaestro(db, sku, MovimientoMaestro.ID_CREACION),
+                            MovimientosRepository.datosMaestro(sesion, MovimientoMaestro.CREACION,
+                                    stockInicial, 0, stockInicial, null, null));
                     return null;
                 })
                 .addOnSuccessListener(v -> callback.onExito())
@@ -336,12 +343,31 @@ public class InventarioRepository {
                 .addOnFailureListener(e -> callback.onError(e.getMessage()));
     }
 
-    /** Restock manual del almacén central (ej. llegó mercadería nueva del proveedor). */
+    /**
+     * Restock manual del almacén central (ej. llegó mercadería nueva del proveedor). El id del
+     * movimiento se genera antes: un reintento que lo encuentra escrito no suma otra vez.
+     */
     public void agregarStockAlmacen(String sku, long cantidadAAgregar, SimpleCallback callback) {
-        getDb().collection("inventario_maestro").document(sku)
-                .update("stock_almacen", FieldValue.increment(cantidadAAgregar))
-                .addOnSuccessListener(v -> callback.onExito())
-                .addOnFailureListener(e -> callback.onError(e.getMessage()));
+        FirebaseFirestore db = getDb();
+        DocumentReference ref = db.collection("inventario_maestro").document(sku);
+        DocumentReference refMovimiento = MovimientosRepository.refMaestro(db, sku,
+                db.collection("inventario_maestro").document().getId());
+
+        db.runTransaction(transaction -> {
+            if (transaction.get(refMovimiento).exists()) return null;
+            DocumentSnapshot producto = transaction.get(ref);
+            if (!producto.exists()) {
+                throw new FirebaseFirestoreException(texto(R.string.fusion_no_encontrado, sku),
+                        FirebaseFirestoreException.Code.NOT_FOUND);
+            }
+            Long sa = producto.getLong("stock_almacen");
+            long antes = sa != null ? sa : 0;
+            transaction.update(ref, "stock_almacen", antes + cantidadAAgregar);
+            transaction.set(refMovimiento, MovimientosRepository.datosMaestro(sesion, MovimientoMaestro.AGREGAR,
+                    cantidadAAgregar, antes, antes + cantidadAAgregar, null, null));
+            return null;
+        }).addOnSuccessListener(v -> callback.onExito())
+          .addOnFailureListener(e -> callback.onError(e.getMessage()));
     }
 
     public interface EnvioCallback {
@@ -430,6 +456,9 @@ public class InventarioRepository {
 
             // Descuento atómico del almacén central
             transaction.update(refMaestro, "stock_almacen", stockAlmacen - cantidad);
+            transaction.set(MovimientosRepository.refMaestro(db, sku, refMovimiento.getId()),
+                    MovimientosRepository.datosMaestro(sesion, MovimientoMaestro.ENVIO, cantidad, stockAlmacen,
+                            stockAlmacen - cantidad, refMovimiento.getId(), carritoId));
 
             // Suma (o crea) el stock del carrito
             Map<String, Object> nuevoStock = new HashMap<>();
@@ -512,6 +541,9 @@ public class InventarioRepository {
                 Long sa = snapMaestro.getLong("stock_almacen");
                 long stockAlmacen = sa != null ? sa : 0;
                 transaction.update(refMaestro, "stock_almacen", stockAlmacen + cantidadEnCarrito);
+                transaction.set(MovimientosRepository.refMaestro(db, sku, refMovimiento.getId()),
+                        MovimientosRepository.datosMaestro(sesion, MovimientoMaestro.RETIRO, cantidadEnCarrito,
+                                stockAlmacen, stockAlmacen + cantidadEnCarrito, refMovimiento.getId(), carritoId));
             }
 
             transaction.delete(refStockCarrito);

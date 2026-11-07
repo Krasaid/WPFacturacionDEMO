@@ -8,6 +8,7 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
+import com.nexbytes.wpfacturaciondemo.BuildConfig;
 import com.nexbytes.wpfacturaciondemo.SessionManager;
 import com.nexbytes.wpfacturaciondemo.WPApplication;
 
@@ -66,6 +67,35 @@ public class MovimientosRepository {
         mov.put("nombre", session.getNombre());
         mov.put("ref", ref);
         mov.put("timestamp", FieldValue.serverTimestamp());
+        mov.put("app_version", (long) BuildConfig.VERSION_CODE);
+        return mov;
+    }
+
+    public static DocumentReference refMaestro(FirebaseFirestore db, String productoId, String movimientoId) {
+        return db.collection("inventario_maestro").document(productoId)
+                .collection("movimientos").document(movimientoId);
+    }
+
+    /**
+     * Datos de un cambio de stock_almacen. Las reglas exigen uid == request.auth.uid y
+     * timestamp == request.time.
+     *
+     * @param ref       id de la operación relacionada: movimiento del carrito, venta, fusión o reactivación
+     * @param carritoId carrito de la operación, para localizar ref; null si no hay carrito
+     */
+    public static Map<String, Object> datosMaestro(SessionManager session, String tipo, long cantidad,
+                                                   long antes, long despues, @Nullable String ref,
+                                                   @Nullable String carritoId) {
+        Map<String, Object> mov = new HashMap<>();
+        mov.put("tipo", tipo);
+        mov.put("cantidad", cantidad);
+        mov.put("antes", antes);
+        mov.put("despues", despues);
+        mov.put("uid", session.getUid());
+        mov.put("ref", ref);
+        mov.put("timestamp", FieldValue.serverTimestamp());
+        mov.put("app_version", (long) BuildConfig.VERSION_CODE);
+        if (carritoId != null) mov.put("carrito_id", carritoId);
         return mov;
     }
 

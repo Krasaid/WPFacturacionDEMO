@@ -20,6 +20,7 @@ import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
+import com.google.firebase.firestore.Source;
 import com.nexbytes.wpfacturaciondemo.util.FechaUtils;
 
 import org.junit.Before;
@@ -159,6 +160,47 @@ public class ReglasFirestoreTest {
     public void vendedorNoPuedeTocarPreciosNiDejarNegativo() throws Exception {
         noPuede("vendedor cambia precio congelado", stock(vendedor1, CARRITO_1).update("precio_base_congelado", 0.01));
         noPuede("vendedor deja stock negativo", stock(vendedor1, CARRITO_1).update("cantidad_disponible", -1L));
+    }
+
+    private static Map<String, Object> movimientoMaestro(String uid, Object timestamp) {
+        Map<String, Object> m = new HashMap<>();
+        m.put("tipo", "AGREGAR");
+        m.put("cantidad", 1L);
+        m.put("antes", 20L);
+        m.put("despues", 21L);
+        m.put("uid", uid);
+        m.put("ref", null);
+        m.put("timestamp", timestamp);
+        m.put("app_version", 2L);
+        return m;
+    }
+
+    private static DocumentReference bitacora(Actor actor, String movimientoId) {
+        return db(actor).collection("inventario_maestro").document("P").collection("movimientos").document(movimientoId);
+    }
+
+    @Test
+    public void bitacoraDelMaestroSoloLaCreaElAdminYNoSeToca() throws Exception {
+        FieldValue ahora = FieldValue.serverTimestamp();
+        noPuede("vendedor crea en la bitácora del maestro", bitacora(vendedor1, "m").set(movimientoMaestro(vendedor1.uid, ahora)));
+        noPuede("inactivo crea en la bitácora del maestro", bitacora(inactivo, "m").set(movimientoMaestro(inactivo.uid, ahora)));
+        noPuede("admin firma como otro en la bitácora", bitacora(admin, "m").set(movimientoMaestro(vendedor1.uid, ahora)));
+        noPuede("admin pone otra hora en la bitácora", bitacora(admin, "m").set(movimientoMaestro(admin.uid, new Date(0))));
+        Map<String, Object> tipoInvalido = movimientoMaestro(admin.uid, ahora);
+        tipoInvalido.put("tipo", "VENTA");
+        noPuede("admin usa un tipo no válido en la bitácora", bitacora(admin, "m").set(tipoInvalido));
+        Map<String, Object> versionTexto = movimientoMaestro(admin.uid, ahora);
+        versionTexto.put("app_version", "2");
+        noPuede("admin pone app_version de texto en la bitácora", bitacora(admin, "m").set(versionTexto));
+        Map<String, Object> sinVersion = movimientoMaestro(admin.uid, ahora);
+        sinVersion.remove("app_version");
+        noPuede("admin omite app_version en la bitácora", bitacora(admin, "m").set(sinVersion));
+        // Control: los mismos datos con uid y hora correctos pasan, así la denegación no es por otro campo
+        assertEquals(PERMITIDO, intentar(bitacora(admin, "m").set(movimientoMaestro(admin.uid, ahora))));
+
+        noPuede("admin cambia la bitácora del maestro", bitacora(admin, "m").update("cantidad", 5L));
+        noPuede("admin borra la bitácora del maestro", bitacora(admin, "m").delete());
+        noPuede("vendedor lee la bitácora del maestro", bitacora(vendedor1, "m").get(Source.SERVER));
     }
 
     @Test

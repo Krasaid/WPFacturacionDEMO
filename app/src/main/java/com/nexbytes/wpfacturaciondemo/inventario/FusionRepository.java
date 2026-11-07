@@ -179,7 +179,17 @@ public class FusionRepository {
             }
 
             // 3) Escribir: bodega
-            transaction.update(refSeQueda, "stock_almacen", seQueda.getStockAlmacen() + duplicado.getStockAlmacen());
+            long bodegaSeQueda = seQueda.getStockAlmacen();
+            long bodegaDuplicado = duplicado.getStockAlmacen();
+            transaction.update(refSeQueda, "stock_almacen", bodegaSeQueda + bodegaDuplicado);
+            if (bodegaDuplicado != 0) {
+                transaction.set(MovimientosRepository.refMaestro(db, seQuedaId, operacionId),
+                        MovimientosRepository.datosMaestro(sesion, MovimientoMaestro.FUSION_ENTRADA, bodegaDuplicado,
+                                bodegaSeQueda, bodegaSeQueda + bodegaDuplicado, operacionId, null));
+                transaction.set(MovimientosRepository.refMaestro(db, duplicadoId, operacionId),
+                        MovimientosRepository.datosMaestro(sesion, MovimientoMaestro.FUSION_SALIDA, bodegaDuplicado,
+                                bodegaDuplicado, 0, operacionId, null));
+            }
             Map<String, Object> cambiosDuplicado = new HashMap<>();
             cambiosDuplicado.put("stock_almacen", 0);
             cambiosDuplicado.put("activo", false);

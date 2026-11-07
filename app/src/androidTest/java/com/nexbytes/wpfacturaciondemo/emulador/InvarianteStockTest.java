@@ -35,7 +35,7 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * Operaciones aleatorias concurrentes sobre pocos productos. Tras cada lote comprueba:
  * maestro + carritos + vendidas no anuladas = stock inicial + stock agregado; nada negativo;
- * cada variación de un carrito explicada por exactamente un movimiento.
+ * cada variación de un carrito o de la bodega explicada por exactamente un movimiento.
  *
  * Argumentos: invariante_n (1000), invariante_semilla (hora actual), invariante_hilos (4),
  * invariante_lote (50).
@@ -49,6 +49,7 @@ public class InvarianteStockTest {
     private static final long STOCK_INICIAL = 300;
 
     private final AtomicLong agregado = new AtomicLong();
+    private long stockInicialProducto = STOCK_INICIAL;
     private final List<String> ventasRegistradas = Collections.synchronizedList(new ArrayList<>());
     private final List<String> bitacora = Collections.synchronizedList(new ArrayList<>());
     private final Map<String, AtomicInteger> cuentas = Collections.synchronizedMap(new TreeMap<>());
@@ -201,6 +202,7 @@ public class InvarianteStockTest {
     @Test
     public void laComprobacionDetectaCambiosSinMovimiento() throws Exception {
         BancoPruebas.reiniciar();
+        stockInicialProducto = 10;
         producto("A", "Raqueta A", 10);
         assertTrue(admin.enviar("A", CARRITO_1, 9).ok);
         assertTrue("Debe cuadrar antes de manipular", problemas(10).isEmpty());
@@ -213,6 +215,24 @@ public class InvarianteStockTest {
         assertTrue(detectados.toString(), detectados.stream().anyMatch(p -> p.startsWith("Conservación")));
         assertTrue(detectados.toString(), detectados.stream().anyMatch(p -> p.contains("bitácora")));
         reportar("Invariante: detecta un 9 → 1 sin movimiento", "detectado por suma y por bitácora",
+                detectados.toString(), "OK");
+    }
+
+    /** Igual que la anterior, para la bodega: un cambio directo de stock_almacen debe saltar. */
+    @Test
+    public void laComprobacionDetectaCambiosEnBodegaSinMovimiento() throws Exception {
+        BancoPruebas.reiniciar();
+        stockInicialProducto = 10;
+        producto("A", "Raqueta A", 10);
+        assertTrue(admin.enviar("A", CARRITO_1, 4).ok);
+        assertTrue("Debe cuadrar antes de manipular", problemas(10).isEmpty());
+
+        EntornoEmulador.esperar(admin.firebase.firestore.collection("inventario_maestro").document("A")
+                .update("stock_almacen", 1L));
+
+        List<String> detectados = problemas(10);
+        assertTrue(detectados.toString(), detectados.stream().anyMatch(p -> p.contains("bitácora del maestro")));
+        reportar("Invariante: detecta un 6 → 1 en bodega sin movimiento", "detectado por la bitácora del maestro",
                 detectados.toString(), "OK");
     }
 
@@ -251,6 +271,9 @@ public class InvarianteStockTest {
         problemas.addAll(Estado.problemasCadena(CARRITO_1));
         problemas.addAll(Estado.problemasCadena(CARRITO_2));
         problemas.addAll(Estado.ventasSinMovimiento());
+        for (Map.Entry<String, Long> e : maestro.entrySet()) {
+            problemas.addAll(Estado.problemasCadenaMaestro(e.getKey(), stockInicialProducto, e.getValue()));
+        }
         Log.i(TAG, "SUMA maestro=" + enMaestro + " carritos=" + enCarritos + " vendidas=" + vendidas
                 + " esperado=" + esperado);
         return problemas;
