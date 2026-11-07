@@ -132,9 +132,3 @@ Carrito equivocado al enviar: el error nace en el selector de la pantalla. Ver
 - Una anulación que choca con otra también se vio denegada en el invariante, con las reglas de
   `ventas` en falso. Probablemente es el mismo mecanismo, pero no se reprodujo de forma aislada.
 - `ReglasFirestoreTest` documenta lo que las reglas permiten aunque no debería pasar.
-
-### Prueba existente
-
-`ThemeRenderingTest.java:184` falla también sin los cambios de esta rama (comprobado en `310881f`).
-El `product()` de la prueba no define `isActivo()`, así que desde `52d8996` `InventarioAdapter` lo
-pinta como producto inactivo. Parece una prueba desactualizada, no un error de la app.

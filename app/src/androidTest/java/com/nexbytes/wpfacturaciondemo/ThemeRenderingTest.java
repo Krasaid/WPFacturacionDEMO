@@ -224,6 +224,7 @@ public class ThemeRenderingTest {
             @Override public long getStockAlmacen() { return units; }
             @Override public double getPrecioCompra() { return 5.0; }
             @Override public double getPrecioBase() { return 10.0; }
+            @Override public boolean isActivo() { return true; }
         };
     }
 }
