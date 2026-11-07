@@ -6,20 +6,28 @@ import android.util.Log;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.nexbytes.wpfacturaciondemo.util.Config;
+import com.nexbytes.wpfacturaciondemo.version.VerificadorVersion;
 
 public class WPApplication extends Application {
 
     private static WPApplication instance;
+    private VerificadorVersion verificadorVersion;
 
     @Override
     public void onCreate() {
         super.onCreate();
         instance = this;
         inicializarFirebase();
+        verificadorVersion = new VerificadorVersion(this);
+        registerActivityLifecycleCallbacks(verificadorVersion);
     }
 
     public static WPApplication getInstance() {
         return instance;
+    }
+
+    public VerificadorVersion getVerificadorVersion() {
+        return verificadorVersion;
     }
 
     public synchronized void inicializarFirebase() {

@@ -192,6 +192,7 @@
     <string name="estado_inactivo">Inactivo</string>
     <string name="sin_usuarios">No hay usuarios registrados</string>
     <string name="usuario_creado_con_pin">Usuario %s creado.\n\nPIN temporal: 123456\n\nDeberá cambiarlo al iniciar sesión por primera vez.</string>
+    <string name="bloqueo_version_titulo">Hay una nueva versión de la app. Pide al administrador que te la instale para seguir vendiendo.</string>
     <string name="cambiar_pin_titulo">Crea tu PIN personal</string>
     <string name="cambiar_pin_explicacion">Por seguridad, cambia el PIN temporal por uno propio de 6 dígitos.</string>
     <string name="pin_nuevo">Nuevo PIN</string>

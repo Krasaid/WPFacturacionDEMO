@@ -28,6 +28,7 @@ import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -158,6 +159,17 @@ public class ReglasFirestoreTest {
     public void vendedorNoPuedeTocarPreciosNiDejarNegativo() throws Exception {
         noPuede("vendedor cambia precio congelado", stock(vendedor1, CARRITO_1).update("precio_base_congelado", 0.01));
         noPuede("vendedor deja stock negativo", stock(vendedor1, CARRITO_1).update("cantidad_disponible", -1L));
+    }
+
+    @Test
+    public void soloElAdminCambiaLaVersionMinima() throws Exception {
+        DocumentReference vendedor = db(vendedor1).collection("configuracion").document("app");
+        noPuede("vendedor cambia version_minima", vendedor.set(Collections.singletonMap("version_minima", 1L)));
+        noPuede("inactivo cambia version_minima", db(inactivo).collection("configuracion").document("app")
+                .set(Collections.singletonMap("version_minima", 1L)));
+        assertEquals(PERMITIDO, intentar(db(admin).collection("configuracion").document("app")
+                .set(Collections.singletonMap("version_minima", 2L))));
+        assertEquals(2L, EntornoEmulador.esperar(vendedor.get()).get("version_minima"));
     }
 
     @Test
