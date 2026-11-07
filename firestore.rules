@@ -251,5 +251,20 @@ service cloud.firestore {
       allow read: if request.auth != null
         && (isAdmin() || (isVendedor() && resource.data.vendedor_id == request.auth.uid));
     }
+
+    // ---------------------------------------------------------
+    // 8. BITÁCORA DEL INVENTARIO MAESTRO
+    // ---------------------------------------------------------
+    // La lectura es necesaria: las transacciones de la app leen el movimiento antes de escribirlo.
+    match /inventario_maestro/{productoId}/movimientos/{movId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.timestamp == request.time
+        && request.resource.data.app_version is number
+        && request.resource.data.tipo in ['CREACION', 'REACTIVACION', 'AGREGAR', 'ENVIO', 'RETIRO',
+                                          'ANULACION', 'FUSION_ENTRADA', 'FUSION_SALIDA'];
+      allow update, delete: if false;
+    }
   }
 }

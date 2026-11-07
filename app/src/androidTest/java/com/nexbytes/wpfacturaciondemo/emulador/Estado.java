@@ -3,6 +3,7 @@ package com.nexbytes.wpfacturaciondemo.emulador;
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.Source;
+import com.nexbytes.wpfacturaciondemo.inventario.MovimientoMaestro;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,6 +28,9 @@ public final class Estado {
         public final long despues;
         public final String ref;
         public final boolean alAlmacen;
+        public final String uid;
+        public final Long appVersion;
+        public final String carritoId;
         final Timestamp fecha;
 
         Movimiento(DocumentSnapshot d) {
@@ -39,6 +43,9 @@ public final class Estado {
             despues = largo(d.getLong("despues"));
             ref = d.getString("ref");
             alAlmacen = Boolean.TRUE.equals(d.getBoolean("al_almacen"));
+            uid = d.getString("uid");
+            appVersion = d.getLong("app_version");
+            carritoId = d.getString("carrito_id");
             fecha = d.getTimestamp("timestamp");
         }
 
@@ -96,6 +103,39 @@ public final class Estado {
         }
         lista.sort(Comparator.<Movimiento, Timestamp>comparing(m -> m.fecha).thenComparing(m -> m.id));
         return lista;
+    }
+
+    /** Bitácora de la bodega de un producto, en orden. */
+    public static List<Movimiento> movimientosMaestro(String sku) throws Exception {
+        List<Movimiento> lista = new ArrayList<>();
+        for (DocumentSnapshot d : EntornoEmulador.esperar(db().collection("inventario_maestro").document(sku)
+                .collection("movimientos").get(Source.SERVER))) {
+            lista.add(new Movimiento(d));
+        }
+        lista.sort(Comparator.<Movimiento, Timestamp>comparing(m -> m.fecha).thenComparing(m -> m.id));
+        return lista;
+    }
+
+    /**
+     * Recorre la bitácora de la bodega: parte de stockInicial, cada "antes" debe ser el "después"
+     * anterior, la diferencia debe cuadrar con el tipo y el último valor debe ser stock_almacen.
+     */
+    public static List<String> problemasCadenaMaestro(String sku, long stockInicial, long stockActual) throws Exception {
+        List<String> problemas = new ArrayList<>();
+        long previo = stockInicial;
+        for (Movimiento m : movimientosMaestro(sku)) {
+            if (m.antes != previo) problemas.add(sku + ": salto en maestro " + m + ", se esperaba antes=" + previo);
+            if (m.despues != m.antes + MovimientoMaestro.cantidadConSigno(m.tipo, m.cantidad)
+                    || (MovimientoMaestro.FUSION_SALIDA.equals(m.tipo) && m.despues != 0)) {
+                problemas.add(sku + ": no cuadra en maestro " + m);
+            }
+            if (m.despues < 0) problemas.add(sku + ": bodega negativa " + m);
+            previo = m.despues;
+        }
+        if (previo != stockActual) {
+            problemas.add(sku + ": stock_almacen " + stockActual + ", bitácora del maestro " + previo);
+        }
+        return problemas;
     }
 
     public static String textoMovimientos(String carritoId, String sku) throws Exception {
