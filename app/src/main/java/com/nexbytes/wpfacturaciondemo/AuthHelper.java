@@ -36,7 +36,8 @@ public class AuthHelper {
                 .addOnFailureListener(e -> callback.onError("Usuario o PIN incorrecto"));
     }
 
-    private void cargarPerfil(String uid, LoginCallback callback) {
+    /** Llena la sesión con el perfil de usuarios/{uid}; si no se puede usar, cierra la sesión de Auth. */
+    public void cargarPerfil(String uid, LoginCallback callback) {
         FirebaseFirestore.getInstance().collection("usuarios").document(uid).get()
                 .addOnSuccessListener(doc -> {
                     if (!doc.exists()) {
