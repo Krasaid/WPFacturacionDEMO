@@ -3,6 +3,7 @@ package com.nexbytes.wpfacturaciondemo.catalogo;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.nexbytes.wpfacturaciondemo.BuildConfig;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -103,6 +104,8 @@ public final class CatalogoWorkerClient {
     }
 
     private static String enviar(String ruta, String tipo, byte[] cuerpo, String token) throws IOException {
+        // El Worker es producción y no tiene emulador
+        if (BuildConfig.USAR_EMULADOR) throw new IOException("El catalogo web no esta disponible en modo prueba");
         HttpURLConnection c = (HttpURLConnection) new URL(WORKER_URL + ruta).openConnection();
         try {
             c.setRequestMethod("POST");

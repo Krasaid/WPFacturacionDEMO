@@ -1,9 +1,120 @@
-# Pruebas de stock con el emulador de Firebase
+# Pruebas con el emulador de Firebase
 
-Estas pruebas ejercitan los repositorios reales de la app con varios usuarios a la vez, sin
-tocar producción.
+Hay dos formas de usar los emuladores, y ninguna toca producción:
 
-## Requisitos
+- **Pruebas manuales:** la app de debug en el AVD, con datos de prueba (primera sección).
+- **Pruebas de stock automáticas:** ejercitan los repositorios reales de la app con varios usuarios
+  a la vez (desde "Requisitos").
+
+## Pruebas manuales en el AVD
+
+### Cómo funciona
+
+| Compilación | Paquete | Conecta con | Aviso en pantalla |
+|---|---|---|---|
+| Release | `com.nexbytes.wpfacturaciondemo` | Producción | Ninguno |
+| Debug | `com.nexbytes.wpfacturaciondemo.debug` | Emuladores | Franja amarilla "MODO PRUEBA" |
+| Debug con `-PwpProduccion=true` | `com.nexbytes.wpfacturaciondemo.debug` | **Producción** | Franja roja "PRODUCCIÓN" |
+
+Debug nunca toca producción salvo que se pida al compilar. La franja de arriba dice a qué base
+escribe la app de debug: amarilla, emulador; roja, base real. El modo se decide al compilar, así que
+un `installDebug` sin el flag vuelve a dejar la app de debug en los emuladores.
+
+Sin los emuladores encendidos, la app de debug abre pero no puede iniciar sesión.
+
+### Pasos
+
+Cada comando en su propia terminal, desde la raíz del repo:
+
+```sh
+# 1. AVD
+~/Android/Sdk/emulator/emulator -avd wp_pruebas -gpu swangle_indirect
+
+# 2. Emuladores de Firebase. Se queda abierto; Ctrl+C para apagarlos
+firebase emulators:start --only firestore,auth --project demo-wpfacturacion
+
+# 3. Datos de prueba. BORRA lo que haya en los emuladores
+node scripts/seed-emulador.mjs
+
+# 4. App de debug (va a los emuladores sin flags)
+sh gradlew installDebug
+```
+
+Los emuladores no guardan datos al apagarse: al encenderlos otra vez, repetir el paso 3.
+
+Para volver al estado inicial sin reinstalar:
+
+```sh
+node scripts/seed-emulador.mjs
+adb shell pm clear com.nexbytes.wpfacturaciondemo.debug
+```
+
+`pm clear` borra la caché de Firestore del teléfono. Sin él, la app puede mostrar por un momento
+datos de antes del seed.
+
+**Teléfono real:** `adb reverse tcp:8080 tcp:8080`, `adb reverse tcp:9099 tcp:9099` y compilar con
+`-PwpEmuladorHost=127.0.0.1`. Solo se aceptan `10.0.2.2`, `127.0.0.1` y `localhost`; con otro host la
+app se cierra al abrir.
+
+**Android Studio:** el botón Run compila debug sin flags, es decir, contra los emuladores.
+
+### Debug contra producción
+
+Solo para revisar algo con los datos reales. Todo lo que se haga escribe en la base real:
+
+```sh
+sh gradlew installDebug -PwpProduccion=true
+```
+
+Para volver a los emuladores, `sh gradlew installDebug`. No dejar `wpProduccion=true` en ningún
+`gradle.properties`.
+
+### Datos del seed
+
+Usuarios, ambos con PIN `654321`:
+
+| Usuario | Rol | Carrito |
+|---|---|---|
+| `admin` | ADMIN | |
+| `vendedor` | VENDEDOR | Carrito Centro |
+
+| Id | Producto | Base | Bodega | Centro | Mercado | Para probar |
+|---|---|---|---|---|---|---|
+| `01` | Cable USB-C 1m | 3.50 | 40 | 10 | 4 a 3.00 | Duplicado exacto. Enviar al Mercado pregunta el precio |
+| `1` | Cable USB-C 1m | 3.50 | 15 | 3 | | "01" y "1" son productos distintos |
+| `CAR-20` | Cargador rápido 20W | 8.00 | 20 | 5 | | Duplicado sin acento y en plural |
+| `CAR-20B` | Cargadores Rapidos 20W | 8.50 | 6 | | 3 | Otro precio: fusionar pide elegir |
+| `AUD-BT` | Audífono Bluetooth | 12.00 | 30 | 4 | | Duplicado "posible" |
+| `AUD-BT2` | Audífono Bluetoth | 12.00 | 5 | | 2 | Una letra de diferencia |
+| `FUN-A12` | Funda Samsung A12 | 4.00 | 25 | | 6 | Sin parecidos |
+| `PIL-AA` | Pilas AA x4 | 2.25 | 0 | 12 | | Sin bodega |
+
+Para cambiarlos, editar las listas al inicio de `scripts/seed-emulador.mjs`. El stock inicial no tiene
+movimientos, igual que el stock anterior a la bitácora.
+
+### Qué no se puede probar en modo prueba
+
+- **Catálogo web:** sus pantallas exigen el proyecto real y muestran "Lectura bloqueada". Las fotos
+  van a un Worker de Cloudflare que es producción y no tiene emulador. `CatalogoWorkerClient` además
+  corta cualquier llamada antes de salir a la red.
+- **Índices:** el emulador no los exige. Una consulta que pasa aquí puede fallar en producción si falta
+  en `firestore.indexes.json`.
+
+### `google-services.json` para `.debug`
+
+El plugin de Google exige un cliente para el paquete de cada variante. `app/src/debug/google-services.json`
+es una copia del cliente real con el paquete `.debug`: así compila sin registrar nada en la consola, y
+release sigue usando `app/google-services.json` sin cambios.
+
+Ese cliente no está registrado en Firebase. Con `-PwpProduccion=true`, la app de debug solo funciona si la
+API key no está restringida por paquete. Para registrarlo de verdad (opcional, el modo prueba no lo necesita):
+
+1. Consola de Firebase, proyecto `wpfacturacion-38e46`, Configuración del proyecto, Agregar app, Android.
+2. Paquete: `com.nexbytes.wpfacturaciondemo.debug`.
+3. Descargar el `google-services.json` y reemplazar `app/google-services.json`.
+4. Borrar `app/src/debug/google-services.json`.
+
+## Requisitos de las pruebas automáticas
 
 - `firebase-tools`. La primera ejecución descarga el emulador de Firestore a `~/.cache/firebase`.
 - `firestore.rules` en la raíz: copia de las reglas publicadas, comparada con la consola el

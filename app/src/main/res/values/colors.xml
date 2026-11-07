@@ -25,4 +25,8 @@
     <color name="sobre_contenedor_primario">#8E1B1B</color>
     <color name="advertencia_chip_bg">#FFF3E0</color>
     <color name="papel_recibo">#EFEFEF</color>
+    <color name="modo_prueba_fondo">#FFD600</color>
+    <color name="modo_prueba_texto">#000000</color>
+    <color name="modo_produccion_fondo">#B71C1C</color>
+    <color name="modo_produccion_texto">#FFFFFF</color>
 </resources>

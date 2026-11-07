@@ -26,6 +26,7 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.nexbytes.wpfacturaciondemo.BuildConfig;
 import com.nexbytes.wpfacturaciondemo.R;
+import com.nexbytes.wpfacturaciondemo.LoginActivity;
 import com.nexbytes.wpfacturaciondemo.RouterActivity;
 import com.nexbytes.wpfacturaciondemo.SessionManager;
 import com.nexbytes.wpfacturaciondemo.vendedor.VendedorHomeActivity;
@@ -159,7 +160,7 @@ public class VersionMinimaTest {
                 .getInstance().getActivitiesInStage(Stage.STOPPED).size()) > 0);
         publicar(VERSION + 1L);
         shell("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "
-                + instrumentacion.getTargetContext().getPackageName() + "/.LoginActivity");
+                + instrumentacion.getTargetContext().getPackageName() + "/" + LoginActivity.class.getName());
 
         esperarPantalla(BloqueoVersionActivity.class);
     }
