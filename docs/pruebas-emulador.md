@@ -6,8 +6,8 @@ tocar producción.
 ## Requisitos
 
 - `firebase-tools`. La primera ejecución descarga el emulador de Firestore a `~/.cache/firebase`.
-- `firestore.rules` en la raíz. **Aún no tiene commit:** se agrega cuando se compare con la
-  consola. Sin ese archivo, el emulador no arranca con esta configuración.
+- `firestore.rules` en la raíz: copia de las reglas publicadas, comparada con la consola el
+  7-nov-2026. Sin ese archivo, el emulador no arranca con esta configuración.
 - Un AVD, o un teléfono que **no** sea de producción: las pruebas instalan la app de debug.
 
 ## Levantar un AVD

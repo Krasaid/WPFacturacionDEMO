@@ -1,0 +1,255 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------
+    // FUNCIONES BASE Y DE VALIDACIÓN
+    // ---------------------------------------------------------
+    function userExists() {
+      return request.auth != null && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid));
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
+    }
+
+    function esUsuarioActivo() {
+      return userExists() && getUserData().estado == 'ACTIVO';
+    }
+
+    function isAdmin() {
+      return esUsuarioActivo() && getUserData().rol == 'ADMIN';
+    }
+
+    function isVendedor() {
+      return esUsuarioActivo() && getUserData().rol == 'VENDEDOR';
+    }
+
+    function puedeVender() {
+      return isVendedor() || isAdmin();
+    }
+
+    function isCarritoOperativo(carritoId) {
+      return get(/databases/$(database)/documents/carritos/$(carritoId)).data.estado == 'OPERATIVO';
+    }
+
+    function urlR2(u) {
+      return u is string
+        && u.matches('^https://pub-57fccd98f596467aa4642802b7f42e52\\.r2\\.dev/.+$');
+    }
+
+    function imagenesValidas(data) {
+      return data.imagenes is list
+        && data.imagenes.size() >= 1 && data.imagenes.size() <= 3
+        && urlR2(data.imagenes[0])
+        && (data.imagenes.size() < 2 || urlR2(data.imagenes[1]))
+        && (data.imagenes.size() < 3 || urlR2(data.imagenes[2]))
+        && data.imagen == data.imagenes[0];
+    }
+
+    // Validación estricta para el catálogo público (sella la estructura y tipos)
+    function catalogoPublicoValido(data) {
+      return data.keys().hasAll([
+          'nombre', 'busqueda', 'categoria', 'marca', 'conectores',
+          'imagen', 'disponibilidad', 'destacado', 'activo', 'orden', 'actualizado'
+        ])
+        && data.keys().hasOnly([
+          'nombre', 'busqueda', 'categoria', 'marca', 'conectores',
+          'imagen', 'imagenes', 'disponibilidad', 'destacado', 'activo', 'orden', 'actualizado'
+        ])
+        && data.nombre is string
+        && data.busqueda is string
+        && data.categoria is string
+        && data.marca is string
+        && data.conectores is list
+        && data.imagen is string
+        && (!('imagenes' in data) || imagenesValidas(data))
+        && data.disponibilidad is string
+        && (
+          data.disponibilidad == 'disponible'
+          || data.disponibilidad == 'agotado'
+        )
+        && data.destacado is bool
+        && data.activo is bool
+        && data.orden is number
+        && data.actualizado is timestamp
+        && data.actualizado == request.time;
+    }
+
+    // ---------------------------------------------------------
+    // 1. USUARIOS Y ACCESOS
+    // ---------------------------------------------------------
+    match /usuarios/{userId} {
+      allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
+      allow create, delete: if isAdmin();
+
+      allow update: if (isAdmin()
+                        && (request.auth.uid != userId
+                            || request.resource.data.estado == resource.data.estado))
+                    || (request.auth.uid == userId
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                             .hasOnly(['debe_cambiar_pin'])
+                        && request.resource.data.debe_cambiar_pin == false);
+    }
+
+    // ---------------------------------------------------------
+    // 2. INVENTARIO MAESTRO
+    // ---------------------------------------------------------
+    match /inventario_maestro/{productoId} {
+      allow read: if request.auth != null;
+      // CAMBIO FINAL — los productos nunca se borran: se desactivan (activo:false) o se fusionan
+      allow create, update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // 3. CATÁLOGO PÚBLICO WEB
+    // ---------------------------------------------------------
+    match /catalogo_publico/{productoId} {
+
+      // El ADMIN puede leer activos e inactivos.
+      // La web pública (incluso sin login) solo puede leer productos activos.
+      allow read: if isAdmin() || (resource != null && resource.data.activo == true);
+
+      // Crear una publicación
+      allow create: if isAdmin()
+        && exists(/databases/$(database)/documents/inventario_maestro/$(productoId))
+        && catalogoPublicoValido(request.resource.data)
+        && request.resource.data.activo == true;
+
+      // Actualizar publicación
+      allow update: if isAdmin()
+        && catalogoPublicoValido(request.resource.data)
+        && (
+          request.resource.data.activo == false
+          || exists(/databases/$(database)/documents/inventario_maestro/$(productoId))
+        );
+
+      // El catálogo se despublica con activo=false, no se borra.
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // 4. CARRITOS RUTEROS Y STOCK COMPARTIDO
+    // ---------------------------------------------------------
+    match /carritos/{carritoId} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+
+      match /stock/{itemId} {
+        allow read: if request.auth != null;
+        allow write: if isAdmin();
+
+        // CAMBIO FINAL — el vendedor solo puede cambiar la cantidad de su carrito (venta y anulación)
+        allow update: if isVendedor()
+          && getUserData().carrito_activo_id == carritoId
+          && isCarritoOperativo(carritoId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cantidad_disponible'])
+          && request.resource.data.cantidad_disponible >= 0;
+      }
+
+      // 4.1. HISTORIAL DE MOVIMIENTOS DE STOCK (solo se crea, nunca se edita)
+      match /movimientos/{movId} {
+        allow read: if isAdmin()
+          || (isVendedor() && getUserData().carrito_activo_id == carritoId);
+        allow create: if puedeVender()
+          && (isAdmin() || getUserData().carrito_activo_id == carritoId)
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.timestamp == request.time
+          && request.resource.data.tipo in ['VENTA', 'ANULACION', 'ENVIO', 'RETIRO', 'FUSION'];
+        allow update, delete: if false;
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 5. VENTAS DIARIAS
+    // ---------------------------------------------------------
+    match /ventas/{ventaId} {
+      allow read: if request.auth != null
+        && (isAdmin() || (isVendedor() && resource.data.vendedor_id == request.auth.uid));
+
+      // Venta idempotente: el vendedor puede comprobar que una venta aún no existe
+      allow get: if isVendedor() && resource == null;
+
+      allow create: if puedeVender()
+        && request.resource.data.vendedor_id == request.auth.uid
+        && request.resource.data.carrito_id == getUserData().carrito_activo_id
+        && isCarritoOperativo(request.resource.data.carrito_id)
+        && request.resource.data.timestamp == request.time
+        && request.resource.data.total_ticket > 0
+        && request.resource.data.total_ticket <= 100000
+        && request.resource.data.ganancia_empresa_total >= 0
+        && request.resource.data.ganancia_vendedor_total >= 0
+        && request.resource.data.costo_total >= 0
+        && request.resource.data.total_ticket >=
+             (request.resource.data.ganancia_empresa_total + request.resource.data.ganancia_vendedor_total) - 0.01
+        && request.resource.data.total_ticket <=
+             (request.resource.data.ganancia_empresa_total + request.resource.data.ganancia_vendedor_total) + 0.01
+        && request.resource.data.impreso == false
+        && request.resource.data.anulada == false;
+
+      allow update: if puedeVender()
+        && resource.data.vendedor_id == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['impreso', 'impreso_en'])
+        && request.resource.data.impreso == true;
+
+      allow update: if puedeVender()
+        && (isAdmin() || resource.data.vendedor_id == request.auth.uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['anulada', 'anulada_en'])
+        && resource.data.anulada == false
+        && request.resource.data.anulada == true
+        && request.resource.data.anulada_en == request.time
+        && resource.data.fecha == request.resource.data.fecha;
+
+      allow delete: if false;
+
+      // ---------------------------------------------------------
+      // 5.1. LÍNEAS DEL TICKET
+      // ---------------------------------------------------------
+      match /items/{itemId} {
+        allow read: if isAdmin()
+          || (isVendedor()
+              && get(/databases/$(database)/documents/ventas/$(ventaId)).data.vendedor_id == request.auth.uid);
+
+        allow create: if puedeVender()
+          && request.resource.data.vendedor_id == request.auth.uid
+          && request.resource.data.cantidad > 0
+          && request.resource.data.cantidad <= 500
+          && request.resource.data.precio_base_unitario > 0
+          && request.resource.data.precio_venta_unitario > 0
+          && request.resource.data.precio_venta_unitario <= 10000
+          && request.resource.data.ganancia_vendedor >= 0
+          && request.resource.data.precio_venta_unitario >= request.resource.data.precio_base_unitario
+          && request.resource.data.descuento_porcentaje >= 0
+          && request.resource.data.descuento_porcentaje <= 15
+          && request.resource.data.precio_compra_unitario >= 0
+          && request.resource.data.costo_total >= 0
+          && request.resource.data.subtotal >=
+               (request.resource.data.precio_venta_unitario * request.resource.data.cantidad) - 0.01
+          && request.resource.data.subtotal <=
+               (request.resource.data.precio_venta_unitario * request.resource.data.cantidad) + 0.01
+          && request.resource.data.ganancia_vendedor <=
+               ((request.resource.data.precio_venta_unitario - request.resource.data.precio_base_unitario)
+               * request.resource.data.cantidad) + 0.01;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 6. CONFIGURACIÓN DEL SISTEMA
+    // ---------------------------------------------------------
+    match /configuracion/{docId} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // 7. CONSULTA DE GRUPO (reportes y top ganancias)
+    // ---------------------------------------------------------
+    match /{path=**}/items/{itemId} {
+      allow read: if request.auth != null
+        && (isAdmin() || (isVendedor() && resource.data.vendedor_id == request.auth.uid));
+    }
+  }
+}
