@@ -22,6 +22,7 @@ import com.nexbytes.wpfacturaciondemo.AuthHelper;
 import com.nexbytes.wpfacturaciondemo.CambiarPinActivity;
 import com.nexbytes.wpfacturaciondemo.LoginActivity;
 import com.nexbytes.wpfacturaciondemo.R;
+import com.nexbytes.wpfacturaciondemo.RouterActivity;
 import com.nexbytes.wpfacturaciondemo.SessionManager;
 import com.nexbytes.wpfacturaciondemo.corte.HistorialFragment;
 import com.nexbytes.wpfacturaciondemo.corte.ProductosVendidosFragment;
@@ -39,6 +40,11 @@ public class AdminHomeActivity extends AppCompatActivity
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        if (!SessionManager.getInstance().haySesionActiva()) {
+            super.onCreate(null);
+            RouterActivity.recuperarSesion(this);
+            return;
+        }
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_admin_home);
 
