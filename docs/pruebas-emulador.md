@@ -23,6 +23,24 @@ emulador se cierra al arrancar.
 Las imágenes con Play Store piden autorizar `adb` en pantalla la primera vez. Sin ventana se
 puede ver con `adb emu screenrecord screenshot <carpeta>` y tocar con `adb emu event mouse x y 0 1`.
 
+## Suite completa
+
+```sh
+bash scripts/suite.sh
+```
+
+Corre las pruebas JVM y las instrumentadas sobre el código actual, sin nada más abierto. El script:
+
+- Detiene los daemons de Gradle de la versión del wrapper y muestra `free -h` al inicio y al final.
+- Arranca `wp_pruebas` con `-gpu swangle_indirect -memory 2048`. El emulador sube a 2560 MB si el
+  valor es menor que el mínimo de la imagen.
+- Antes de las instrumentadas, comprueba que `adb` responde y que el AVD alcanza `10.0.2.2:8080` y
+  `10.0.2.2:9099`. Si no, reintenta hasta 60 s y falla sin lanzarlas.
+- Al terminar, aunque falle, apaga el AVD y Firebase y detiene Gradle.
+
+Si ya hay un emulador encendido o los puertos 8080 o 9099 están ocupados, no empieza. Termina con
+código 0 solo si ambas partes pasan. Los registros quedan en `build/suite/`.
+
 ## Correr las pruebas
 
 `gradlew` no tiene permiso de ejecución en git: en Linux, usar `sh gradlew` o `chmod +x gradlew`.
