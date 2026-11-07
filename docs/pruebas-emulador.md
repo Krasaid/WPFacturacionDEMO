@@ -116,12 +116,12 @@ variante de dos anulaciones que chocan (`firestore.rules:196`).
 
 ### `fix/envio-doble` (F8)
 
-Envío doble por reintento manual. Ver `AUDITORIA_STOCK.md`, F8.
+Envío doble por reintento manual. Ver `docs/auditorias/AUDITORIA_STOCK.md`, F8.
 
 ### `fix/selector-carrito` (F7)
 
 Carrito equivocado al enviar: el error nace en el selector de la pantalla. Ver
-`AUDITORIA_STOCK.md`, F7.
+`docs/auditorias/AUDITORIA_STOCK.md`, F7.
 
 ### Reglas
 
