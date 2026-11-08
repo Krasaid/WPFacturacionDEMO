@@ -60,7 +60,7 @@ public class DetalleCarritoFragment extends Fragment implements StockCarritoAdap
                         .show(getChildFragmentManager(), "historial_carrito"));
 
         FloatingActionButton fab = view.findViewById(R.id.fab_transferir_stock);
-        fab.setOnClickListener(v -> TransferirStockDialogFragment.newInstance(carritoId)
+        fab.setOnClickListener(v -> TransferirStockDialogFragment.newInstance(carritoId, nombreCarrito)
                 .show(getChildFragmentManager(), "transferir_stock"));
 
         if (carritoId != null && !carritoId.isEmpty()) {

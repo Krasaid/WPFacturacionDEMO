@@ -243,8 +243,11 @@ producción. Para índices: `firebase deploy --only firestore:indexes`.
 
 ## Qué no cubren
 
-- **F7:** el error nace en el selector de la pantalla. La prueba comprueba su consecuencia, no el
-  selector.
+- **F7 a mano:** no se puede reproducir en el AVD. La red del emulador no frena el tráfico a `10.0.2.2`, y
+  con Firestore pausado las dos cargas del selector llegan juntas desde la caché. `SelectorCarritoTest`
+  sí lo cubre: elige el segundo carrito entre las dos cargas desde el hilo principal y, si los
+  "(tiene N)" ya llegaron, repite (hasta 10 veces). `raquetaF7EnvioAlCarritoEquivocado` solo documenta
+  lo que hace el repositorio con el carrito que recibe.
 - **F8:** no se puede perder una respuesta a voluntad. Se simula repitiendo un envío ya aplicado con
   el mismo id. Los diálogos se comprueban a mano (ver "Envío sin confirmar").
 - **Reintentos del SDK tras un commit con respuesta perdida:** no se reproducen en el emulador.
@@ -283,11 +286,6 @@ Mostrar un mensaje claro en cada caso:
 - Anulación solo el mismo día según la hora del servidor, con movimiento `ANULACION` obligatorio.
 
 **Prerrequisito:** todos los teléfonos con versión >= `5829f44`.
-
-### `fix/selector-carrito` (F7)
-
-Carrito equivocado al enviar: el error nace en el selector de la pantalla. Ver
-`docs/auditorias/AUDITORIA_STOCK.md`, F7.
 
 ### Reglas
 
