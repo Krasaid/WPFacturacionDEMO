@@ -49,6 +49,10 @@ public final class EntornoEmulador {
     private static final Set<String> HOSTS_PERMITIDOS =
             new HashSet<>(Arrays.asList("10.0.2.2", "127.0.0.1", "localhost"));
 
+    /** Puertos locales de un {@link PuenteFirestore}, que solo reenvía al emulador de Firestore. */
+    private static final Set<Integer> PUENTES = Collections.synchronizedSet(new HashSet<>());
+    private static final String HOST_PUENTE = "127.0.0.1";
+
     /** Instancias de Auth a las que se les aplicó useEmulator. */
     private static final Set<FirebaseAuth> AUTH_EN_EMULADOR =
             Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
@@ -101,11 +105,32 @@ public final class EntornoEmulador {
         return new Instancias(firestore, auth);
     }
 
+    /** Como {@link #nuevoUsuario}, pero Firestore pasa por el puente indicado. */
+    static Instancias nuevoUsuarioPorPuente(Context contexto, String nombre, PuenteFirestore puente) {
+        FirebaseApp app = FirebaseApp.initializeApp(contexto, opcionesDemo(), nombre);
+        FirebaseFirestore firestore = FirebaseFirestore.getInstance(app);
+        FirebaseAuth auth = FirebaseAuth.getInstance(app);
+        configurar(firestore, auth, HOST_PUENTE, puente.puerto());
+        return new Instancias(firestore, auth);
+    }
+
+    static void registrarPuente(int puerto) {
+        PUENTES.add(puerto);
+    }
+
+    static void quitarPuente(int puerto) {
+        PUENTES.remove(puerto);
+    }
+
     private static void configurar(FirebaseFirestore firestore, FirebaseAuth auth) {
+        configurar(firestore, auth, host, PUERTO_FIRESTORE);
+    }
+
+    private static void configurar(FirebaseFirestore firestore, FirebaseAuth auth, String hostFirestore, int puertoFirestore) {
         firestore.setFirestoreSettings(new FirebaseFirestoreSettings.Builder()
                 .setLocalCacheSettings(MemoryCacheSettings.newBuilder().build())
                 .build());
-        firestore.useEmulator(host, PUERTO_FIRESTORE);
+        firestore.useEmulator(hostFirestore, puertoFirestore);
         auth.useEmulator(host, PUERTO_AUTH);
         AUTH_EN_EMULADOR.add(auth);
     }
@@ -132,11 +157,19 @@ public final class EntornoEmulador {
         if (!HOSTS_PERMITIDOS.contains(nombre)) {
             throw new EntornoInseguroException("Firestore apunta a " + hostReal);
         }
-        if (!hostReal.endsWith(":" + PUERTO_FIRESTORE)) {
+        if (!hostReal.endsWith(":" + PUERTO_FIRESTORE) && !esPuente(nombre, hostReal.substring(separador + 1))) {
             throw new EntornoInseguroException("Firestore usa otro puerto: " + hostReal);
         }
         if (firestore.getFirestoreSettings().isSslEnabled()) {
             throw new EntornoInseguroException("Firestore usa SSL: no es el emulador");
+        }
+    }
+
+    private static boolean esPuente(String nombre, String puerto) {
+        try {
+            return HOST_PUENTE.equals(nombre) && PUENTES.contains(Integer.parseInt(puerto));
+        } catch (NumberFormatException e) {
+            return false;
         }
     }
 

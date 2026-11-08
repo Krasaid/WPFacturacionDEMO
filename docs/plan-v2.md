@@ -13,8 +13,8 @@ cerrar cada una.
 | 3 | `fix/sesion-restaurada` (T6) | Recuperar la sesión cuando Android restaura una Home | En `main` (`07bcff6`) |
 | 4 | `chore/debug-emulador` (T1) | App de debug contra los emuladores de Firebase, franjas "MODO PRUEBA" / "PRODUCCIÓN", seed (`docs/pruebas-emulador.md`) | En `main` (`3406524`) |
 | 5 | `fix/envio-doble` (F8) | Un envío de stock repetido no suma dos veces: mismo id en cada reintento, comprobación al reabrir | En `main` (`53f96aa`) |
-| 6 | `fix/selector-carrito` (F7) | El selector conserva el carrito elegido por id; confirmación "¿Enviar N de X a carrito?" | En `main` |
-| 7 | `fix/venta-sin-confirmar` | Todo error de la venta que no sea claramente permanente cuenta como "sin confirmar" y reutiliza el mismo `ventaId` | En curso |
+| 6 | `fix/selector-carrito` (F7) | El selector conserva el carrito elegido por id; confirmación "¿Enviar N de X a carrito?" | En `main` (`953ceca`) |
+| 7 | `fix/venta-sin-confirmar` | Todo error de la venta que no sea claramente permanente cuenta como "sin confirmar" y reutiliza el mismo `ventaId` | Por aprobar |
 | 8 | `fix/codigo-visible` (F10) | Código del producto, discreto, en todas las listas y selectores de productos | Pendiente |
 | 9 | `chore/crashlytics` (T4) | Reporte de fallos solo en release | Pendiente |
 

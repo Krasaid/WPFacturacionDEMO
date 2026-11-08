@@ -10,3 +10,7 @@ Lo visto al trabajar en una rama y que no le correspondía corregir.
 - **Agregar stock a bodega por reintento manual (v3):** `agregarStockAlmacen` y `reactivarYAgregarStock`
   generan el id en cada llamada, igual que el envío antes de `fix/envio-doble`. Si el commit llega y la
   respuesta se pierde, repetirlo a mano suma dos veces.
+- **Factura tras una venta recuperada:** cuando el reintento de una venta sin confirmar responde "ya
+  guardada", el SDK puede seguir creyéndose sin conexión unos segundos. La factura se lee de la caché,
+  donde esa venta no está, y sale "No se pudo cargar la factura". La venta está registrada y se ve en
+  "Mis ventas". Se vio en el AVD con `scripts/puente-corte.py`.

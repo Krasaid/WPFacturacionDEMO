@@ -57,17 +57,33 @@ public final class Actor {
 
     /** Venta de una línea; en detalle queda el id de la venta si se registró. */
     public Resultado vender(String sku, String nombreProducto, double precio, int cantidad) {
-        String ventaId = ventas.nuevoIdVenta();
+        return vender(ventas.nuevoIdVenta(), sku, nombreProducto, precio, cantidad);
+    }
+
+    /**
+     * Venta de una línea con el id indicado, como un reintento de la app. Si falla, detalle es
+     * "sin confirmar: ..." o "rechazada: ..." según lo que la app le diría al vendedor.
+     */
+    public Resultado vender(String ventaId, String sku, String nombreProducto, double precio, int cantidad) {
         ItemTicket item = new ItemTicket(sku, nombreProducto, precio, cantidad, 0);
         return esperar(salida -> ventas.crearTicket(ventaId, Collections.singletonList(item),
                 new VentasRepository.VentaCallback() {
                     @Override public void onExito(String ticketId) {
                         salida.accept(new Resultado(true, ticketId));
                     }
-                    @Override public void onError(String mensaje, boolean errorDeRed) {
-                        salida.accept(new Resultado(false, mensaje));
+                    @Override public void onError(String mensaje, boolean sinConfirmar) {
+                        salida.accept(new Resultado(false, (sinConfirmar ? "sin confirmar: " : "rechazada: ") + mensaje));
                     }
                 }));
+    }
+
+    /** Resultado.detalle: "guardada", "no guardada" o "sin respuesta". */
+    public Resultado comprobarVenta(String ventaId) {
+        return esperar(salida -> ventas.comprobarVenta(ventaId, new VentasRepository.ComprobacionCallback() {
+            @Override public void onGuardada() { salida.accept(new Resultado(true, "guardada")); }
+            @Override public void onNoGuardada() { salida.accept(new Resultado(true, "no guardada")); }
+            @Override public void onSinRespuesta() { salida.accept(new Resultado(false, "sin respuesta")); }
+        }));
     }
 
     public Resultado anular(String ventaId) {

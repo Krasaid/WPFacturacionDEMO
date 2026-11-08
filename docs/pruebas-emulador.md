@@ -131,6 +131,39 @@ tocar Reintentar se escribe a mano el movimiento con el id pendiente:
 | Sin hacer | Reintentar | Se envían las 3, una sola vez |
 | Sin hacer | Cancelar y abrir otra vez | Enviar queda activo |
 
+### Venta sin confirmar
+
+Cualquier error al cobrar que no sea un rechazo definitivo deja la venta "sin confirmar": permiso
+denegado, datos inválidos (precio), stock insuficiente o producto inexistente. Ese ticket no se
+puede cambiar hasta saber si la venta se guardó, y Cobrar repite la misma venta sin descontar dos
+veces.
+
+Apagar `firebase emulators:start` al tocar Cobrar no sirve: el apagado espera a que termine la venta
+en curso. Para perder la respuesta se usa `scripts/puente-corte.py`. El emulador real escucha en 8081
+y el puente atiende el 8080, que es donde lo busca la app. Al ver el commit de la venta, el puente lo
+reenvía, descarta la respuesta y se cierra.
+
+```sh
+# Terminal 1: emuladores en 8081 (no en 8080)
+firebase emulators:start --config firebase.puente.json --only firestore,auth --project demo-wpfacturacion
+# Terminal 2: el puente, que se corta en el próximo cobro
+python3 scripts/puente-corte.py --cortar
+# Terminal 3: el seed pasa por el puente
+node scripts/seed-emulador.mjs
+```
+
+1. Entrar como `vendedor`, poner 1 Audífono Bluetooth en el ticket y tocar Cobrar. El puente imprime
+   "Commit de la venta visto" y se cierra.
+2. A los pocos segundos sale "No se pudo confirmar la venta", con el texto "No llegó la confirmación
+   del servidor…".
+3. Tocar otro producto: "Sin conexión. Espera a tener señal…". El ticket no cambia.
+4. Volver a abrir el puente sin `--cortar` y tocar Cobrar: el ticket se limpia y la venta no se repite.
+   La venta que el teléfono no confirmó ya está en el emulador: se comprueba con
+   `curl -H 'Authorization: Bearer owner' 'http://127.0.0.1:8081/v1/projects/demo-wpfacturacion/databases/(default)/documents/ventas'`.
+
+Si en el paso 4 sale "No se pudo cargar la factura", la venta igual quedó registrada. Está anotado en
+`docs/pendientes.md`.
+
 ### `google-services.json` para `.debug`
 
 El plugin de Google exige un cliente para el paquete de cada variante. `app/src/debug/google-services.json`
@@ -232,7 +265,8 @@ puede necesitar varias corridas para repetirse.
 - `EmuladorRunner` corre antes de cualquier prueba y **reemplaza** la instancia por defecto,
   porque la app arranca con `google-services.json`, es decir, con producción.
 - `EntornoEmulador.exigir` comprueba instancia por defecto e inyectadas: proyecto `demo-`, host
-  local, puerto y sin SSL. `Actor` lo repite antes de cada operación.
+  local, puerto y sin SSL. `Actor` lo repite antes de cada operación. El único otro puerto aceptado
+  es el de un `PuenteFirestore` en `127.0.0.1`, que solo reenvía al emulador de Firestore.
 - Auth no expone su host. Se exige clave falsa y haber pasado por `useEmulator`, y tras cada login
   el token debe venir con `alg: none`: uno firmado aborta la prueba.
 - El seed usa `Bearer owner`, que solo existe en el emulador.
@@ -248,9 +282,16 @@ producción. Para índices: `firebase deploy --only firestore:indexes`.
   sí lo cubre: elige el segundo carrito entre las dos cargas desde el hilo principal y, si los
   "(tiene N)" ya llegaron, repite (hasta 10 veces). `raquetaF7EnvioAlCarritoEquivocado` solo documenta
   lo que hace el repositorio con el carrito que recibe.
+- **Venta con respuesta perdida:** `VentaSinConfirmarTest` usa `PuenteFirestore`, un puente TCP dentro
+  del teléfono hacia `10.0.2.2:8080` que se corta solo al ver el commit de una venta: antes de
+  reenviarlo, después (la venta se guarda y la respuesta se pierde) o después y luego respondiendo
+  `INTERNAL` a todo. Este último caso falla con la clasificación anterior (solo `UNAVAILABLE` y
+  `DEADLINE_EXCEEDED` contaban como sin confirmar). Al apagar de verdad el emulador, el SDK da
+  `UNAVAILABLE`.
 - **F8:** no se puede perder una respuesta a voluntad. Se simula repitiendo un envío ya aplicado con
   el mismo id. Los diálogos se comprueban a mano (ver "Envío sin confirmar").
-- **Reintentos del SDK tras un commit con respuesta perdida:** no se reproducen en el emulador.
+- **Respuesta perdida en el envío:** solo la venta pasa por `PuenteFirestore`. F8 se sigue
+  simulando como arriba.
 - **Venta concurrente al envío:** las operaciones salen a la vez, pero no se midió en cuántas
   rondas se solaparon realmente.
 - **Dinero:** el invariante cuenta unidades, no importes.

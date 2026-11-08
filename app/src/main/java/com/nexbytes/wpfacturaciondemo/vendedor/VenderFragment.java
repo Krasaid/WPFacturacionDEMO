@@ -245,7 +245,7 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
     }
 
     /**
-     * Tras un error de red, el ticket no se modifica hasta saber si la venta anterior se guardó:
+     * Tras un error sin confirmar, el ticket no se modifica hasta saber si la venta anterior se guardó:
      * cambiarlo descarta el id y el siguiente cobro sería una venta nueva (duplicada si sí se guardó).
      * Devuelve true si lanzó la comprobación; {@code edicion} se ejecuta solo si la venta no existe.
      */
@@ -449,14 +449,14 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
             }
 
             @Override
-            public void onError(String mensaje, boolean errorDeRed) {
+            public void onError(String mensaje, boolean sinConfirmar) {
                 // ventaPendienteId se conserva: el reintento con el mismo ticket es seguro
                 procesando = false;
-                if (errorDeRed && uid != null) VentaSinConfirmar.guardar(app, uid, ventaId);
+                if (sinConfirmar && uid != null) VentaSinConfirmar.guardar(app, uid, ventaId);
                 if (!isAdded()) return;
                 actualizarEstadoBotonCobrar();
 
-                if (errorDeRed) {
+                if (sinConfirmar) {
                     new AlertDialog.Builder(requireContext())
                             .setTitle(R.string.venta_sin_confirmar_titulo)
                             .setMessage(R.string.venta_sin_confirmar_mensaje)

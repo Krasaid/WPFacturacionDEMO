@@ -478,7 +478,7 @@
     <string name="procesando_venta">Procesando venta…</string>
     <string name="venta_en_proceso_espera">Espera a que termine la venta en curso</string>
     <string name="venta_sin_confirmar_titulo">No se pudo confirmar la venta</string>
-    <string name="venta_sin_confirmar_mensaje">Se perdió la conexión mientras se guardaba. La venta pudo haberse guardado.\n\nToca Cobrar otra vez: si ya se guardó, no se cobrará dos veces. Si cambias el ticket, primero se comprobará si la venta se registró.</string>
+    <string name="venta_sin_confirmar_mensaje">No llegó la confirmación del servidor. La venta pudo haberse guardado.\n\nToca Cobrar otra vez: si ya se guardó, no se cobrará dos veces. Si cambias el ticket, primero se comprobará si la venta se registró.</string>
     <string name="entendido">Entendido</string>
     <string name="error_venta">Error: %1$s</string>
     <string name="venta_anterior_registrada">La venta anterior sí se registró</string>

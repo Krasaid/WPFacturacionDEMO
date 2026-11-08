@@ -15,6 +15,7 @@ import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.SessionManager;
 import com.nexbytes.wpfacturaciondemo.WPApplication;
 import com.nexbytes.wpfacturaciondemo.util.Config;
+import com.nexbytes.wpfacturaciondemo.util.ErroresFirestore;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -516,26 +517,9 @@ public class InventarioRepository {
               if (precio != null) {
                   callback.onPrecioDistinto(precio.precioCarrito, precio.precioInventario);
               } else {
-                  callback.onError(e.getMessage(), !esRechazoDefinitivo(e));
+                  callback.onError(e.getMessage(), !ErroresFirestore.esRechazoDefinitivo(e));
               }
           });
-    }
-
-    /**
-     * Rechazos que seguro no escribieron nada. Con cualquier otro error el commit pudo llegar: el SDK
-     * se rinde con el código del último intento, que no tiene por qué ser de red.
-     */
-    private static boolean esRechazoDefinitivo(Exception e) {
-        if (!(e instanceof FirebaseFirestoreException)) return false;
-        switch (((FirebaseFirestoreException) e).getCode()) {
-            case OUT_OF_RANGE:
-            case NOT_FOUND:
-            case PERMISSION_DENIED:
-            case INVALID_ARGUMENT:
-                return true;
-            default:
-                return false;
-        }
     }
 
     @Nullable

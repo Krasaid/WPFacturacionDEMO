@@ -15,6 +15,7 @@ import com.nexbytes.wpfacturaciondemo.inventario.MovimientoMaestro;
 import com.nexbytes.wpfacturaciondemo.inventario.MovimientoStock;
 import com.nexbytes.wpfacturaciondemo.inventario.MovimientosRepository;
 import com.nexbytes.wpfacturaciondemo.util.Config;
+import com.nexbytes.wpfacturaciondemo.util.ErroresFirestore;
 import com.nexbytes.wpfacturaciondemo.util.FechaUtils;
 
 import java.util.ArrayList;
@@ -50,8 +51,11 @@ public class VentasRepository {
 
     public interface VentaCallback {
         void onExito(String ticketId);
-        /** errorDeRed: la venta pudo haberse guardado; reintentar con el mismo id es seguro. */
-        void onError(String mensaje, boolean errorDeRed);
+        /**
+         * sinConfirmar: la venta pudo haberse guardado (todo error salvo un rechazo definitivo);
+         * reintentar con el mismo id es seguro y cambiar el ticket exige preguntar antes al servidor.
+         */
+        void onError(String mensaje, boolean sinConfirmar);
     }
 
     /** Id para una venta nueva. El cliente lo reutiliza en cada reintento de la misma venta. */
@@ -233,9 +237,7 @@ public class VentasRepository {
         }).addOnSuccessListener(v -> callback.onExito(refVenta.getId()))
           .addOnFailureListener(e -> {
               if (Config.DEBUG) Log.e("WP_VENTA", "Fallo al crear ticket " + ventaId, e);
-              boolean errorDeRed = e instanceof FirebaseFirestoreException
-                      && esErrorDeRed(((FirebaseFirestoreException) e).getCode());
-              callback.onError(e.getMessage(), errorDeRed);
+              callback.onError(e.getMessage(), !ErroresFirestore.esRechazoDefinitivo(e));
           });
     }
 
@@ -383,15 +385,6 @@ public class VentasRepository {
     private DocumentReference refStockPara(String carritoId, String sku) {
         return getDb().collection("carritos").document(carritoId)
                 .collection("stock").document(sku);
-    }
-
-    /**
-     * Errores en los que el servidor pudo haber guardado la venta aunque el teléfono no recibió
-     * la confirmación. Reintentar con el mismo id de venta es seguro.
-     */
-    private static boolean esErrorDeRed(FirebaseFirestoreException.Code codigo) {
-        return codigo == FirebaseFirestoreException.Code.UNAVAILABLE
-                || codigo == FirebaseFirestoreException.Code.DEADLINE_EXCEEDED;
     }
 
     private static String texto(int resId, Object... args) {
