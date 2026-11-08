@@ -42,5 +42,14 @@
             android:textSize="12sp"
             android:paddingTop="2dp" />
 
+        <TextView
+            android:id="@+id/txt_codigo_disp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/gris_texto_secundario"
+            android:textSize="11sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
     </LinearLayout>
 </androidx.cardview.widget.CardView>

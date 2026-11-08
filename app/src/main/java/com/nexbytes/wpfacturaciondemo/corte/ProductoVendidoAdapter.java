@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.nexbytes.wpfacturaciondemo.R;
 
 import java.util.List;
+import com.nexbytes.wpfacturaciondemo.util.CodigoProducto;
 
 public class ProductoVendidoAdapter extends RecyclerView.Adapter<ProductoVendidoAdapter.ViewHolder> {
 
@@ -47,8 +48,8 @@ public class ProductoVendidoAdapter extends RecyclerView.Adapter<ProductoVendido
 
         holder.txtNombre.setText(p.getNombre());
         holder.txtUnidades.setText(ctx.getString(R.string.formato_uds, p.getUnidadesVendidas()));
-        holder.txtDetalle.setText(ctx.getString(R.string.detalle_producto_rep,
-                p.getTotalRecaudado(), p.getGananciaEmpresa(), p.getVecesEnTickets()));
+        holder.txtDetalle.setText(CodigoProducto.conLinea(ctx, ctx.getString(R.string.detalle_producto_rep,
+                p.getTotalRecaudado(), p.getGananciaEmpresa(), p.getVecesEnTickets()), p.getSku()));
     }
 
     @Override

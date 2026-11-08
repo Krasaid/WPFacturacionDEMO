@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.nexbytes.wpfacturaciondemo.R;
 
 import java.util.List;
+import com.nexbytes.wpfacturaciondemo.util.CodigoProducto;
 
 public class TopGananciaAdapter extends RecyclerView.Adapter<TopGananciaAdapter.ViewHolder> {
 
@@ -36,7 +37,8 @@ public class TopGananciaAdapter extends RecyclerView.Adapter<TopGananciaAdapter.
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         VentaResumen item = items.get(position);
-        holder.txtProducto.setText(item.getNombreProducto() != null ? item.getNombreProducto() : "");
+        holder.txtProducto.setText(CodigoProducto.conNombre(holder.itemView.getContext(),
+                item.getNombreProducto(), item.getProductoId()));
         holder.txtVendedor.setText(item.getVendedorNombre() != null ? item.getVendedorNombre() : "");
         holder.txtGanancia.setText(holder.itemView.getContext()
                 .getString(R.string.formato_ganancia_extra, item.getGananciaVendedor()));

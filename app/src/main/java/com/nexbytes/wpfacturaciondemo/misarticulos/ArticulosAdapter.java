@@ -13,6 +13,7 @@ import com.nexbytes.wpfacturaciondemo.R;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.nexbytes.wpfacturaciondemo.util.CodigoProducto;
 
 /** "Más vendidos": un producto por fila con unidades, total y ganancia del vendedor. */
 class ArticulosAdapter extends RecyclerView.Adapter<ArticulosAdapter.ViewHolder> {
@@ -35,7 +36,7 @@ class ArticulosAdapter extends RecyclerView.Adapter<ArticulosAdapter.ViewHolder>
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         ResumenArticulos.Producto p = productos.get(position);
         Context ctx = holder.itemView.getContext();
-        holder.txtNombre.setText(p.getNombre());
+        holder.txtNombre.setText(CodigoProducto.conNombre(ctx, p.getNombre(), p.getSku()));
         holder.txtUnidades.setText(ctx.getResources().getQuantityString(
                 R.plurals.unidades_articulo, (int) Math.min(p.getUnidades(), Integer.MAX_VALUE), p.getUnidades()));
         holder.txtMontos.setText(ctx.getString(R.string.articulo_montos, p.getTotal(), p.getGanancia()));

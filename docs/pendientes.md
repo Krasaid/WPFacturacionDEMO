@@ -12,5 +12,6 @@ Lo visto al trabajar en una rama y que no le correspondía corregir.
   respuesta se pierde, repetirlo a mano suma dos veces.
 - **Factura tras una venta recuperada:** cuando el reintento de una venta sin confirmar responde "ya
   guardada", el SDK puede seguir creyéndose sin conexión unos segundos. La factura se lee de la caché,
-  donde esa venta no está, y sale "No se pudo cargar la factura". La venta está registrada y se ve en
-  "Mis ventas". Se vio en el AVD con `scripts/puente-corte.py`.
+  donde esa venta no está, y sale "No se pudo cargar la factura". Antes sale "Venta registrada" (toast
+  de 3,5 s) con el ticket vacío; el error es un segundo toast. La venta está registrada y se ve en
+  "Mis ventas". Se vio en el AVD con `scripts/puente-corte.py`. Va para la v3 (`docs/plan-versiones.md`).

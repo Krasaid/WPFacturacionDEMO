@@ -16,6 +16,7 @@ import com.nexbytes.wpfacturaciondemo.util.FechaUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.nexbytes.wpfacturaciondemo.util.CodigoProducto;
 
 public class MovimientoAdapter extends RecyclerView.Adapter<MovimientoAdapter.ViewHolder> {
 
@@ -47,7 +48,8 @@ public class MovimientoAdapter extends RecyclerView.Adapter<MovimientoAdapter.Vi
 
         if (mostrarProducto) {
             holder.txtProducto.setVisibility(View.VISIBLE);
-            holder.txtProducto.setText(m.getNombreProducto() != null ? m.getNombreProducto() : m.getProductoId());
+            holder.txtProducto.setText(CodigoProducto.conNombre(holder.itemView.getContext(),
+                    m.getNombreProducto(), m.getProductoId()));
         } else {
             holder.txtProducto.setVisibility(View.GONE);
         }

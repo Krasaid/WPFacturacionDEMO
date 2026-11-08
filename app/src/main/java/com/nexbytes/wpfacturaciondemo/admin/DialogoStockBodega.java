@@ -12,6 +12,7 @@ import androidx.appcompat.app.AlertDialog;
 import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.inventario.InventarioRepository;
 import com.nexbytes.wpfacturaciondemo.inventario.ProductoInventario;
+import com.nexbytes.wpfacturaciondemo.util.CodigoProducto;
 
 /** Pide una cantidad y la suma a la bodega de un producto: lo usan el inventario y el alta de productos. */
 final class DialogoStockBodega {
@@ -30,7 +31,8 @@ final class DialogoStockBodega {
     /** "Agregar stock a bodega" de un producto activo. */
     static void mostrar(Context context, ProductoInventario producto, long cantidadSugerida,
                         @Nullable AlTerminar alAgregar, @Nullable Runnable alCancelar) {
-        mostrar(context, context.getString(R.string.agregar_stock_a, producto.getNombre()), cantidadSugerida,
+        mostrar(context, context.getString(R.string.agregar_stock_a,
+                CodigoProducto.plano(context, producto.getNombre(), producto.getSku())), cantidadSugerida,
                 (cantidad, cb) -> new InventarioRepository().agregarStockAlmacen(producto.getSku(), cantidad, cb),
                 alAgregar, alCancelar);
     }

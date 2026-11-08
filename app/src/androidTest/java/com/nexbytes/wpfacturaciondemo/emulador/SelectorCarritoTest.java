@@ -110,7 +110,7 @@ public class SelectorCarritoTest {
             ((EditText) alerta.findViewById(R.id.edit_cantidad_enviar)).setText("3");
             alerta.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
         });
-        onView(withText("¿Enviar 3 de " + NOMBRE + " a Carrito Dos?")).inRoot(isDialog()).check(matches(isDisplayed()));
+        onView(withText("¿Enviar 3 de " + NOMBRE + " (Cód. " + SKU + ") a Carrito Dos?")).inRoot(isDialog()).check(matches(isDisplayed()));
         onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click());
 
         esperarHasta("enviar al carrito 2", () -> leer(() -> Estado.carrito(CARRITO_2, SKU)) == 4L);
