@@ -27,13 +27,15 @@ import java.util.List;
 public class TransferirStockDialogFragment extends DialogFragment {
 
     private static final String ARG_CARRITO_ID = "carrito_id";
+    private static final String ARG_NOMBRE_CARRITO = "nombre_carrito";
     private final InventarioRepository repository = new InventarioRepository();
     private final List<ProductoInventario> productosDisponibles = new ArrayList<>();
 
-    public static TransferirStockDialogFragment newInstance(String carritoId) {
+    public static TransferirStockDialogFragment newInstance(String carritoId, @Nullable String nombreCarrito) {
         TransferirStockDialogFragment fragment = new TransferirStockDialogFragment();
         Bundle args = new Bundle();
         args.putString(ARG_CARRITO_ID, carritoId);
+        args.putString(ARG_NOMBRE_CARRITO, nombreCarrito);
         fragment.setArguments(args);
         return fragment;
     }
@@ -47,6 +49,8 @@ public class TransferirStockDialogFragment extends DialogFragment {
         Spinner spinnerProducto = view.findViewById(R.id.spinner_producto);
         EditText editCantidad = view.findViewById(R.id.edit_cantidad_transferir);
         String carritoId = getArguments() != null ? getArguments().getString(ARG_CARRITO_ID) : "";
+        String nombreArgumento = getArguments() != null ? getArguments().getString(ARG_NOMBRE_CARRITO) : null;
+        String nombreCarrito = nombreArgumento != null ? nombreArgumento : carritoId;
 
         FirebaseFirestore.getInstance().collection("inventario_maestro")
                 .whereEqualTo("activo", true)
@@ -97,10 +101,11 @@ public class TransferirStockDialogFragment extends DialogFragment {
                 }
                 if (carritoId == null) return;
 
-                control.enviar(producto.getSku(), producto.getNombre(), carritoId, cantidad, () -> {
-                    Toast.makeText(getContext(), R.string.stock_transferido, Toast.LENGTH_SHORT).show();
-                    dialog.dismiss();
-                });
+                ConfirmarEnvio.mostrar(requireContext(), cantidad, producto.getNombre(), nombreCarrito, () ->
+                        control.enviar(producto.getSku(), producto.getNombre(), carritoId, cantidad, () -> {
+                            Toast.makeText(getContext(), R.string.stock_transferido, Toast.LENGTH_SHORT).show();
+                            dialog.dismiss();
+                        }));
             });
         });
         return dialog;

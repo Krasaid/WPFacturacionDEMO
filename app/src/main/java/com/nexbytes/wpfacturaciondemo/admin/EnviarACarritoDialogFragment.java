@@ -12,6 +12,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.DialogFragment;
 
@@ -92,12 +93,13 @@ public class EnviarACarritoDialogFragment extends DialogFragment {
                 String nombreCarritoDoc = carritos.get(pos).getString("nombre");
                 String nombreCarrito = nombreCarritoDoc != null ? nombreCarritoDoc : carritoId;
 
-                control.enviar(sku, nombre, carritoId, cantidad, () -> {
-                    Toast.makeText(getContext(),
-                            getString(R.string.enviado_a_carrito, cantidad, nombreCarrito),
-                            Toast.LENGTH_LONG).show();
-                    dialog.dismiss();
-                });
+                ConfirmarEnvio.mostrar(requireContext(), cantidad, nombre, nombreCarrito, () ->
+                        control.enviar(sku, nombre, carritoId, cantidad, () -> {
+                            Toast.makeText(getContext(),
+                                    getString(R.string.enviado_a_carrito, cantidad, nombreCarrito),
+                                    Toast.LENGTH_LONG).show();
+                            dialog.dismiss();
+                        }));
             });
         });
 
@@ -142,11 +144,30 @@ public class EnviarACarritoDialogFragment extends DialogFragment {
                             nombres.set(indice, nombresBase.get(indice) + " (tiene " + (actual != null ? actual : 0) + ")");
                         }
                         if (pendientes.decrementAndGet() == 0 && isAdded()) {
+                            // setAdapter vuelve a la posición 0: se restaura el carrito elegido, por id (F7)
+                            String elegido = carritoElegido(spinner);
                             spinner.setAdapter(new ArrayAdapter<>(requireContext(),
                                     android.R.layout.simple_spinner_dropdown_item, nombres));
+                            int posicion = posicionDe(elegido);
+                            if (posicion >= 0) spinner.setSelection(posicion, false);
                         }
                     });
         }
+    }
+
+    /** Id del carrito elegido. El adaptador se arma en el mismo orden que la lista de carritos. */
+    @Nullable
+    private String carritoElegido(Spinner spinner) {
+        int posicion = spinner.getSelectedItemPosition();
+        return posicion >= 0 && posicion < carritos.size() ? carritos.get(posicion).getId() : null;
+    }
+
+    private int posicionDe(@Nullable String carritoId) {
+        if (carritoId == null) return -1;
+        for (int i = 0; i < carritos.size(); i++) {
+            if (carritoId.equals(carritos.get(i).getId())) return i;
+        }
+        return -1;
     }
 
     private long parseLongSeguro(String t) {
