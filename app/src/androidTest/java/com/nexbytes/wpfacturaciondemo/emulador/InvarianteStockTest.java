@@ -118,7 +118,7 @@ public class InvarianteStockTest {
         String clave = tipo + (resultado.ok ? " ok" : " rechazada");
         cuentas.computeIfAbsent(clave, k -> new AtomicInteger()).incrementAndGet();
         if (!resultado.ok) {
-            if (resultado.detalle != null && resultado.detalle.startsWith("PERMISSION_DENIED")) {
+            if (resultado.detalle != null && resultado.detalle.contains("PERMISSION_DENIED")) {
                 Log.w(TAG, "DENEGADA " + numero + " " + operacion.nombre() + " -> " + resultado.detalle.replace('\n', ' '));
             }
             motivos.computeIfAbsent(tipo + ": " + motivo(resultado.detalle), k -> new AtomicInteger()).incrementAndGet();

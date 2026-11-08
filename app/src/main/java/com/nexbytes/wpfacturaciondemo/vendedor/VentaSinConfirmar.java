@@ -6,7 +6,7 @@ import android.content.SharedPreferences;
 import androidx.annotation.Nullable;
 
 /**
- * Id de una venta cuyo cobro terminó en error de red: pudo haberse guardado o no.
+ * Id de una venta cuyo cobro terminó sin confirmar (cualquier error salvo un rechazo definitivo): pudo haberse guardado o no.
  * Se guarda en disco (por uid) para comprobarlo aunque el vendedor cambie de pantalla o cierre la app.
  */
 public class VentaSinConfirmar {

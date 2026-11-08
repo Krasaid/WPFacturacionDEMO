@@ -72,6 +72,21 @@ public final class BancoPruebas {
         return actor;
     }
 
+    /**
+     * El mismo usuario que {@code base}, con sesión iniciada en otro FirebaseApp cuyo Firestore pasa
+     * por el puente. Borrar su FirebaseApp al terminar.
+     */
+    static Actor porPuente(Actor base, PuenteFirestore puente) throws Exception {
+        Context contexto = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Actor actor = new Actor(base.uid, base.nombre, base.rol,
+                EntornoEmulador.nuevoUsuarioPorPuente(contexto, base.uid + "-puente-" + System.nanoTime(), puente));
+        EntornoEmulador.exigirFirestore(actor.firebase.firestore);
+        EntornoEmulador.exigirAuth(actor.firebase.auth);
+        EntornoEmulador.esperar(actor.firebase.auth.signInWithEmailAndPassword(base.uid + "@demo.invalid", PIN));
+        EntornoEmulador.exigirTokenSinFirma(actor.firebase.auth);
+        return actor;
+    }
+
     /** Inicia sesión en la instancia por defecto, la que usa la app al abrir sus pantallas. */
     public static void iniciarSesionEnApp(Actor actor) throws Exception {
         FirebaseAuth auth = FirebaseAuth.getInstance();
