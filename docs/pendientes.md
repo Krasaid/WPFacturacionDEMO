@@ -15,3 +15,7 @@ Lo visto al trabajar en una rama y que no le correspondía corregir.
   donde esa venta no está, y sale "No se pudo cargar la factura". Antes sale "Venta registrada" (toast
   de 3,5 s) con el ticket vacío; el error es un segundo toast. La venta está registrada y se ve en
   "Mis ventas". Se vio en el AVD con `scripts/puente-corte.py`. Va para la v3 (`docs/plan-versiones.md`).
+- **Pantalla chica (360×640 dp):** en Vender, del ticket solo cabe una línea completa; el total y
+  Cobrar sí se ven. En Mis artículos, la lista del corte del día mide unos 42 dp y muestra un producto
+  a la vez. Ver `docs/capturas/v2/README.md`.
+- **Plurales:** "1 tickets" (Mis artículos, Productos más vendidos) y "1 uds." (Productos más vendidos).
