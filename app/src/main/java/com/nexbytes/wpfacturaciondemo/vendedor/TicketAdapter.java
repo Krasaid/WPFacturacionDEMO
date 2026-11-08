@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.nexbytes.wpfacturaciondemo.R;
 
 import java.util.List;
+import com.nexbytes.wpfacturaciondemo.util.CodigoProducto;
 
 public class TicketAdapter extends RecyclerView.Adapter<TicketAdapter.ViewHolder> {
 
@@ -66,7 +67,7 @@ public class TicketAdapter extends RecyclerView.Adapter<TicketAdapter.ViewHolder
 
         void bind(ItemTicket item, TicketListener listener) {
             Context ctx = itemView.getContext();
-            txtNombre.setText(item.getNombreProducto());
+            txtNombre.setText(CodigoProducto.conNombre(ctx, item.getNombreProducto(), item.getProductoId()));
             txtCantidad.setText(ctx.getString(R.string.formato_cantidad, item.getCantidad()));
             txtPrecioTicket.setText(ctx.getString(R.string.formato_precio_unitario, item.getPrecioVentaUnitario()));
 

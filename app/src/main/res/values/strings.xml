@@ -251,6 +251,11 @@
     <string name="envio_anterior_aplicado">El envío anterior de %1$d de %2$s sí se aplicó.</string>
     <string name="envio_anterior_sin_respuesta">Hay un envío sin confirmar. Conéctate a internet y vuelve a abrir esta ventana.</string>
     <string name="confirmar_envio_titulo">Confirmar envío</string>
+    <!-- Código del producto junto al nombre (F10) -->
+    <string name="codigo_producto">Cód. %1$s</string>
+    <string name="producto_con_codigo">%1$s (Cód. %2$s)</string>
+    <string name="linea_con_codigo">%1$s · %2$s</string>
+    <string name="transferir_disponible">" (disp: %1$d)"</string>
     <string name="confirmar_envio_mensaje">¿Enviar %1$d de %2$s a %3$s?</string>
     <string name="envio_en_curso">Hay un envío en curso. Espera un momento.</string>
     <string name="stock_insuficiente_bodega">Solo hay %d unidades en bodega</string>

@@ -32,6 +32,7 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import com.nexbytes.wpfacturaciondemo.util.CodigoProducto;
 
 public class VenderFragment extends Fragment implements TicketAdapter.TicketListener {
 
@@ -173,7 +174,7 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
         }
 
         new AlertDialog.Builder(getContext())
-                .setTitle(stock.getNombreProducto())
+                .setTitle(CodigoProducto.plano(requireContext(), stock.getNombreProducto(), stock.getSku()))
                 .setMessage(getString(R.string.formato_stock_disponible, stock.getCantidadDisponible()))
                 .setView(dialogView)
                 .setPositiveButton(R.string.agregar, (dialog, which) -> {
@@ -347,7 +348,7 @@ public class VenderFragment extends Fragment implements TicketAdapter.TicketList
         txtBase.setText(getString(R.string.precio_base_referencia, item.getPrecioBaseCongelado()));
 
         AlertDialog dialog = new AlertDialog.Builder(requireContext())
-                .setTitle(item.getNombreProducto())
+                .setTitle(CodigoProducto.plano(requireContext(), item.getNombreProducto(), item.getProductoId()))
                 .setView(vista)
                 .setPositiveButton(R.string.guardar, null)
                 .setNegativeButton(R.string.cancelar, null)

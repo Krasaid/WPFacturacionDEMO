@@ -2,6 +2,7 @@ package com.nexbytes.wpfacturaciondemo.admin;
 
 import android.app.Dialog;
 import android.os.Bundle;
+import android.text.SpannableStringBuilder;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ArrayAdapter;
@@ -23,6 +24,7 @@ import com.nexbytes.wpfacturaciondemo.inventario.ProductoInventario;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.nexbytes.wpfacturaciondemo.util.CodigoProducto;
 
 public class TransferirStockDialogFragment extends DialogFragment {
 
@@ -58,13 +60,15 @@ public class TransferirStockDialogFragment extends DialogFragment {
                 .addOnSuccessListener(snapshot -> {
                     if (getContext() == null || snapshot == null) return;
                     productosDisponibles.clear();
-                    List<String> nombres = new ArrayList<>();
+                    List<CharSequence> nombres = new ArrayList<>();
                     for (DocumentSnapshot doc : snapshot.getDocuments()) {
                         ProductoInventario p = ProductoInventario.desde(doc);
                         productosDisponibles.add(p);
-                        nombres.add(p.getNombre() + " (disp: " + p.getStockAlmacen() + ")");
+                        nombres.add(new SpannableStringBuilder(
+                                CodigoProducto.conNombre(getContext(), p.getNombre(), p.getSku()))
+                                .append(getString(R.string.transferir_disponible, p.getStockAlmacen())));
                     }
-                    ArrayAdapter<String> adapter = new ArrayAdapter<>(getContext(),
+                    ArrayAdapter<CharSequence> adapter = new ArrayAdapter<>(getContext(),
                             android.R.layout.simple_spinner_dropdown_item, nombres);
                     spinnerProducto.setAdapter(adapter);
                 });
@@ -101,7 +105,8 @@ public class TransferirStockDialogFragment extends DialogFragment {
                 }
                 if (carritoId == null) return;
 
-                ConfirmarEnvio.mostrar(requireContext(), cantidad, producto.getNombre(), nombreCarrito, () ->
+                ConfirmarEnvio.mostrar(requireContext(), cantidad,
+                        CodigoProducto.plano(requireContext(), producto.getNombre(), producto.getSku()), nombreCarrito, () ->
                         control.enviar(producto.getSku(), producto.getNombre(), carritoId, cantidad, () -> {
                             Toast.makeText(getContext(), R.string.stock_transferido, Toast.LENGTH_SHORT).show();
                             dialog.dismiss();

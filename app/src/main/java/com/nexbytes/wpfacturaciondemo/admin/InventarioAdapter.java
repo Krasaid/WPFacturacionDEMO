@@ -19,6 +19,7 @@ import com.nexbytes.wpfacturaciondemo.inventario.ProductoInventario;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.nexbytes.wpfacturaciondemo.util.CodigoProducto;
 
 public class InventarioAdapter extends RecyclerView.Adapter<InventarioAdapter.ViewHolder> {
 
@@ -73,7 +74,7 @@ public class InventarioAdapter extends RecyclerView.Adapter<InventarioAdapter.Vi
         holder.txtNombre.setTextColor(ContextCompat.getColor(context,
                 agotado ? R.color.gris_texto_secundario : R.color.negro_texto));
 
-        holder.txtNombre.setText(producto.getNombre());
+        holder.txtNombre.setText(CodigoProducto.conNombre(context, producto.getNombre(), producto.getSku()));
         holder.txtPrecio.setText(context.getString(R.string.formato_total, producto.getPrecioBase()));
 
         if (agotado) {

@@ -14,6 +14,7 @@ import com.nexbytes.wpfacturaciondemo.R;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.nexbytes.wpfacturaciondemo.util.CodigoProducto;
 
 /** Corte de artículos del día: una fila por producto; las que no cuadran, en rojo. */
 class CorteAdapter extends RecyclerView.Adapter<CorteAdapter.ViewHolder> {
@@ -40,7 +41,7 @@ class CorteAdapter extends RecyclerView.Adapter<CorteAdapter.ViewHolder> {
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         CorteArticulos.Fila f = filas.get(position);
         Context ctx = holder.itemView.getContext();
-        holder.txtNombre.setText(f.getNombre());
+        holder.txtNombre.setText(CodigoProducto.conNombre(ctx, f.getNombre(), f.getSku()));
 
         if (sinMovimientos) {
             // Días sin historial: solo lo vendido y lo que queda (si se sabe)

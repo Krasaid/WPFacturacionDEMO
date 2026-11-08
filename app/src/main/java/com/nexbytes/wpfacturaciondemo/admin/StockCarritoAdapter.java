@@ -13,6 +13,7 @@ import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.inventario.ItemStockCarrito;
 
 import java.util.List;
+import com.nexbytes.wpfacturaciondemo.util.CodigoProducto;
 
 public class StockCarritoAdapter extends RecyclerView.Adapter<StockCarritoAdapter.ViewHolder> {
 
@@ -49,7 +50,8 @@ public class StockCarritoAdapter extends RecyclerView.Adapter<StockCarritoAdapte
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         ItemStockCarrito item = items.get(position);
-        holder.txtNombre.setText(item.getNombreProducto());
+        holder.txtNombre.setText(CodigoProducto.conNombre(holder.itemView.getContext(),
+                item.getNombreProducto(), item.getSku()));
         holder.txtPrecio.setText(holder.itemView.getContext()
                 .getString(R.string.formato_total, item.getPrecioBaseCongelado()));
         holder.txtCantidad.setText(holder.itemView.getContext()

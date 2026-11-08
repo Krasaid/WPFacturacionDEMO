@@ -167,6 +167,8 @@ public class ThemeRenderingTest {
                 assertEquals(1f, row.itemView.getAlpha(), 0f);
                 assertEquals(ctx.getString(R.string.agotado),
                         ((TextView) row.itemView.findViewById(R.id.txt_stock_disp)).getText().toString());
+                assertEquals("Cód. APOLO",
+                        ((TextView) row.itemView.findViewById(R.id.txt_codigo_disp)).getText().toString());
                 stock.actualizar(Collections.singletonList(stock(8)));
                 bindExisting(stock, row);
                 assertTrue(row.itemView.isClickable());
@@ -212,6 +214,7 @@ public class ThemeRenderingTest {
 
     private ItemStockCarrito stock(long units) {
         return new ItemStockCarrito() {
+            @Override public String getSku() { return "APOLO"; }
             @Override public String getNombreProducto() { return "Foco Apolo 11 Watts"; }
             @Override public long getCantidadDisponible() { return units; }
             @Override public double getPrecioBaseCongelado() { return 10.0; }

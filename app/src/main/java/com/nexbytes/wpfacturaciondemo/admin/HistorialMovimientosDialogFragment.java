@@ -19,6 +19,7 @@ import com.nexbytes.wpfacturaciondemo.util.ErroresFirestore;
 import com.nexbytes.wpfacturaciondemo.util.EstadoListaHelper;
 
 import java.util.List;
+import com.nexbytes.wpfacturaciondemo.util.CodigoProducto;
 
 /**
  * Movimientos de stock de un carrito, del más reciente al más antiguo: de un producto o de todo
@@ -71,7 +72,7 @@ public class HistorialMovimientosDialogFragment extends DialogFragment {
 
         String titulo = todoElCarrito
                 ? getString(R.string.historial_carrito_titulo, nombre != null ? nombre : carritoId)
-                : getString(R.string.historial_movimientos_titulo, nombre != null ? nombre : sku);
+                : getString(R.string.historial_movimientos_titulo, CodigoProducto.plano(requireContext(), nombre, sku));
 
         return new AlertDialog.Builder(requireContext())
                 .setTitle(titulo)

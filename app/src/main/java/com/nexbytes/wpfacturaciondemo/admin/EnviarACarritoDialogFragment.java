@@ -25,6 +25,7 @@ import com.nexbytes.wpfacturaciondemo.inventario.ProductoInventario;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import com.nexbytes.wpfacturaciondemo.util.CodigoProducto;
 
 public class EnviarACarritoDialogFragment extends DialogFragment {
 
@@ -62,7 +63,7 @@ public class EnviarACarritoDialogFragment extends DialogFragment {
         cargarCarritos(spinnerCarrito, sku);
 
         AlertDialog dialog = new AlertDialog.Builder(requireContext())
-                .setTitle(getString(R.string.enviar_producto_a_carrito, nombre))
+                .setTitle(getString(R.string.enviar_producto_a_carrito, CodigoProducto.plano(requireContext(), nombre, sku)))
                 .setView(view)
                 .setPositiveButton(R.string.enviar, null)
                 .setNegativeButton(R.string.cancelar, null)
@@ -93,7 +94,8 @@ public class EnviarACarritoDialogFragment extends DialogFragment {
                 String nombreCarritoDoc = carritos.get(pos).getString("nombre");
                 String nombreCarrito = nombreCarritoDoc != null ? nombreCarritoDoc : carritoId;
 
-                ConfirmarEnvio.mostrar(requireContext(), cantidad, nombre, nombreCarrito, () ->
+                ConfirmarEnvio.mostrar(requireContext(), cantidad, CodigoProducto.plano(requireContext(), nombre, sku),
+                        nombreCarrito, () ->
                         control.enviar(sku, nombre, carritoId, cantidad, () -> {
                             Toast.makeText(getContext(),
                                     getString(R.string.enviado_a_carrito, cantidad, nombreCarrito),

@@ -14,6 +14,7 @@ import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.inventario.ItemStockCarrito;
 
 import java.util.List;
+import com.nexbytes.wpfacturaciondemo.util.CodigoProducto;
 
 public class StockConsultaAdapter extends RecyclerView.Adapter<StockConsultaAdapter.ViewHolder> {
 
@@ -41,7 +42,7 @@ public class StockConsultaAdapter extends RecyclerView.Adapter<StockConsultaAdap
         ItemStockCarrito item = items.get(position);
         Context ctx = holder.itemView.getContext();
 
-        holder.txtNombre.setText(item.getNombreProducto());
+        holder.txtNombre.setText(CodigoProducto.conNombre(ctx, item.getNombreProducto(), item.getSku()));
         holder.txtPrecio.setText(ctx.getString(R.string.formato_precio_base,
                 item.getPrecioBaseCongelado()));
 

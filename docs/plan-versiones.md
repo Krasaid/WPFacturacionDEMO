@@ -1,0 +1,121 @@
+# Plan de versiones
+
+Ramas de la v2 en el orden que fijó el dueño, y lo que queda para la v3 y la v4. Cada rama se entrega sin merge; el dueño la aprueba y
+entonces se hace `git merge --no-ff` a `main`, push y se borra la rama. Este archivo se actualiza al
+cerrar cada una.
+
+## Ramas
+
+| # | Rama | Qué resuelve | Estado |
+|---|---|---|---|
+| 1 | `chore/versionado` | Versión 2.0.0 y bloqueo por versión mínima (`docs/release.md`) | En `main` (`b9e2ab1`) |
+| 2 | `feat/bitacora-completa` | Bitácora del inventario maestro y `app_version` en movimientos | En `main` (`6eb7183`) |
+| 3 | `fix/sesion-restaurada` (T6) | Recuperar la sesión cuando Android restaura una Home | En `main` (`07bcff6`) |
+| 4 | `chore/debug-emulador` (T1) | App de debug contra los emuladores de Firebase, franjas "MODO PRUEBA" / "PRODUCCIÓN", seed (`docs/pruebas-emulador.md`) | En `main` (`3406524`) |
+| 5 | `fix/envio-doble` (F8) | Un envío de stock repetido no suma dos veces: mismo id en cada reintento, comprobación al reabrir | En `main` (`53f96aa`) |
+| 6 | `fix/selector-carrito` (F7) | El selector conserva el carrito elegido por id; confirmación "¿Enviar N de X a carrito?" | En `main` (`953ceca`) |
+| 7 | `fix/venta-sin-confirmar` | Todo error de la venta que no sea claramente permanente cuenta como "sin confirmar" y reutiliza el mismo `ventaId` | En `main` (`7c13743`) |
+| 8 | `fix/codigo-visible` (F10) | Código del producto, discreto, en todas las listas y selectores de productos | En `main` |
+| 9 | `chore/crashlytics` (T4) | Reporte de fallos solo en release | En curso |
+
+### Detalle de lo pendiente
+
+**`fix/venta-sin-confirmar`.** Solo son permanentes: permiso denegado, datos inválidos y stock
+insuficiente. Cualquier otro error de `crearTicket` deja la venta "sin confirmar" y el reintento usa
+el mismo `ventaId`, para que una respuesta perdida nunca cree una segunda venta. Se prueba con el
+emulador apagado a mitad de la venta.
+
+**`fix/codigo-visible` (F10).** Mostrar el código del producto de forma discreta en
+`InventarioAdapter`, `StockCarritoAdapter`, `StockDisponibleAdapter`,
+`TransferirStockDialogFragment` y demás listas o selectores de productos.
+
+**`chore/crashlytics` (T4).** Dependencia y plugin aprobados. Recolección solo en release. Claves
+`app_version`, `rol` y `carrito`. Usuario = uid, nunca el PIN ni el identificador de login. Decir qué
+hay que activar en la consola.
+
+### Decisiones tomadas
+
+- F8 queda como está: tras un error dudoso ofrece "Reintentar" con el mismo id y consulta al
+  servidor al reabrir el diálogo. El aviso dice "El envío anterior de N de X sí se aplicó."
+- F7 no se prueba a mano: la ventana de la carrera no se abre en el AVD. La cubre
+  `SelectorCarritoTest`, que falla sin el arreglo.
+- Venta sin confirmar: solo liberan la venta permiso denegado, datos inválidos, stock insuficiente y
+  producto inexistente o unificado. Venta y envío usan la misma regla.
+- `fix/mensaje-venta-confirmada` no hace falta: tras el reintento se ve primero "Venta registrada" con
+  el ticket vacío (comprobado en el AVD). El texto del error de la factura cambia en la v3.
+
+## Al terminar las ramas
+
+1. Compilar el release desde `main` (`docs/release.md`).
+2. Verificar con `apksigner` la huella SHA-256 de `docs/release.md` y `versionCode` 2.
+3. Dar la lista exacta de lo que hay que publicar en la consola **antes de instalar**:
+   reglas nuevas (`docs/reglas-bitacora-maestro.md` y las demás `docs/reglas-*.md` que falten),
+   documento `configuracion/app` con `version_minima`, y lo que pida Crashlytics.
+4. Escribir las notas para el cliente en `docs/notas-v2.md`, sin términos técnicos.
+
+## Antes de instalar la v2 (consola)
+
+- Publicar el bloque de reglas de `inventario_maestro/{productoId}/movimientos` (versión final en
+  `docs/reglas-bitacora-maestro.md`) y comprobar con `diff` que la consola y `firestore.rules`
+  coinciden.
+- Crear `configuracion/app` con `version_minima` (número) = 2.
+- Activar Crashlytics cuando entre su rama.
+- Compilar el release desde `main` y verificar con `apksigner` la huella y `versionCode` 2.
+
+## Día de la reinstalación
+
+1. Evidencia con adb de cada teléfono antes de desinstalar (`dumpsys package`: `firstInstallTime` y
+   `lastUpdateTime`):
+
+   ```sh
+   adb shell dumpsys package com.nexbytes.wpfacturaciondemo | grep -E 'firstInstallTime|lastUpdateTime'
+   ```
+
+2. Abrir la app con internet y confirmar en la consola que las últimas ventas de cada teléfono están
+   sincronizadas.
+3. Publicar o descartar borradores del catálogo; confirmar que no queda ninguna venta sin confirmar.
+   Al abrir Vender con internet, la app comprueba sola una venta pendiente y avisa si se registró.
+   La versión anterior no guarda ese pendiente: ahí basta con el paso 2.
+4. Desinstalar e instalar la v2; iniciar sesión y hacer una venta de prueba con un producto de prueba.
+5. Conteo físico por carrito y bodega, firmado por el cliente: línea base de la bitácora.
+
+## v3: fallas de la app, sin reglas nuevas
+
+Los códigos F y T son de `docs/auditorias/AUDITORIA_STOCK.md` y `docs/auditorias/DEUDA_TECNICA.md`.
+
+- **Agregar stock con doble suma por reintento manual:** `agregarStockAlmacen` y
+  `reactivarYAgregarStock` generan el id en cada llamada. Mismo arreglo que F8.
+- **`crearProducto` tras una respuesta perdida:** responde "Ya existe un producto con el código…"
+  aunque la creación sí se aplicó.
+- **Texto tras una venta reintentada:** cambiar "No se pudo cargar la factura" por "La venta se
+  registró. La factura estará en Mis ventas en cuanto haya conexión". Hoy se ve primero "Venta
+  registrada" con el ticket vacío, pero el error es lo último que queda en pantalla.
+- **Pantallas restauradas fuera de las Home:** `CambiarPinActivity`, `EditarProductoPublicoActivity`
+  y otras secundarias se restauran con la sesión vacía.
+- **`fix/mensajes-error-venta`:** mensajes claros para los rechazos que hoy salen crudos.
+- **`fix/uid-capturado-en-venta`:** fijar el uid al inicio de `crearTicket`, como el carrito.
+- **F6:** retiro parcial de un carrito (hoy retirar es todo o nada).
+- **T5:** avisar cuando un reporte alcanza su límite.
+- **T7 + T8:** pruebas de los cálculos de venta, y el mismo redondeo en pantalla y al guardar.
+- **T9:** mensajes de login distintos (PIN incorrecto, sin conexión, demasiados intentos).
+- **T10:** errores de lectura visibles en Vender, Detalle de carrito y selectores.
+- **T11:** PIN temporal aleatorio, mostrado una sola vez.
+
+## v4: reglas nuevas
+
+Cambian reglas que están en producción: publicarlas solo con todos los teléfonos en v2 o superior.
+
+- **`reglas/blindaje-stock`:** movimiento obligatorio en cada cambio de `cantidad_disponible`
+  (`existsAfter` + `antes`/`despues`).
+- **`ENVIO`, `RETIRO` y `FUSION` solo para ADMIN** en la bitácora de carritos.
+- **T13:** anulación solo el mismo día según la hora del servidor, con movimiento `ANULACION`
+  obligatorio.
+- **Usuario inactivo:** puede cambiar su `debe_cambiar_pin`
+  (`ReglasFirestoreTest.inactivoNoPuedeCambiarSuPropioPerfil`).
+- **F5:** anulación hacia un producto fusionado (seguir `fusionado_en`).
+- **F9:** aviso cuando el stock en pantalla viene de la caché.
+
+## Al tocar ese código
+
+El resto de `docs/auditorias/DEUDA_TECNICA.md` marcado CUANDO SE TOQUE se resuelve en la rama que
+toque ese código, no en una rama propia.
