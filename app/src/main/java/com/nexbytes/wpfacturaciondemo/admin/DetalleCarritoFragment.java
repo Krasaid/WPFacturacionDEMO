@@ -55,9 +55,12 @@ public class DetalleCarritoFragment extends Fragment implements StockCarritoAdap
         recyclerView.setAdapter(adapter);
 
         String nombreCarrito = getArguments() != null ? getArguments().getString(ARG_NOMBRE) : null;
-        view.findViewById(R.id.btn_historial_carrito).setOnClickListener(v ->
-                HistorialMovimientosDialogFragment.delCarrito(carritoId, nombreCarrito)
-                        .show(getChildFragmentManager(), "historial_carrito"));
+        // "Movimientos de este carrito": la Bitácora de stock filtrada por el carrito
+        view.findViewById(R.id.btn_historial_carrito).setOnClickListener(v -> {
+            if (getActivity() instanceof AdminHomeActivity) {
+                ((AdminHomeActivity) getActivity()).abrirBitacora(null, carritoId);
+            }
+        });
 
         FloatingActionButton fab = view.findViewById(R.id.fab_transferir_stock);
         fab.setOnClickListener(v -> TransferirStockDialogFragment.newInstance(carritoId, nombreCarrito)

@@ -3,5 +3,6 @@
     <item android:id="@+id/accion_editar" android:title="@string/editar" />
     <item android:id="@+id/accion_restock" android:title="@string/agregar_stock_bodega" />
     <item android:id="@+id/accion_enviar_carrito" android:title="@string/enviar_a_carrito" />
+    <item android:id="@+id/accion_ver_movimientos" android:title="@string/bitacora_ver_movimientos" />
     <item android:id="@+id/accion_eliminar" android:title="@string/eliminar" />
 </menu>

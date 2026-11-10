@@ -21,6 +21,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.android.material.chip.ChipGroup;
 import com.nexbytes.wpfacturaciondemo.R;
+import com.nexbytes.wpfacturaciondemo.SessionManager;
 import com.nexbytes.wpfacturaciondemo.inventario.InventarioRepository;
 import com.nexbytes.wpfacturaciondemo.inventario.ProductoInventario;
 import com.nexbytes.wpfacturaciondemo.util.ErroresFirestore;
@@ -54,6 +55,12 @@ public class InventarioFragment extends Fragment implements InventarioAdapter.On
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_inventario, container, false);
+
+        // Bitácora de stock, a la vista en la Home del admin
+        View tarjetaBitacora = view.findViewById(R.id.card_bitacora_inicio);
+        boolean admin = SessionManager.getInstance().esAdmin() && getActivity() instanceof AdminHomeActivity;
+        tarjetaBitacora.setVisibility(admin ? View.VISIBLE : View.GONE);
+        tarjetaBitacora.setOnClickListener(v -> ((AdminHomeActivity) requireActivity()).abrirBitacora(null, null));
         if (savedInstanceState != null) {
             filtroStock = savedInstanceState.getInt("filtro_stock", R.id.filtro_stock_todos);
             textoBusqueda = savedInstanceState.getString("busqueda_inventario", "");
@@ -283,6 +290,13 @@ public class InventarioFragment extends Fragment implements InventarioAdapter.On
                         }))
                 .setNegativeButton(R.string.cancelar, null)
                 .show();
+    }
+
+    @Override
+    public void onVerMovimientos(ProductoInventario producto) {
+        if (getActivity() instanceof AdminHomeActivity) {
+            ((AdminHomeActivity) getActivity()).abrirBitacora(producto.getSku(), null);
+        }
     }
 
     @Override

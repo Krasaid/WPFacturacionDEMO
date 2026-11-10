@@ -9,6 +9,10 @@ del 74 % en el release, que no la tiene.
 
 | Captura | Qué muestra |
 |---|---|
+| `home-admin.png` | Home del admin (Inventario) con la tarjeta "Bitácora de stock", sin abrir ningún menú (2.1.1) |
+| `menu-admin.png` | Menú lateral: "Bitácora de stock" debajo de Carritos (2.1.1) |
+| `menu-producto.png` | Menú de un producto con "Ver movimientos" (2.1.1) |
+| `detalle-carrito.png` | Detalle de un carrito con "Movimientos de este carrito" (2.1.1) |
 | `lista.png` | Cabecera compacta y lista: bodega y carrito juntos, del más reciente al más antiguo. Bajas de 5 o más en rojo |
 | `info-inmutable.png` | El ícono ⓘ: "Estos registros no se pueden modificar ni borrar" |
 | `filtros.png` | Hoja inferior de filtros (por defecto, últimos 7 días) |

@@ -687,6 +687,9 @@
 
     <!-- Panel de bitácora de stock (solo ADMIN) -->
     <string name="bitacora_titulo">Bitácora de stock</string>
+    <string name="bitacora_tarjeta_inicio">Quién movió cada unidad y Verificar inventario</string>
+    <string name="bitacora_ver_movimientos">Ver movimientos</string>
+    <string name="bitacora_movimientos_carrito">Movimientos de este carrito</string>
     <string name="bitacora_inmutable">Estos registros no se pueden modificar ni borrar</string>
     <string name="bitacora_filtros">Filtros</string>
     <string name="bitacora_verificar">Verificar inventario</string>

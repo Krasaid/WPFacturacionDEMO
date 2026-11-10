@@ -28,6 +28,8 @@ public class InventarioAdapter extends RecyclerView.Adapter<InventarioAdapter.Vi
         void onEliminar(ProductoInventario producto);
         void onAgregarStock(ProductoInventario producto);
         void onEnviarACarrito(ProductoInventario producto);
+        /** Abre la Bitácora de stock filtrada por el producto. */
+        void onVerMovimientos(ProductoInventario producto);
         /** Solo en productos inactivos (fusionados o eliminados). */
         void onReactivar(ProductoInventario producto);
     }
@@ -146,6 +148,7 @@ public class InventarioAdapter extends RecyclerView.Adapter<InventarioAdapter.Vi
             if (id == R.id.accion_editar) { listener.onEditar(producto); return true; }
             if (id == R.id.accion_restock) { listener.onAgregarStock(producto); return true; }
             if (id == R.id.accion_enviar_carrito) { listener.onEnviarACarrito(producto); return true; }
+            if (id == R.id.accion_ver_movimientos) { listener.onVerMovimientos(producto); return true; }
             if (id == R.id.accion_eliminar) { listener.onEliminar(producto); return true; }
             return false;
         });
