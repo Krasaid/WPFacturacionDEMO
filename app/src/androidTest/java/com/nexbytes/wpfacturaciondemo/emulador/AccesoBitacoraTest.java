@@ -95,8 +95,12 @@ public class AccesoBitacoraTest {
         // 1. Tarjeta en la Home, sin abrir ningún menú
         onView(withId(R.id.card_bitacora_inicio)).check(matches(isDisplayed()));
         onView(withId(R.id.card_bitacora_inicio)).perform(click());
-        esperarPanel();
-        assertEquals(home.getString(R.string.bitacora_filtros), texto(R.id.chip_filtros_bitacora));
+        // Abre en la pestaña Cuadre
+        esperarHasta("abrir el cuadre", () -> enHiloPrincipal(() -> {
+            Activity a = actual();
+            return a != null && a.findViewById(R.id.spinner_lugar_cuadre) != null
+                    && a.findViewById(R.id.spinner_lugar_cuadre).isShown();
+        }));
         pressBack();
 
         // 2. Menú del producto en el inventario: "Ver movimientos"

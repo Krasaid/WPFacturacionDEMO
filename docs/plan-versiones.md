@@ -58,8 +58,8 @@ Ramas de la v2 cerradas. Release compilado desde `1d6149f` el 10-nov-2026: firma
 
 ## Antes de instalar (consola)
 
-Se instala la **2.1.1** (`versionCode` 4): incluye todo lo de la v2, el panel de bitácora y su acceso
-visible. La 2.0.0 y la 2.1.0 no llegan a ningún teléfono (a la 2.1.0 le falta el acceso a la bitácora
+Se instala la **2.1.2** (`versionCode` 5): incluye todo lo de la v2, el panel de bitácora, su acceso
+visible y el cuadre de inventario. La 2.0.0 y la 2.1.0 no llegan a ningún teléfono (a la 2.1.0 le falta el acceso a la bitácora
 desde la Home).
 
 - Reglas: publicar el bloque 8 (bitácora del inventario maestro, versión final en
@@ -69,9 +69,9 @@ desde la Home).
   grupo de colecciones en `movimientos` (`uid`, `tipo` y `producto_id`, cada uno con `timestamp`
   descendente) y la exención de `timestamp` descendente en grupo de colecciones. Si se usa la CLI,
   antes `firebase firestore:indexes` y comparar con `firestore.indexes.json`, sin borrar nada.
-- Crear `configuracion/app` con `version_minima` (número) = 4: solo funciona la 2.1.1 o una posterior.
+- Crear `configuracion/app` con `version_minima` (número) = 5: solo funciona la 2.1.2 o una posterior.
 - Activar Crashlytics (`docs/crashlytics.md`) y hacer el fallo de prueba con
-  `~/releases/wpfacturacion-2.1.1.apk` en un teléfono que no sea de vendedor.
+  `~/releases/wpfacturacion-2.1.2.apk` en un teléfono que no sea de vendedor.
 - Release: `~/releases/wpfacturacion-2.1.1.apk`, compilado el 10-nov-2026 desde `main` en `60afd56`,
   con la huella `ca13f63e…308d` y `versionCode` 4 comprobados con `apksigner`. SHA-256 del archivo:
   `5562be3139bf040fcb8597be87d44dba2c1dfb8e353c86d2661ba8528d62815f`. Respaldarlo junto con la keystore.
@@ -93,12 +93,12 @@ Todos los teléfonos juntos, con internet y fuera del horario de venta.
    sincronizadas.
 3. Publicar o descartar borradores del catálogo; confirmar que no queda ninguna venta sin confirmar.
    La versión instalada hoy no guarda ese pendiente: se confirma con el paso 2.
-4. Desinstalar e instalar la 2.1.1 por cable, desde la laptop:
+4. Desinstalar e instalar la 2.1.2 por cable, desde la laptop:
 
    ```sh
-   sha256sum ~/releases/wpfacturacion-2.1.1.apk
+   sha256sum ~/releases/wpfacturacion-2.1.2.apk
    adb -s <serie> uninstall com.nexbytes.wpfacturaciondemo
-   adb -s <serie> install ~/releases/wpfacturacion-2.1.1.apk
+   adb -s <serie> install ~/releases/wpfacturacion-2.1.2.apk
    ```
 
    Iniciar sesión y hacer una venta de prueba con un producto de prueba.
@@ -111,6 +111,7 @@ Todos los teléfonos juntos, con internet y fuera del horario de venta.
 |---|---|---|
 | `feat/panel-bitacora` | "Bitácora de stock" (solo ADMIN): bodega y carritos juntos, filtros en hoja inferior, detalle con factura y contraparte, "Verificar" de un producto o de todo el inventario (con confirmación) y `app_version_name` en los movimientos nuevos. Solo lectura. `versionCode` 3, `versionName` 2.1.0 | En `main` (`c15182c`) |
 | `fix/acceso-bitacora` | El panel solo estaba en el menú lateral, décimo. Ahora: tarjeta en la Home del admin, entrada del menú junto a Carritos, "Ver movimientos" en el menú de cada producto y "Movimientos de este carrito" en su detalle. Solo ADMIN. `versionCode` 4, `versionName` 2.1.1 | En `main` (`60afd56`) |
+| `feat/cuadre-inventario` | "Cuadre de inventario" como pestaña inicial del panel (ventas desde `ventas/items`, envíos/retiros/anulaciones de la bitácora), con aviso de ventas sin registro (versión antigua); "Movimientos" queda como segunda pestaña, agrupada por día y con frases; mensajes según la causa del fallo de carga. `versionCode` 5, `versionName` 2.1.2 | En revisión, sin commit |
 
 Notas para el cliente en `docs/notas-v2.1.md`; reglas e índices en `docs/reglas-panel-bitacora.md`.
 

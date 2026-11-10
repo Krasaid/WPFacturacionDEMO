@@ -1,6 +1,7 @@
 package com.nexbytes.wpfacturaciondemo.admin;
 
 import android.content.Context;
+import android.text.SpannableStringBuilder;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
@@ -9,6 +10,7 @@ import com.nexbytes.wpfacturaciondemo.R;
 import com.nexbytes.wpfacturaciondemo.inventario.BitacoraRepository;
 import com.nexbytes.wpfacturaciondemo.inventario.FiltroBitacora;
 import com.nexbytes.wpfacturaciondemo.inventario.MovimientoMaestro;
+import com.nexbytes.wpfacturaciondemo.inventario.MovimientoStock;
 import com.nexbytes.wpfacturaciondemo.inventario.RegistroBitacora;
 import com.nexbytes.wpfacturaciondemo.inventario.VersionApp;
 import com.nexbytes.wpfacturaciondemo.util.CodigoProducto;
@@ -70,8 +72,59 @@ final class TextoBitacora {
         return CodigoProducto.conNombre(ctx, c.nombreProducto(r), r.getProductoId());
     }
 
+    static CharSequence producto(Context ctx, String productoId, BitacoraRepository.Catalogos c) {
+        return CodigoProducto.conNombre(ctx, c.productos.get(productoId), productoId);
+    }
+
     static String productoPlano(Context ctx, String productoId, BitacoraRepository.Catalogos c) {
         return CodigoProducto.plano(ctx, c.productos.get(productoId), productoId);
+    }
+
+    /** "Juan vendió 2 · Raqueta Finder  Cód. 7", "Admin envió 8 a RUTA 1 · Cable  Cód. 01". */
+    static CharSequence frase(Context ctx, RegistroBitacora r, BitacoraRepository.Catalogos c) {
+        return new SpannableStringBuilder(accion(ctx, r, c))
+                .append(" · ")
+                .append(producto(ctx, r, c));
+    }
+
+    /** La acción sin el producto. Las unidades van sin signo: el signo está en la cantidad de la derecha. */
+    static String accion(Context ctx, RegistroBitacora r, BitacoraRepository.Catalogos c) {
+        String quien = c.nombreUsuario(r);
+        if (quien == null || quien.isEmpty()) quien = ctx.getString(R.string.bitacora_alguien);
+        long n = Math.abs(r.variacion());
+        String tipo = r.getTipo();
+        String carrito = r.esBodega() ? r.getCarritoRelacionado() : r.getCarritoId();
+        String nombreCarrito = carrito != null ? c.nombreCarrito(carrito) : ctx.getString(R.string.bitacora_un_carrito);
+        if (MovimientoStock.VENTA.equals(tipo)) return ctx.getString(R.string.bitacora_frase_venta, quien, n);
+        if (MovimientoStock.ENVIO.equals(tipo)) return ctx.getString(R.string.bitacora_frase_envio, quien, n, nombreCarrito);
+        if (MovimientoStock.RETIRO.equals(tipo)) return ctx.getString(R.string.bitacora_frase_retiro, quien, n, nombreCarrito);
+        if (MovimientoStock.ANULACION.equals(tipo)) {
+            return r.esBodega() || r.isAlAlmacen()
+                    ? ctx.getString(R.string.bitacora_frase_anulacion_bodega, quien, n, nombreCarrito)
+                    : ctx.getString(R.string.bitacora_frase_anulacion, quien, n);
+        }
+        if (MovimientoStock.FUSION.equals(tipo)) {
+            return r.getOrigenId() != null
+                    ? ctx.getString(R.string.bitacora_frase_fusion_de, quien, n, productoPlano(ctx, r.getOrigenId(), c))
+                    : ctx.getString(R.string.bitacora_frase_fusion_entra, quien, n);
+        }
+        if (MovimientoMaestro.FUSION_ENTRADA.equals(tipo)) return ctx.getString(R.string.bitacora_frase_fusion_entra, quien, n);
+        if (MovimientoMaestro.FUSION_SALIDA.equals(tipo)) {
+            String destino = c.fusionadoEn.get(r.getProductoId());
+            return destino != null
+                    ? ctx.getString(R.string.bitacora_frase_fusion_en, quien, n, productoPlano(ctx, destino, c))
+                    : ctx.getString(R.string.bitacora_frase_fusion_sale, quien, n);
+        }
+        if (MovimientoMaestro.AGREGAR.equals(tipo)) return ctx.getString(R.string.bitacora_frase_agregar, quien, n);
+        if (MovimientoMaestro.CREACION.equals(tipo)) return ctx.getString(R.string.bitacora_frase_creacion, quien, n);
+        if (MovimientoMaestro.REACTIVACION.equals(tipo)) return ctx.getString(R.string.bitacora_frase_reactivacion, quien);
+        return ctx.getString(R.string.bitacora_frase_otro, quien, tipo(ctx, r), n);
+    }
+
+    /** "quedaban 9, quedan 7"; con {@code conLugar}, "RUTA 1 · quedaban 9, quedan 7". */
+    static String quedan(Context ctx, RegistroBitacora r, BitacoraRepository.Catalogos c, boolean conLugar) {
+        String quedan = ctx.getString(R.string.bitacora_quedan, r.getAntes(), r.getDespues());
+        return conLugar ? ctx.getString(R.string.bitacora_fila_lugar, lugar(ctx, r, c), quedan) : quedan;
     }
 
     /**

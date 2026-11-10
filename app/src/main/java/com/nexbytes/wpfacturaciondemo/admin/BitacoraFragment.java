@@ -11,6 +11,7 @@ import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -31,6 +32,7 @@ import com.nexbytes.wpfacturaciondemo.inventario.RegistroBitacora;
 import com.nexbytes.wpfacturaciondemo.inventario.VerificadorBitacora;
 import com.nexbytes.wpfacturaciondemo.util.Config;
 import com.nexbytes.wpfacturaciondemo.util.EstadoListaHelper;
+import com.nexbytes.wpfacturaciondemo.util.TextoFallo;
 import com.nexbytes.wpfacturaciondemo.vendedor.DetalleFacturaDialogFragment;
 
 import java.util.ArrayList;
@@ -118,7 +120,8 @@ public class BitacoraFragment extends Fragment implements BitacoraAdapter.Accion
             }
             @Override public void onError(Exception e) {
                 if (!isAdded() || mia != generacion) return;
-                estado.mostrarError(getString(R.string.bitacora_error_carga), BitacoraFragment.this::cargarCatalogos);
+                estado.mostrarError(TextoFallo.deCarga(requireContext(), e, R.string.bitacora_error_carga),
+                        BitacoraFragment.this::cargarCatalogos);
             }
         });
     }
@@ -129,7 +132,7 @@ public class BitacoraFragment extends Fragment implements BitacoraAdapter.Accion
         int activos = filtrosActivos();
         chipFiltros.setText(activos > 0 ? getString(R.string.bitacora_filtros_activos, activos)
                 : getString(R.string.bitacora_filtros));
-        adapter.reiniciar(catalogos);
+        adapter.reiniciar(catalogos, filtro.lugar == FiltroBitacora.Lugar.TODOS);
         consulta = repository.consultar(filtro);
         estado.mostrarCargando();
         cargarPagina();
@@ -144,15 +147,18 @@ public class BitacoraFragment extends Fragment implements BitacoraAdapter.Accion
             @Override public void onPagina(List<RegistroBitacora> elementos, boolean hayMas) {
                 if (!isAdded() || mia != generacion) return;
                 adapter.agregar(elementos, hayMas);
-                if (adapter.getItemCount() == 0) estado.mostrarVacio(R.string.bitacora_vacia, R.drawable.ic_historial);
+                if (adapter.getCantidadRegistros() == 0) estado.mostrarVacio(R.string.bitacora_vacia, R.drawable.ic_historial);
                 else estado.mostrarContenido();
             }
             @Override public void onError(Exception e) {
                 if (!isAdded() || mia != generacion) return;
                 if (Config.DEBUG) android.util.Log.e("WP_BITACORA", "Error al cargar la bitácora", e);
                 adapter.setCargando(false);
+                String mensaje = TextoFallo.deCarga(requireContext(), e, R.string.bitacora_error_carga);
                 if (adapter.getCantidadRegistros() == 0) {
-                    estado.mostrarError(getString(R.string.bitacora_error_carga), BitacoraFragment.this::nuevaConsulta);
+                    estado.mostrarError(mensaje, BitacoraFragment.this::nuevaConsulta);
+                } else {
+                    Toast.makeText(requireContext(), mensaje, Toast.LENGTH_LONG).show();
                 }
             }
         });

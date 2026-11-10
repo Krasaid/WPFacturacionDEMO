@@ -98,7 +98,8 @@ public class AdminHomeActivity extends AppCompatActivity
         } else if (id == R.id.nav_productos_vendidos) {
             abrirFragment(new ProductosVendidosFragment(), getString(R.string.productos_mas_vendidos));
         } else if (id == R.id.nav_bitacora) {
-            abrirFragment(new BitacoraFragment(), getString(R.string.bitacora_titulo));
+            abrirFragment(PanelBitacoraFragment.newInstance(PanelBitacoraFragment.CUADRE, null, null),
+                    getString(R.string.bitacora_titulo));
         } else if (id == R.id.nav_usuarios) {
             abrirFragment(new UsuariosFragment(), getString(R.string.usuarios));
         } else if (id == R.id.nav_config_recibo) {
@@ -125,7 +126,9 @@ public class AdminHomeActivity extends AppCompatActivity
         if (!SessionManager.getInstance().esAdmin()) return;
         NavigationView navView = findViewById(R.id.nav_view_admin);
         navView.setCheckedItem(R.id.nav_bitacora);
-        abrirFragment(BitacoraFragment.newInstance(productoId, carritoId), getString(R.string.bitacora_titulo));
+        // Desde la Home o el menú, el cuadre; desde un producto o un carrito, sus movimientos
+        int pestana = productoId == null && carritoId == null ? PanelBitacoraFragment.CUADRE : PanelBitacoraFragment.MOVIMIENTOS;
+        abrirFragment(PanelBitacoraFragment.newInstance(pestana, productoId, carritoId), getString(R.string.bitacora_titulo));
     }
 
     /** Navegación desde el drawer: se apila para poder volver. */

@@ -278,6 +278,17 @@ public class InvarianteStockTest {
         }
         assertTrue("Semilla " + semilla + " tras " + hechas + " operaciones, Verificar por producto marcó: " + errores,
                 errores.isEmpty());
+        // Cuadre de hoy en los dos carritos y en la bodega: ninguna diferencia
+        for (String lugar : new String[]{CARRITO_1, CARRITO_2, null}) {
+            com.nexbytes.wpfacturaciondemo.inventario.CuadreRepository.Resultado cuadre = CuadreTest.cuadrar(lugar);
+            for (com.nexbytes.wpfacturaciondemo.inventario.CuadreInventario.Fila f : cuadre.filas) {
+                if (f.tieneDiferencia()) {
+                    errores.add("cuadre " + (lugar != null ? lugar : "bodega") + ": " + f);
+                }
+            }
+        }
+        assertTrue("Semilla " + semilla + " tras " + hechas + " operaciones, el cuadre no cuadra: " + errores,
+                errores.isEmpty());
         if (hechas == 200) {
             reportar("Bitácora: Verificar tras 200 operaciones del invariante", "sin cambios sin registro",
                     r.lugares + " lugares, " + errores.size() + " errores, " + inicios + " inicios", "OK");
