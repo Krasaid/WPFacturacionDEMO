@@ -80,6 +80,11 @@ fi
 if ss -ltn | grep -qE ':(8080|9099) '; then
   echo "SUITE_FALLO: 8080 o 9099 ya estan en uso"; exit 2
 fi
+# Solo el AVD: Gradle instala y corre las pruebas en todo dispositivo conectado, tambien en un
+# telefono por USB. Sin otro emulador encendido (comprobado arriba), el AVD es emulator-5554.
+export ANDROID_SERIAL=emulator-5554
+otros=$(timeout 5 $ADB devices | awk 'NR>1 && $2=="device" && $1!="emulator-5554" {print $1}' | paste -sd, -)
+[ -n "$otros" ] && echo "AVISO: dispositivos conectados que la suite no usara: $otros"
 
 $EMULATOR -avd wp_pruebas -no-window -no-audio -no-boot-anim -no-snapshot \
   -gpu swangle_indirect -memory 2048 > $S/avd.log 2>&1 &

@@ -29,7 +29,7 @@
             style="@style/Widget.MaterialComponents.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/historial_del_carrito"
+            android:text="@string/bitacora_movimientos_carrito"
             android:textColor="@color/rojo_wp" />
     </LinearLayout>
 

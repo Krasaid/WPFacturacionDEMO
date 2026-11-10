@@ -8,6 +8,7 @@ import android.view.MenuItem;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AppCompatActivity;
@@ -114,6 +115,17 @@ public class AdminHomeActivity extends AppCompatActivity
 
         drawerLayout.closeDrawers();
         return true;
+    }
+
+    /**
+     * Abre la Bitácora de stock, opcionalmente filtrada por un producto o un carrito (accesos desde
+     * el inventario y el detalle de un carrito). Solo ADMIN: esta Home solo la abre un admin.
+     */
+    public void abrirBitacora(@Nullable String productoId, @Nullable String carritoId) {
+        if (!SessionManager.getInstance().esAdmin()) return;
+        NavigationView navView = findViewById(R.id.nav_view_admin);
+        navView.setCheckedItem(R.id.nav_bitacora);
+        abrirFragment(BitacoraFragment.newInstance(productoId, carritoId), getString(R.string.bitacora_titulo));
     }
 
     /** Navegación desde el drawer: se apila para poder volver. */

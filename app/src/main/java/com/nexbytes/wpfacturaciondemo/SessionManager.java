@@ -46,6 +46,11 @@ public class SessionManager {
         return uid;
     }
 
+    /** Rol ADMIN, como lo dispara RouterActivity. */
+    public boolean esAdmin() {
+        return "ADMIN".equals(rol);
+    }
+
     public String getNombre() {
         return nombre != null ? nombre : "Usuario";
     }

@@ -44,6 +44,19 @@ import java.util.List;
  */
 public class BitacoraFragment extends Fragment implements BitacoraAdapter.Acciones {
 
+    private static final String ARG_PRODUCTO = "producto_id";
+    private static final String ARG_CARRITO = "carrito_id";
+
+    /** La bitácora de los últimos 7 días, filtrada por un producto o un carrito si se indican. */
+    public static BitacoraFragment newInstance(@Nullable String productoId, @Nullable String carritoId) {
+        BitacoraFragment f = new BitacoraFragment();
+        Bundle args = new Bundle();
+        args.putString(ARG_PRODUCTO, productoId);
+        args.putString(ARG_CARRITO, carritoId);
+        f.setArguments(args);
+        return f;
+    }
+
     private final BitacoraRepository repository = new BitacoraRepository();
     private BitacoraAdapter adapter;
     private EstadoListaHelper estado;
@@ -62,6 +75,14 @@ public class BitacoraFragment extends Fragment implements BitacoraAdapter.Accion
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_bitacora, container, false);
+        if (savedInstanceState == null && getArguments() != null) {
+            String producto = getArguments().getString(ARG_PRODUCTO);
+            String carrito = getArguments().getString(ARG_CARRITO);
+            FiltroBitacora base = FiltroBitacora.porDefecto(new Date());
+            filtro = new FiltroBitacora(producto,
+                    carrito != null ? FiltroBitacora.Lugar.CARRITO : FiltroBitacora.Lugar.TODOS, carrito,
+                    null, null, base.desde, null, false);
+        }
         RecyclerView recycler = view.findViewById(R.id.recycler_bitacora);
         recycler.setLayoutManager(new LinearLayoutManager(getContext()));
         adapter = new BitacoraAdapter(this);

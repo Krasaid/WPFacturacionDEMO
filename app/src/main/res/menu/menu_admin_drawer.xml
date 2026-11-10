@@ -13,6 +13,10 @@
         android:icon="@drawable/ic_carrito"
         android:title="@string/carritos" />
     <item
+        android:id="@+id/nav_bitacora"
+        android:icon="@drawable/ic_historial"
+        android:title="@string/bitacora_titulo" />
+    <item
         android:id="@+id/nav_vender_admin"
         android:icon="@drawable/ic_vender"
         android:title="@string/vender" />
@@ -36,10 +40,6 @@
         android:id="@+id/nav_productos_vendidos"
         android:icon="@drawable/ic_reporte"
         android:title="@string/productos_mas_vendidos" />
-    <item
-        android:id="@+id/nav_bitacora"
-        android:icon="@drawable/ic_historial"
-        android:title="@string/bitacora_titulo" />
     <item
         android:id="@+id/nav_usuarios"
         android:icon="@drawable/ic_usuarios"

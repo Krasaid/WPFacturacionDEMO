@@ -2,8 +2,11 @@
 
 ## Bitácora de stock
 
-El administrador tiene una pantalla nueva en el menú: **Bitácora de stock**. Muestra cada vez que
-cambió el stock, en la bodega o en un carrito, del más reciente al más antiguo:
+El administrador tiene una pantalla nueva: **Bitácora de stock**. Se abre desde la tarjeta que aparece
+arriba en Inventario, desde el menú (debajo de Carritos), desde "Ver movimientos" en el menú de cada
+producto y desde "Movimientos de este carrito" al abrir un carrito. Los vendedores no la ven.
+
+Muestra cada vez que cambió el stock, en la bodega o en un carrito, del más reciente al más antiguo:
 
 - Qué pasó: venta, anulación, envío, retiro, stock agregado, producto creado o unificado.
 - Qué producto (con su código), dónde, cuántas unidades entraron o salieron y cuántas había antes y

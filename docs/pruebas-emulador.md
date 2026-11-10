@@ -200,6 +200,11 @@ puede ver con `adb emu screenrecord screenshot <carpeta>` y tocar con `adb emu e
 
 ## Suite completa
 
+`scripts/suite.sh` fija `ANDROID_SERIAL=emulator-5554`: aunque haya un teléfono conectado por USB, solo
+instala y prueba en el AVD. A mano, con un teléfono conectado, hay que hacer lo mismo
+(`export ANDROID_SERIAL=emulator-5554`) antes de `connectedDebugAndroidTest` o `installDebug`, que si no
+usan todos los dispositivos.
+
 ```sh
 bash scripts/suite.sh
 ```
