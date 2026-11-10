@@ -9,8 +9,12 @@ locales de la app en el teléfono.
 - **Ruta:** `/home/krasaid/keystores/wpfacturacion-release.jks`
 - **Alias:** `wpfacturacion`
 - **Creada:** 7-nov-2026, para la v2
+- **Sujeto del certificado:** `CN=NexBytes, OU=Desarrollo, O=NexBytes, L=Santa Ana, ST=Santa Ana, C=SV`
 - **Huella SHA-256 del certificado:**
-  `542cc8397eb8392ebe490498443d74f514261bbbcab14143b4d2d12f8d442e27`
+  `CA:13:F6:3E:8D:9B:F5:E5:A4:CF:03:E0:F3:D6:36:07:18:81:9C:BB:3A:9A:23:5C:1D:DA:62:36:36:C8:30:8D`
+
+  `keytool -list -v` la muestra así. `apksigner` la muestra en minúsculas y sin dos puntos:
+  `ca13f63e8d9bf5e5a4cf03e0f3d6360718819cbb3a9a235c1dda623636c8308d`.
 
 La v2 es la primera versión firmada con esta llave. La versión anterior no lo está, así que se
 reemplaza por reinstalación: se desinstala en cada teléfono y se instala la v2. Desde la v2, las
