@@ -72,9 +72,11 @@ desde la Home).
 - Crear `configuracion/app` con `version_minima` (número) = 4: solo funciona la 2.1.1 o una posterior.
 - Activar Crashlytics (`docs/crashlytics.md`) y hacer el fallo de prueba con
   `~/releases/wpfacturacion-2.1.1.apk` en un teléfono que no sea de vendedor.
-- Release: `~/releases/wpfacturacion-2.1.1.apk`, compilado desde `main`, con la huella
-  `ca13f63e…308d` y `versionCode` 4 comprobados con `apksigner`. Respaldarlo junto con la keystore.
-  La `~/releases/wpfacturacion-2.1.0.apk` (`c15182c`, SHA-256 `2d456d11…12c3`) queda como histórica.
+- Release: `~/releases/wpfacturacion-2.1.1.apk`, compilado el 10-nov-2026 desde `main` en `60afd56`,
+  con la huella `ca13f63e…308d` y `versionCode` 4 comprobados con `apksigner`. SHA-256 del archivo:
+  `5562be3139bf040fcb8597be87d44dba2c1dfb8e353c86d2661ba8528d62815f`. Respaldarlo junto con la keystore.
+  Las anteriores están en `~/releases/obsoletas/` y no se instalan: 2.0.0 (SHA-256 `1a085476…37c4`) y
+  2.1.0 (`c15182c`, SHA-256 `2d456d11…12c3`).
 
 ## Día de la reinstalación
 
@@ -108,7 +110,7 @@ Todos los teléfonos juntos, con internet y fuera del horario de venta.
 | Rama | Qué resuelve | Estado |
 |---|---|---|
 | `feat/panel-bitacora` | "Bitácora de stock" (solo ADMIN): bodega y carritos juntos, filtros en hoja inferior, detalle con factura y contraparte, "Verificar" de un producto o de todo el inventario (con confirmación) y `app_version_name` en los movimientos nuevos. Solo lectura. `versionCode` 3, `versionName` 2.1.0 | En `main` (`c15182c`) |
-| `fix/acceso-bitacora` | El panel solo estaba en el menú lateral, décimo. Ahora: tarjeta en la Home del admin, entrada del menú junto a Carritos, "Ver movimientos" en el menú de cada producto y "Movimientos de este carrito" en su detalle. Solo ADMIN. `versionCode` 4, `versionName` 2.1.1 | En `main` |
+| `fix/acceso-bitacora` | El panel solo estaba en el menú lateral, décimo. Ahora: tarjeta en la Home del admin, entrada del menú junto a Carritos, "Ver movimientos" en el menú de cada producto y "Movimientos de este carrito" en su detalle. Solo ADMIN. `versionCode` 4, `versionName` 2.1.1 | En `main` (`60afd56`) |
 
 Notas para el cliente en `docs/notas-v2.1.md`; reglas e índices en `docs/reglas-panel-bitacora.md`.
 
