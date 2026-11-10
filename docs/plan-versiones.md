@@ -72,8 +72,9 @@ no llega a ningún teléfono.
   2 o 3 dan lo mismo; subirlo a 3 solo hace falta si alguien llega a instalar la 2.0.0.
 - Activar Crashlytics (`docs/crashlytics.md`) y hacer el fallo de prueba con
   `~/releases/wpfacturacion-2.1.0.apk` en un teléfono que no sea de vendedor.
-- Release: `~/releases/wpfacturacion-2.1.0.apk`, compilado desde `main`, con la huella
-  `ca13f63e…308d` y `versionCode` 3 comprobados con `apksigner`. Respaldarlo junto con la keystore.
+- Release: `~/releases/wpfacturacion-2.1.0.apk`, compilado el 10-nov-2026 desde `main` en `c15182c`,
+  con la huella `ca13f63e…308d` y `versionCode` 3 comprobados con `apksigner`. SHA-256 del archivo:
+  `2d456d11a96f1ce0d0d8430c73f17dd8d3c14392d2ccb070085f3789f5bd12c3`. Respaldarlo junto con la keystore.
 
 ## Día de la reinstalación
 
@@ -106,7 +107,7 @@ Todos los teléfonos juntos, con internet y fuera del horario de venta.
 
 | Rama | Qué resuelve | Estado |
 |---|---|---|
-| `feat/panel-bitacora` | "Bitácora de stock" (solo ADMIN): bodega y carritos juntos, filtros en hoja inferior, detalle con factura y contraparte, "Verificar" de un producto o de todo el inventario (con confirmación) y `app_version_name` en los movimientos nuevos. Solo lectura. `versionCode` 3, `versionName` 2.1.0 | En `main` |
+| `feat/panel-bitacora` | "Bitácora de stock" (solo ADMIN): bodega y carritos juntos, filtros en hoja inferior, detalle con factura y contraparte, "Verificar" de un producto o de todo el inventario (con confirmación) y `app_version_name` en los movimientos nuevos. Solo lectura. `versionCode` 3, `versionName` 2.1.0 | En `main` (`c15182c`) |
 
 Notas para el cliente en `docs/notas-v2.1.md`; reglas e índices en `docs/reglas-panel-bitacora.md`.
 
