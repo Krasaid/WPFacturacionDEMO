@@ -15,8 +15,8 @@ cerrar cada una.
 | 5 | `fix/envio-doble` (F8) | Un envío de stock repetido no suma dos veces: mismo id en cada reintento, comprobación al reabrir | En `main` (`53f96aa`) |
 | 6 | `fix/selector-carrito` (F7) | El selector conserva el carrito elegido por id; confirmación "¿Enviar N de X a carrito?" | En `main` (`953ceca`) |
 | 7 | `fix/venta-sin-confirmar` | Todo error de la venta que no sea claramente permanente cuenta como "sin confirmar" y reutiliza el mismo `ventaId` | En `main` (`7c13743`) |
-| 8 | `fix/codigo-visible` (F10) | Código del producto, discreto, en todas las listas y selectores de productos | En `main` (`8d48982`); falta Top ganancia: `fix/codigo-top-ganancia` |
-| 9 | `chore/crashlytics` (T4) | Reporte de fallos solo en release (`docs/crashlytics.md`) | Por aprobar |
+| 8 | `fix/codigo-visible` (F10) | Código del producto, discreto, en todas las listas y selectores de productos | En `main` (`8d48982`; Top ganancia en `946177f`) |
+| 9 | `chore/crashlytics` (T4) | Reporte de fallos solo en release (`docs/crashlytics.md`) | En `main` (`1d6149f`) |
 
 ### Detalle de lo pendiente
 
@@ -45,6 +45,9 @@ hay que activar en la consola.
   el ticket vacío (comprobado en el AVD). El texto del error de la factura cambia en la v3.
 
 ## Al terminar las ramas
+
+Ramas de la v2 cerradas. Release compilado desde `1d6149f` el 10-nov-2026: firma `ca13f63e…308d`
+(`C=SV`), `versionCode` 2, sin instalar en ningún teléfono.
 
 1. Compilar el release desde `main` (`docs/release.md`).
 2. Verificar con `apksigner` la huella SHA-256 de `docs/release.md` y `versionCode` 2.
