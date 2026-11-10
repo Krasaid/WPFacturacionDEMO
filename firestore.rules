@@ -266,5 +266,14 @@ service cloud.firestore {
                                           'ANULACION', 'FUSION_ENTRADA', 'FUSION_SALIDA'];
       allow update, delete: if false;
     }
+
+    // ---------------------------------------------------------
+    // 9. PANEL DE BITÁCORA (consulta de grupo, solo lectura del ADMIN)
+    // ---------------------------------------------------------
+    // Junta la bitácora de la bodega y la de los carritos en una sola consulta. Solo agrega lectura:
+    // la escritura sigue en los bloques 4.1 y 8.
+    match /{path=**}/movimientos/{movId} {
+      allow read: if isAdmin();
+    }
   }
 }

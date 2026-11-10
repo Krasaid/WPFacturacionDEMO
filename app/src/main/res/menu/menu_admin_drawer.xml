@@ -37,6 +37,10 @@
         android:icon="@drawable/ic_reporte"
         android:title="@string/productos_mas_vendidos" />
     <item
+        android:id="@+id/nav_bitacora"
+        android:icon="@drawable/ic_historial"
+        android:title="@string/bitacora_titulo" />
+    <item
         android:id="@+id/nav_usuarios"
         android:icon="@drawable/ic_usuarios"
         android:title="@string/usuarios" />

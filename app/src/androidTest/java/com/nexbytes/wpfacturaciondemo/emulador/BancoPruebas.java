@@ -142,6 +142,21 @@ public final class BancoPruebas {
         crear("inventario_maestro", sku, datos);
     }
 
+    /**
+     * Cambia un número en un documento sin pasar por la app ni por las reglas, como una edición a mano
+     * en la consola: no deja movimiento en la bitácora. {@code ruta} es relativa a documents.
+     */
+    public static void cambiarSinMovimiento(String ruta, String campo, long valor) throws Exception {
+        String base = "projects/" + EntornoEmulador.PROYECTO + "/databases/(default)/documents";
+        JSONObject campos = new JSONObject().put(campo, new JSONObject().put("integerValue", String.valueOf(valor)));
+        JSONObject escritura = new JSONObject()
+                .put("update", new JSONObject().put("name", base + "/" + ruta).put("fields", campos))
+                .put("updateMask", new JSONObject().put("fieldPaths", new JSONArray().put(campo)))
+                .put("currentDocument", new JSONObject().put("exists", true));
+        pedir("POST", urlFirestore("/v1/" + base + ":commit"),
+                new JSONObject().put("writes", new JSONArray().put(escritura)).toString());
+    }
+
     /** Venta de un día anterior para el vendedor indicado: la app no puede fechar una venta en el pasado. */
     public static void ventaDeOtroDia(String ventaId, Actor vendedor, String carritoId, Date dia) throws Exception {
         Map<String, Object> venta = new HashMap<>();

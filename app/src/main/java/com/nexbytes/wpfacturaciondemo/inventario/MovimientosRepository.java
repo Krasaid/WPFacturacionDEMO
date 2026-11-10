@@ -68,6 +68,7 @@ public class MovimientosRepository {
         mov.put("ref", ref);
         mov.put("timestamp", FieldValue.serverTimestamp());
         mov.put("app_version", (long) BuildConfig.VERSION_CODE);
+        mov.put("app_version_name", BuildConfig.VERSION_NAME);
         return mov;
     }
 
@@ -95,6 +96,7 @@ public class MovimientosRepository {
         mov.put("ref", ref);
         mov.put("timestamp", FieldValue.serverTimestamp());
         mov.put("app_version", (long) BuildConfig.VERSION_CODE);
+        mov.put("app_version_name", BuildConfig.VERSION_NAME);
         if (carritoId != null) mov.put("carrito_id", carritoId);
         return mov;
     }
