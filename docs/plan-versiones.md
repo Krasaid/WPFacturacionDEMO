@@ -16,7 +16,7 @@ cerrar cada una.
 | 6 | `fix/selector-carrito` (F7) | El selector conserva el carrito elegido por id; confirmación "¿Enviar N de X a carrito?" | En `main` (`953ceca`) |
 | 7 | `fix/venta-sin-confirmar` | Todo error de la venta que no sea claramente permanente cuenta como "sin confirmar" y reutiliza el mismo `ventaId` | En `main` (`7c13743`) |
 | 8 | `fix/codigo-visible` (F10) | Código del producto, discreto, en todas las listas y selectores de productos | En `main` (`8d48982`); falta Top ganancia: `fix/codigo-top-ganancia` |
-| 9 | `chore/crashlytics` (T4) | Reporte de fallos solo en release | En curso |
+| 9 | `chore/crashlytics` (T4) | Reporte de fallos solo en release (`docs/crashlytics.md`) | Por aprobar |
 
 ### Detalle de lo pendiente
 
@@ -59,7 +59,8 @@ hay que activar en la consola.
   `docs/reglas-bitacora-maestro.md`) y comprobar con `diff` que la consola y `firestore.rules`
   coinciden.
 - Crear `configuracion/app` con `version_minima` (número) = 2.
-- Activar Crashlytics cuando entre su rama.
+- Activar Crashlytics (`docs/crashlytics.md`, "Qué activar en la consola") y hacer la prueba con el
+  release en un teléfono de prueba.
 - Compilar el release desde `main` y verificar con `apksigner` la huella y `versionCode` 2.
 
 ## Día de la reinstalación
@@ -100,6 +101,10 @@ Los códigos F y T son de `docs/auditorias/AUDITORIA_STOCK.md` y `docs/auditoria
 - **T9:** mensajes de login distintos (PIN incorrecto, sin conexión, demasiados intentos).
 - **T10:** errores de lectura visibles en Vender, Detalle de carrito y selectores.
 - **T11:** PIN temporal aleatorio, mostrado una sola vez.
+- **Pantalla chica (360×640 dp):** en Vender solo cabe una línea completa del ticket; en Mis
+  artículos la lista del corte del día mide unos 42 dp. Ver `docs/capturas/v2/README.md`.
+- **Plurales:** "1 tickets" (Mis artículos, Productos más vendidos) y "1 uds." (Productos más
+  vendidos).
 
 ## v4: reglas nuevas
 

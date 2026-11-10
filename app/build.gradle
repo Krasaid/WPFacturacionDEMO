@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.google.gms.google.services)
+    alias(libs.plugins.firebase.crashlytics)
 }
 
 // Firma de release: los valores salen de keystore.properties (en la raíz) o de variables de entorno.
@@ -51,6 +52,9 @@ android {
         buildConfigField "boolean", "USAR_EMULADOR", "false"
         buildConfigField "String", "EMULADOR_HOST", "\"\""
         buildConfigField "boolean", "AVISO_PRODUCCION", "false"
+        // Crashlytics recolecta solo en release (ver util/ReporteFallos y docs/crashlytics.md)
+        buildConfigField "boolean", "REPORTAR_FALLOS", "false"
+        manifestPlaceholders = [crashlyticsActivo: "false"]
 
         testInstrumentationRunner "com.nexbytes.wpfacturaciondemo.emulador.EmuladorRunner"
     }
@@ -72,9 +76,17 @@ android {
             buildConfigField "boolean", "USAR_EMULADOR", "${!debugEnProduccion}"
             buildConfigField "String", "EMULADOR_HOST", "\"${hostEmulador}\""
             buildConfigField "boolean", "AVISO_PRODUCCION", "${debugEnProduccion}"
+            // Nunca recolecta, tampoco con -PwpProduccion=true
+            buildConfigField "boolean", "REPORTAR_FALLOS", "false"
+            manifestPlaceholders = [crashlyticsActivo: "false"]
+            firebaseCrashlytics {
+                mappingFileUploadEnabled false
+            }
         }
         release {
             signingConfig signingConfigs.release
+            buildConfigField "boolean", "REPORTAR_FALLOS", "true"
+            manifestPlaceholders = [crashlyticsActivo: "true"]
             optimization {
                 enable false
             }
@@ -104,6 +116,7 @@ dependencies {
     implementation platform('com.google.firebase:firebase-bom:33.7.0')
     implementation 'com.google.firebase:firebase-firestore'
     implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-crashlytics'
 
     implementation libs.activity.ktx
     implementation libs.appcompat
