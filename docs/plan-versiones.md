@@ -56,17 +56,28 @@ Ramas de la v2 cerradas. Release compilado desde `1d6149f` el 10-nov-2026: firma
    documento `configuracion/app` con `version_minima`, y lo que pida Crashlytics.
 4. Escribir las notas para el cliente en `docs/notas-v2.md`, sin términos técnicos.
 
-## Antes de instalar la v2 (consola)
+## Antes de instalar (consola)
 
-- Publicar el bloque de reglas de `inventario_maestro/{productoId}/movimientos` (versión final en
-  `docs/reglas-bitacora-maestro.md`) y comprobar con `diff` que la consola y `firestore.rules`
-  coinciden.
-- Crear `configuracion/app` con `version_minima` (número) = 2.
-- Activar Crashlytics (`docs/crashlytics.md`, "Qué activar en la consola") y hacer la prueba con el
-  release en un teléfono de prueba.
-- Compilar el release desde `main` y verificar con `apksigner` la huella y `versionCode` 2.
+Se instala la **2.1.0** (`versionCode` 3): incluye todo lo de la v2 más el panel de bitácora. La 2.0.0
+no llega a ningún teléfono.
+
+- Reglas: publicar el bloque 8 (bitácora del inventario maestro, versión final en
+  `docs/reglas-bitacora-maestro.md`) y el bloque 9 (panel de bitácora, `docs/reglas-panel-bitacora.md`).
+  Después, comparar con `diff` la consola y `firestore.rules`.
+- Índices del panel, **a mano en la consola** (`docs/reglas-panel-bitacora.md`): tres compuestos de
+  grupo de colecciones en `movimientos` (`uid`, `tipo` y `producto_id`, cada uno con `timestamp`
+  descendente) y la exención de `timestamp` descendente en grupo de colecciones. Si se usa la CLI,
+  antes `firebase firestore:indexes` y comparar con `firestore.indexes.json`, sin borrar nada.
+- Crear `configuracion/app` con `version_minima` (número) = 2. Con la 2.1.0 en todos los teléfonos,
+  2 o 3 dan lo mismo; subirlo a 3 solo hace falta si alguien llega a instalar la 2.0.0.
+- Activar Crashlytics (`docs/crashlytics.md`) y hacer el fallo de prueba con
+  `~/releases/wpfacturacion-2.1.0.apk` en un teléfono que no sea de vendedor.
+- Release: `~/releases/wpfacturacion-2.1.0.apk`, compilado desde `main`, con la huella
+  `ca13f63e…308d` y `versionCode` 3 comprobados con `apksigner`. Respaldarlo junto con la keystore.
 
 ## Día de la reinstalación
+
+Todos los teléfonos juntos, con internet y fuera del horario de venta.
 
 1. Evidencia con adb de cada teléfono antes de desinstalar (`dumpsys package`: `firstInstallTime` y
    `lastUpdateTime`):
@@ -78,10 +89,26 @@ Ramas de la v2 cerradas. Release compilado desde `1d6149f` el 10-nov-2026: firma
 2. Abrir la app con internet y confirmar en la consola que las últimas ventas de cada teléfono están
    sincronizadas.
 3. Publicar o descartar borradores del catálogo; confirmar que no queda ninguna venta sin confirmar.
-   Al abrir Vender con internet, la app comprueba sola una venta pendiente y avisa si se registró.
-   La versión anterior no guarda ese pendiente: ahí basta con el paso 2.
-4. Desinstalar e instalar la v2; iniciar sesión y hacer una venta de prueba con un producto de prueba.
-5. Conteo físico por carrito y bodega, firmado por el cliente: línea base de la bitácora.
+   La versión instalada hoy no guarda ese pendiente: se confirma con el paso 2.
+4. Desinstalar e instalar la 2.1.0 por cable, desde la laptop:
+
+   ```sh
+   sha256sum ~/releases/wpfacturacion-2.1.0.apk
+   adb -s <serie> uninstall com.nexbytes.wpfacturaciondemo
+   adb -s <serie> install ~/releases/wpfacturacion-2.1.0.apk
+   ```
+
+   Iniciar sesión y hacer una venta de prueba con un producto de prueba.
+5. Conteo físico por carrito y bodega, firmado por el cliente: línea base de la bitácora. Desde ahí,
+   "Verificar" en la Bitácora de stock marca cualquier cambio sin registro.
+
+## v2.1: panel de bitácora
+
+| Rama | Qué resuelve | Estado |
+|---|---|---|
+| `feat/panel-bitacora` | "Bitácora de stock" (solo ADMIN): bodega y carritos juntos, filtros en hoja inferior, detalle con factura y contraparte, "Verificar" de un producto o de todo el inventario (con confirmación) y `app_version_name` en los movimientos nuevos. Solo lectura. `versionCode` 3, `versionName` 2.1.0 | En `main` |
+
+Notas para el cliente en `docs/notas-v2.1.md`; reglas e índices en `docs/reglas-panel-bitacora.md`.
 
 ## v3: fallas de la app, sin reglas nuevas
 

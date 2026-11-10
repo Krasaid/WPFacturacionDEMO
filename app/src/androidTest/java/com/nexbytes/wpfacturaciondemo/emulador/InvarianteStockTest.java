@@ -99,7 +99,9 @@ public class InvarianteStockTest {
                     enCurso.add(pool.submit(() -> ejecutar(numero, operacion, azar)));
                 }
                 for (Future<?> futuro : enCurso) futuro.get();
-                comprobar(inicial, semilla, Math.min(desde + lote, total));
+                int hechas = Math.min(desde + lote, total);
+                comprobar(inicial, semilla, hechas);
+                if (hechas % 200 == 0 || hechas == total) verificarPanelDeBitacora(semilla, hechas);
             }
         } finally {
             pool.shutdown();
@@ -248,6 +250,38 @@ public class InvarianteStockTest {
             }
         }
         assertTrue("Semilla " + semilla + " tras " + hechas + " operaciones: " + problemas, problemas.isEmpty());
+    }
+
+    /**
+     * "Verificar inventario" del panel de bitácora sobre lo que dejó el invariante: no puede marcar
+     * ningún cambio sin registro. Los productos se crean sin movimiento de creación, así que la bodega
+     * empieza con un inicio del registro por producto.
+     */
+    private void verificarPanelDeBitacora(long semilla, int hechas) throws Exception {
+        BitacoraTest.Resultado r = BitacoraTest.verificar();
+        List<String> errores = new ArrayList<>();
+        int inicios = 0;
+        for (com.nexbytes.wpfacturaciondemo.inventario.VerificadorBitacora.Hallazgo h : r.hallazgos) {
+            if (h.esError()) errores.add(h.toString());
+            else inicios++;
+        }
+        Log.i(TAG, "VERIFICAR hechas=" + hechas + " lugares=" + r.lugares + " errores=" + errores.size()
+                + " inicios=" + inicios);
+        assertTrue("Semilla " + semilla + " tras " + hechas + " operaciones, Verificar marcó: " + errores,
+                errores.isEmpty());
+        // Por producto: la misma conclusión, mirando solo su cadena
+        for (String sku : PRODUCTOS) {
+            for (com.nexbytes.wpfacturaciondemo.inventario.VerificadorBitacora.Hallazgo h
+                    : BitacoraTest.verificarProducto(sku).hallazgos) {
+                if (h.esError()) errores.add("producto " + sku + ": " + h);
+            }
+        }
+        assertTrue("Semilla " + semilla + " tras " + hechas + " operaciones, Verificar por producto marcó: " + errores,
+                errores.isEmpty());
+        if (hechas == 200) {
+            reportar("Bitácora: Verificar tras 200 operaciones del invariante", "sin cambios sin registro",
+                    r.lugares + " lugares, " + errores.size() + " errores, " + inicios + " inicios", "OK");
+        }
     }
 
     private List<String> problemas(long inicial) throws Exception {

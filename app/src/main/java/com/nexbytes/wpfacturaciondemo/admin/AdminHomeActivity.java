@@ -96,6 +96,8 @@ public class AdminHomeActivity extends AppCompatActivity
             abrirFragment(new VentasPorVendedorFragment(), getString(R.string.ventas_por_vendedor));
         } else if (id == R.id.nav_productos_vendidos) {
             abrirFragment(new ProductosVendidosFragment(), getString(R.string.productos_mas_vendidos));
+        } else if (id == R.id.nav_bitacora) {
+            abrirFragment(new BitacoraFragment(), getString(R.string.bitacora_titulo));
         } else if (id == R.id.nav_usuarios) {
             abrirFragment(new UsuariosFragment(), getString(R.string.usuarios));
         } else if (id == R.id.nav_config_recibo) {
