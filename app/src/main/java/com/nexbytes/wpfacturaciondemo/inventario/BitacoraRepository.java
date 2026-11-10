@@ -71,6 +71,8 @@ public class BitacoraRepository {
         public final Map<String, Long> stockAlmacen = new HashMap<>();
         public final Map<String, String> carritos = new LinkedHashMap<>();
         public final Map<String, String> usuarios = new LinkedHashMap<>();
+        /** fusionado_en de cada producto que lo tiene. */
+        public final Map<String, String> fusionadoEn = new HashMap<>();
 
         public String nombreProducto(RegistroBitacora r) {
             String nombre = productos.get(r.getProductoId());
@@ -109,6 +111,8 @@ public class BitacoraRepository {
                 if (!Boolean.FALSE.equals(d.getBoolean("activo"))) c.productosActivos.add(d.getId());
                 Long stock = d.getLong("stock_almacen");
                 c.stockAlmacen.put(d.getId(), stock != null ? stock : 0);
+                String destino = d.getString("fusionado_en");
+                if (destino != null && !destino.isEmpty()) c.fusionadoEn.put(d.getId(), destino);
             }
             for (DocumentSnapshot d : carritos.getResult()) {
                 String nombre = d.getString("nombre");
@@ -424,7 +428,7 @@ public class BitacoraRepository {
      * Toda la colección, en orden de fecha, de a {@value #LOTE_LECTURA}. Las respuestas se procesan en
      * el hilo de Firestore, no en el de trabajo: ese espera con Tasks.await.
      */
-    private Task<List<RegistroBitacora>> leerTodo(CollectionReference coleccion) {
+    Task<List<RegistroBitacora>> leerTodo(CollectionReference coleccion) {
         Executor executor = Runnable::run;
         com.google.android.gms.tasks.TaskCompletionSource<List<RegistroBitacora>> fin =
                 new com.google.android.gms.tasks.TaskCompletionSource<>();

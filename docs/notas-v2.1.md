@@ -1,5 +1,42 @@
 # Notas de la versión 2.1
 
+## Cuadre de inventario (2.1.2)
+
+Al abrir la **Bitácora de stock** se ve primero el **Cuadre**. Se elige un carrito (o la bodega) y las
+fechas; por defecto, los últimos 7 días. Para cada producto muestra la cuenta completa:
+
+**Inicial + Recibido − Vendido + Anulado − Retirado = Debería haber**, y al lado lo que **Hay**.
+
+- Si lo que hay no coincide con lo que debería haber, la fila sale arriba, en rojo, con la diferencia
+  (por ejemplo "⚠ −8": faltan 8). Las que cuadran salen con "✔".
+- Arriba, un resumen: "RUTA 1, del 4 al 10 de noviembre: 23 productos cuadran, 1 tiene diferencia".
+- Las ventas se cuentan siempre, aunque se hayan hecho con una versión anterior de la app. Las ventas
+  anuladas no cuentan como vendidas, y un producto unificado con otro se suma al que se quedó.
+- Al tocar un producto se ven sus operaciones en orden ("Juan vendió 2 · ticket #A1B2C3 · 5 nov 10:15",
+  "Admin envió 7…") y al final cuánto falta o sobra. Tocando una venta se abre su factura.
+- **Compartir cuadre** manda el resumen como texto, por WhatsApp, correo o la app que se elija.
+- Algunos productos salen con "—" y la nota "Sin movimiento de referencia": hasta que tengan un envío,
+  un retiro o una venta hecha con esta versión, no hay un punto de partida para saber si falta algo.
+- Si un carrito tiene ventas en esas fechas que no dejaron registro en la bitácora, arriba sale el aviso
+  **"Este carrito tiene ventas sin registro en la bitácora. El teléfono que las hizo usa una versión
+  antigua de la app"**. Esas ventas se cuentan igual en el cuadre; el aviso indica que ese teléfono
+  todavía necesita la versión nueva.
+
+La lista de movimientos de siempre sigue en la segunda pestaña, **Movimientos**, con Verificar, y ahora
+se lee más fácil:
+
+- Agrupada por día: **Hoy**, **Ayer**, **jueves 5 de noviembre**…
+- Cada movimiento es una frase: "Juan vendió 2 · Raqueta Finder", "Admin envió 8 a RUTA 1 · Cable
+  USB-C". Debajo, cuánto había y cuánto quedó: "RUTA 1 · quedaban 9, quedan 7" (el lugar no se repite
+  si ya se filtró por un carrito o por la bodega).
+- A la derecha, la hora y la cantidad con signo: en rojo si baja, en verde si sube.
+- La versión de la app que hizo el movimiento ya no está en la lista; se ve al tocarlo, en el detalle.
+
+Si la pantalla no puede cargar, dice por qué: **sin conexión** (revisar el internet), **índice en
+construcción** (Firestore todavía prepara los datos: esperar unos minutos), **sin permiso** (solo un
+administrador ve la bitácora) o, si simplemente no hay nada con esos filtros, que **no hay
+movimientos**.
+
 ## Bitácora de stock
 
 El administrador tiene una pantalla nueva: **Bitácora de stock**. Se abre desde la tarjeta que aparece

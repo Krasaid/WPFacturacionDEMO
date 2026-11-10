@@ -687,6 +687,68 @@
 
     <!-- Panel de bitácora de stock (solo ADMIN) -->
     <string name="bitacora_titulo">Bitácora de stock</string>
+    <!-- Cuadre de inventario (primera pestaña del panel de bitácora) -->
+    <string name="cuadre_pestana">Cuadre</string>
+    <string name="movimientos_pestana">Movimientos</string>
+    <string name="cuadre_titulo">Cuadre de inventario</string>
+    <string name="cuadre_compartir">Compartir cuadre</string>
+    <string name="cuadre_calculando">Calculando el cuadre…</string>
+    <string name="cuadre_error">No se pudo calcular el cuadre</string>
+    <string name="cuadre_vacio">Sin productos en este lugar y rango</string>
+    <string name="cuadre_fechas_chip">%1$s – %2$s</string>
+    <string name="cuadre_hoy">hoy</string>
+    <string name="cuadre_ninguna_diferencia">ninguno tiene diferencia</string>
+    <string name="cuadre_resumen">%1$s, %2$s: %3$s, %4$s</string>
+    <string name="cuadre_resumen_sin_referencia">%1$s, %2$s: %3$s, %4$s, %5$s</string>
+    <string name="cuadre_rango_mismo_mes">del %1$d al %2$d de %3$s</string>
+    <string name="cuadre_rango_un_dia">el %1$d de %2$s</string>
+    <string name="cuadre_rango">del %1$s al %2$s</string>
+    <string name="cuadre_cuentas">Inicial %1$d + Recibido %2$d − Vendido %3$d + Anulado %4$d − Retirado %5$d = %6$d · Hay %7$d</string>
+    <string name="cuadre_cuentas_bodega">Inicial %1$d + Entró %2$d + Anulado %4$d − Salió %5$d = %6$d · Hay %7$d</string>
+    <string name="cuadre_diferencia">⚠ %1$+d</string>
+    <string name="cuadre_cuadra">✔</string>
+    <string name="cuadre_sin_referencia_marca">—</string>
+    <string name="cuadre_nota_anterior">Inicial desde el movimiento del %1$s</string>
+    <string name="cuadre_nota_calculado">Sin movimiento de referencia: inicial calculado desde el stock actual, no se puede medir la diferencia</string>
+    <string name="cuadre_nota_fusion">Incluye lo unificado de %1$s</string>
+    <string name="cuadre_nota_hay_calculado">\"Hay\" es el stock al final del rango, calculado desde el de hoy</string>
+    <string name="cuadre_op_venta">%1$s vendió %2$d · ticket #%3$s · %4$s</string>
+    <string name="cuadre_op_venta_anulada">%1$s vendió %2$d · ticket #%3$s (anulado) · %4$s</string>
+    <string name="cuadre_op_anulacion">%1$s anuló el ticket #%3$s: volvieron %2$d · %4$s</string>
+    <string name="cuadre_op_anulacion_bodega">Volvieron %2$d por una anulación · %4$s</string>
+    <string name="cuadre_op_envio">%1$s envió %2$d · %3$s</string>
+    <string name="cuadre_op_retiro">%1$s retiró %2$d · %3$s</string>
+    <string name="cuadre_op_envio_bodega">%1$s envió %2$d a un carrito · %3$s</string>
+    <string name="cuadre_op_retiro_bodega">%1$s retiró %2$d de un carrito a la bodega · %3$s</string>
+    <string name="cuadre_op_agregar">%1$s agregó %2$d · %3$s</string>
+    <string name="cuadre_op_creacion">%1$s creó el producto con %2$d · %3$s</string>
+    <string name="cuadre_op_reactivacion">%1$s reactivó el producto: %2$+d · %3$s</string>
+    <string name="cuadre_op_fusion_entra">%1$s unificó otro producto en este: +%2$d · %3$s</string>
+    <string name="cuadre_op_fusion_sale">%1$s unificó este producto en otro: −%2$d · %3$s</string>
+    <string name="cuadre_final_faltan">Debería haber %1$d · Hay %2$d · Faltan %3$d sin venta ni movimiento que lo explique</string>
+    <string name="cuadre_final_sobran">Debería haber %1$d · Hay %2$d · Sobran %3$d sin venta ni movimiento que lo explique</string>
+    <string name="cuadre_final_cuadra">Debería haber %1$d · Hay %2$d · Cuadra</string>
+    <string name="cuadre_final_sin_referencia">Sin movimiento de referencia: no se puede saber si falta algo</string>
+    <string name="cuadre_sin_operaciones">Sin operaciones en el rango</string>
+    <string name="cuadre_aviso_version_antigua">Este carrito tiene ventas sin registro en la bitácora. El teléfono que las hizo usa una versión antigua de la app</string>
+    <string name="cuadre_compartir_titulo">Cuadre de inventario · %1$s, %2$s</string>
+    <string name="cuadre_compartir_con_diferencia">Con diferencia:</string>
+    <string name="cuadre_compartir_cuadran">Cuadran:</string>
+    <string name="cuadre_compartir_sin_referencia">Sin referencia (sin movimientos):</string>
+    <string name="cuadre_compartir_fila_diferencia">- %1$s: debería haber %2$d, hay %3$d (%4$+d)</string>
+    <string name="cuadre_compartir_fila">- %1$s: %2$d</string>
+    <plurals name="cuadre_cuadran">
+        <item quantity="one">%d producto cuadra</item>
+        <item quantity="other">%d productos cuadran</item>
+    </plurals>
+    <plurals name="cuadre_con_diferencia">
+        <item quantity="one">%d tiene diferencia</item>
+        <item quantity="other">%d tienen diferencia</item>
+    </plurals>
+    <plurals name="cuadre_sin_referencia">
+        <item quantity="one">%d sin referencia</item>
+        <item quantity="other">%d sin referencia</item>
+    </plurals>
     <string name="bitacora_tarjeta_inicio">Quién movió cada unidad y Verificar inventario</string>
     <string name="bitacora_ver_movimientos">Ver movimientos</string>
     <string name="bitacora_movimientos_carrito">Movimientos de este carrito</string>
@@ -713,13 +775,32 @@
     <string name="bitacora_resumen_fechas">%1$s a %2$s</string>
     <string name="bitacora_resumen_hoy">hoy</string>
     <string name="bitacora_lugar_desde_carrito">Bodega (desde %1$s)</string>
-    <string name="bitacora_antes_despues">%1$d → %2$d</string>
     <string name="bitacora_fila_lugar">%1$s · %2$s</string>
-    <string name="bitacora_fila_quien">%1$s · %2$s · %3$s</string>
     <string name="bitacora_version">app %1$s</string>
     <string name="bitacora_version_anterior">anterior a v2</string>
     <string name="bitacora_version_codigo">versión %1$d</string>
     <string name="bitacora_cantidad">%1$+d</string>
+    <string name="bitacora_dia_hoy">Hoy</string>
+    <string name="bitacora_dia_ayer">Ayer</string>
+    <string name="bitacora_quedan">quedaban %1$d, quedan %2$d</string>
+    <string name="bitacora_alguien">Alguien</string>
+    <string name="bitacora_un_carrito">un carrito</string>
+    <string name="bitacora_frase_venta">%1$s vendió %2$d</string>
+    <string name="bitacora_frase_envio">%1$s envió %2$d a %3$s</string>
+    <string name="bitacora_frase_retiro">%1$s retiró %2$d de %3$s</string>
+    <string name="bitacora_frase_anulacion">%1$s anuló una venta: volvieron %2$d</string>
+    <string name="bitacora_frase_anulacion_bodega">%1$s anuló una venta de %3$s: volvieron %2$d a la bodega</string>
+    <string name="bitacora_frase_fusion_de">%1$s unificó %2$d de %3$s en este</string>
+    <string name="bitacora_frase_fusion_entra">%1$s unificó %2$d de otro producto en este</string>
+    <string name="bitacora_frase_fusion_en">%1$s unificó %2$d en %3$s</string>
+    <string name="bitacora_frase_fusion_sale">%1$s unificó %2$d en otro producto</string>
+    <string name="bitacora_frase_agregar">%1$s agregó %2$d a la bodega</string>
+    <string name="bitacora_frase_creacion">%1$s creó el producto con %2$d</string>
+    <string name="bitacora_frase_reactivacion">%1$s reactivó el producto</string>
+    <string name="bitacora_frase_otro">%1$s: %2$s de %3$d</string>
+    <string name="carga_error_sin_conexion">Sin conexión. Estos datos se leen del servidor: revisa el internet e intenta de nuevo</string>
+    <string name="carga_error_indice">Firestore todavía está preparando el índice de esta consulta. Intenta de nuevo en unos minutos</string>
+    <string name="carga_error_sin_permiso">Sin permiso para leer estos datos. Solo los ve un administrador, y deben estar publicadas las reglas de la bitácora</string>
     <string name="bitacora_filtro_producto">Producto</string>
     <string name="bitacora_filtro_lugar">Bodega o carrito</string>
     <string name="bitacora_filtro_usuario">Usuario</string>
