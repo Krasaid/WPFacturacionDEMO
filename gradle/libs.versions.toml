@@ -8,6 +8,7 @@ material = "1.14.0"
 activityKtx = "1.13.0"
 constraintlayout = "2.2.2"
 googleGmsGoogleServices = "4.5.0"
+firebaseCrashlyticsPlugin = "3.0.6"
 firebaseBom = "34.18.0"
 
 [libraries]
@@ -25,4 +26,5 @@ firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 google-gms-google-services = { id = "com.google.gms.google-services", version.ref = "googleGmsGoogleServices" }
+firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebaseCrashlyticsPlugin" }
 

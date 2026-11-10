@@ -17,6 +17,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.WPFacturacionDEMO">
 
+        <!-- Crashlytics: false en debug, true en release (manifestPlaceholders en app/build.gradle) -->
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="${crashlyticsActivo}" />
+
         <activity
             android:name=".LoginActivity"
             android:exported="true"

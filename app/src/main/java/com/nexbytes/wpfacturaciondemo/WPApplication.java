@@ -7,6 +7,7 @@ import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.nexbytes.wpfacturaciondemo.util.Config;
 import com.nexbytes.wpfacturaciondemo.util.ModoPrueba;
+import com.nexbytes.wpfacturaciondemo.util.ReporteFallos;
 import com.nexbytes.wpfacturaciondemo.version.VerificadorVersion;
 
 public class WPApplication extends Application {
@@ -28,6 +29,7 @@ public class WPApplication extends Application {
                     R.color.modo_produccion_fondo, R.color.modo_produccion_texto));
         }
         inicializarFirebase();
+        ReporteFallos.configurar();
         verificadorVersion = new VerificadorVersion(this);
         registerActivityLifecycleCallbacks(verificadorVersion);
     }

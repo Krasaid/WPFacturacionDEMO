@@ -3,6 +3,7 @@ package com.nexbytes.wpfacturaciondemo;
 import androidx.annotation.VisibleForTesting;
 
 import com.nexbytes.wpfacturaciondemo.admin.ConfiguracionRecibo;
+import com.nexbytes.wpfacturaciondemo.util.ReporteFallos;
 
 public class SessionManager {
 
@@ -93,6 +94,7 @@ public class SessionManager {
         this.nombre = nombre;
         this.carritoActivoId = carritoActivoId;
         this.debeCambiarPin = debeCambiarPin;
+        if (this == instance) ReporteFallos.alIniciarSesion(uid, rol, carritoActivoId);
     }
 
     public void limpiarSesion() {
@@ -104,5 +106,6 @@ public class SessionManager {
         this.nombreCarrito = null;
         this.debeCambiarPin = false;
         this.configuracionRecibo = null;
+        if (this == instance) ReporteFallos.alCerrarSesion();
     }
 }
