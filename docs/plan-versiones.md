@@ -15,7 +15,7 @@ cerrar cada una.
 | 5 | `fix/envio-doble` (F8) | Un envío de stock repetido no suma dos veces: mismo id en cada reintento, comprobación al reabrir | En `main` (`53f96aa`) |
 | 6 | `fix/selector-carrito` (F7) | El selector conserva el carrito elegido por id; confirmación "¿Enviar N de X a carrito?" | En `main` (`953ceca`) |
 | 7 | `fix/venta-sin-confirmar` | Todo error de la venta que no sea claramente permanente cuenta como "sin confirmar" y reutiliza el mismo `ventaId` | En `main` (`7c13743`) |
-| 8 | `fix/codigo-visible` (F10) | Código del producto, discreto, en todas las listas y selectores de productos | En `main` |
+| 8 | `fix/codigo-visible` (F10) | Código del producto, discreto, en todas las listas y selectores de productos | En `main` (`8d48982`); falta Top ganancia: `fix/codigo-top-ganancia` |
 | 9 | `chore/crashlytics` (T4) | Reporte de fallos solo en release | En curso |
 
 ### Detalle de lo pendiente

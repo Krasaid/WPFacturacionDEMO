@@ -107,12 +107,7 @@ public class CorteDiarioRepository {
 
                     List<VentaResumen> lista = new ArrayList<>();
                     for (DocumentSnapshot doc : acumulados) {
-                        VentaResumen r = new VentaResumen();
-                        r.setNombreProducto(doc.getString("nombre_producto"));
-                        r.setVendedorNombre(doc.getString("vendedor_nombre"));
-                        Double g = doc.getDouble("ganancia_vendedor");
-                        r.setGananciaVendedor(g != null ? g : 0);
-                        lista.add(r);
+                        lista.add(VentaResumen.desde(doc));
                     }
                     callback.onExito(lista);
                 }).addOnFailureListener(callback::onError);
