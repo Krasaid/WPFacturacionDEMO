@@ -72,11 +72,13 @@ desde la Home).
 - Crear `configuracion/app` con `version_minima` (número) = 5: solo funciona la 2.1.2 o una posterior.
 - Activar Crashlytics (`docs/crashlytics.md`) y hacer el fallo de prueba con
   `~/releases/wpfacturacion-2.1.2.apk` en un teléfono que no sea de vendedor.
-- Release: `~/releases/wpfacturacion-2.1.1.apk`, compilado el 10-nov-2026 desde `main` en `60afd56`,
-  con la huella `ca13f63e…308d` y `versionCode` 4 comprobados con `apksigner`. SHA-256 del archivo:
-  `5562be3139bf040fcb8597be87d44dba2c1dfb8e353c86d2661ba8528d62815f`. Respaldarlo junto con la keystore.
-  Las anteriores están en `~/releases/obsoletas/` y no se instalan: 2.0.0 (SHA-256 `1a085476…37c4`) y
-  2.1.0 (`c15182c`, SHA-256 `2d456d11…12c3`).
+- Release: `~/releases/wpfacturacion-2.1.2.apk`, compilado el 10-nov-2026 desde `main` en `e43b999`,
+  con la huella `ca13f63e…308d` y `versionCode` 5 comprobados con `apksigner`. SHA-256 del archivo:
+  `58319dd41a594304d0a5ee6197598a2f093e6c8b62dc37f4b9c0c4a8fbe1ea56`. Respaldarlo junto con la keystore.
+  El cuadre no necesita reglas ni índices nuevos: usa los de `ventas` (`carrito_id` + `timestamp`) e
+  `items` (`carrito_id` + `fecha`) que ya están en `firestore.indexes.json`.
+  Las anteriores están en `~/releases/obsoletas/` y no se instalan: 2.0.0 (SHA-256 `1a085476…37c4`),
+  2.1.0 (`c15182c`, SHA-256 `2d456d11…12c3`) y 2.1.1 (`60afd56`, SHA-256 `5562be31…815f`).
 
 ## Día de la reinstalación
 
@@ -111,7 +113,7 @@ Todos los teléfonos juntos, con internet y fuera del horario de venta.
 |---|---|---|
 | `feat/panel-bitacora` | "Bitácora de stock" (solo ADMIN): bodega y carritos juntos, filtros en hoja inferior, detalle con factura y contraparte, "Verificar" de un producto o de todo el inventario (con confirmación) y `app_version_name` en los movimientos nuevos. Solo lectura. `versionCode` 3, `versionName` 2.1.0 | En `main` (`c15182c`) |
 | `fix/acceso-bitacora` | El panel solo estaba en el menú lateral, décimo. Ahora: tarjeta en la Home del admin, entrada del menú junto a Carritos, "Ver movimientos" en el menú de cada producto y "Movimientos de este carrito" en su detalle. Solo ADMIN. `versionCode` 4, `versionName` 2.1.1 | En `main` (`60afd56`) |
-| `feat/cuadre-inventario` | "Cuadre de inventario" como pestaña inicial del panel (ventas desde `ventas/items`, envíos/retiros/anulaciones de la bitácora), con aviso de ventas sin registro (versión antigua); "Movimientos" queda como segunda pestaña, agrupada por día y con frases; mensajes según la causa del fallo de carga. `versionCode` 5, `versionName` 2.1.2 | En revisión, sin commit |
+| `feat/cuadre-inventario` | "Cuadre de inventario" como pestaña inicial del panel (ventas desde `ventas/items`, envíos/retiros/anulaciones de la bitácora), con aviso de ventas sin registro (versión antigua); "Movimientos" queda como segunda pestaña, agrupada por día y con frases; mensajes según la causa del fallo de carga. `versionCode` 5, `versionName` 2.1.2 | En `main` (`e43b999`) |
 
 Notas para el cliente en `docs/notas-v2.1.md`; reglas e índices en `docs/reglas-panel-bitacora.md`.
 
